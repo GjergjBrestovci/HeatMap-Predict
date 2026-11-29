@@ -259,6 +259,137 @@ Run it with `gh workflow run analysis.yml -f step=stations`, then
 | `stats.json` | overall bias and correlation; how much of a surface difference between places shows up in the air |
 | `*.png` | surface against air, the gap per station, differences between stations below 300 m |
 
+## Ground truth at night: air temperature between stations on hot nights
+
+`python -m uhi.night_stations` repeats the station comparison above at the hours when air
+differences between city and green areas are largest: the evening (20:00–22:00) and the night
+(02:00–04:00), Vienna local time, on hot, calm, clear summer nights.
+
+### Answer
+
+**Yes, at night the stations differ, and the differences line up with how built-up the
+surroundings are. The link is suggestive, not proven: it rests on six stations.**
+
+- **The stations spread out at night.** On 141 hot, calm, clear evenings and 189 such nights
+  (2013–2026), the median air temperatures of the six stations below 300 m span 5.4 °C in the
+  evening and 6.2 °C at night. At the 09:40 UTC overpass they spanned 0.6 °C.
+- **Innere Stadt is the warmest, by about 3 °C.** Its air is 2.7 °C warmer than the mean of the
+  six in the evening and 3.0 °C warmer at night (middle half of nights: +2.0 to +3.2 °C in the evening, +2.4 to +3.4 °C at night).
+  By day it was the coolest (−0.3 °C). Donaufeld, Unterlaa and Hohe Warte are within about
+  1 °C of the mean.
+- **Mariabrunn is the coolest, by about 3 °C** (−2.7 °C in the evening, −3.3 °C at night), more
+  than its surroundings explain: it has 41 % green and 35 % built-up within 300 m, which is
+  neither the greenest nor the most open place. Stammersdorf, the greenest low station, is
+  1.2 to 1.8 °C below the mean.
+- **Green share and built-up share both follow the deviation.** Among the six, 10 percentage
+  points more green within 300 m goes with about 0.7 to 0.8 °C cooler air (slope −7.9 °C per unit
+  of share in the evening, r = −0.83; −7.2, r = −0.72 at night). 10 points more built-up cover
+  within 300 m goes with about 0.5 °C warmer air (+5.3, r = 0.73; +5.2, r = 0.68), and the 500 m
+  ring is weaker (+4.4, r = 0.62; +4.5, r = 0.59). By day the same lines were flat or pointed
+  the other way (green +0.3, r = 0.34; built −0.4, r = −0.52).
+- **Six points is few.** The bootstrap over nights (green, evening: slope −8.3 to −7.3) only says
+  that the nights are enough to place each station; it says nothing about stations that are
+  not here. Dropping one station at a time keeps the sign everywhere, but the size moves a lot:
+  green evening −13.1 to −6.3, green night −14.5 to −4.7; built-up 300 m evening +4.2 to +6.6,
+  night +2.0 to +6.4; built-up 500 m at night −0.2 to +6.6. Without Innere Stadt the night
+  correlations fall to r = −0.53 (green) and 0.19 (built-up, 300 m). Only the evening green
+  result passes the usual 5 % line for six points (|r| > 0.81), and only narrowly.
+- **Hotter nights show more.** The same fit on all summer nights gives a green slope of −4.3
+  (evening) and −4.6 (night) and a spread of medians of 3.2 and 4.2 °C. Hot nights alone
+  (Tmax ≥ 30 °C, without the calm and clear filter) give −5.0 and −5.5; Tmax ≥ 25 °C with calm
+  and clear gives −8.0 and −7.1, about the same as the main selection.
+- **The Jubiläumswarte (450 m)** is 1.2 °C cooler than the six in the evening, about what its
+  height alone gives (standard lapse rate, 258 m above their mean altitude: −1.7 °C). At night it
+  is 1.0 °C warmer, 2.7 °C more than altitude predicts, with a wide spread (−0.3 to +2.6 °C):
+  on still, clear nights the hill stands above the cold air that collects lower down. It is left
+  out of the fits.
+
+![Air deviation per station](results/night_stations/deviation_per_station.png)
+
+![Deviation against green and built-up share](results/night_stations/deviation_vs_layout.png)
+
+Median air temperature minus the mean of the six stations below 300 m, hot, calm, clear nights
+(middle half of nights in brackets), against the day result at 09:40 UTC:
+
+| Station | Altitude | Green 300 m | Built-up 300 m | Built-up 500 m | Evening 20–22 h | Night 02–04 h | Day 09:40 UTC |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Innere Stadt | 177 m | 6 % | 90 % | 88 % | +2.7 (+2.0 to +3.2) | +3.0 (+2.4 to +3.4) | −0.3 |
+| Donaufeld | 160 m | 16 % | 50 % | 45 % | +1.1 (+0.8 to +1.5) | +0.5 (+0.3 to +0.8) | +0.3 |
+| Hohe Warte | 198 m | 26 % | 40 % | 46 % | −0.1 (−0.4 to +0.1) | +0.2 (0.0 to +0.5) | 0.0 |
+| Unterlaa | 200 m | 33 % | 21 % | 13 % | +0.6 (−0.1 to +1.4) | +0.5 (+0.1 to +0.8) | −0.1 |
+| Mariabrunn | 225 m | 41 % | 35 % | 39 % | −2.7 (−3.2 to −2.1) | −3.3 (−3.7 to −2.5) | −0.1 |
+| Stammersdorf | 191 m | 65 % | 13 % | 15 % | −1.8 (−2.4 to −0.9) | −1.2 (−1.6 to −0.8) | +0.1 |
+| Jubiläumswarte | 450 m | 97 % | 6 % | 7 % | −1.2 (−1.8 to −0.5) | +1.0 (−0.3 to +2.6) | not in group |
+
+(All °C. Evening: 141 nights, night: 189 nights. Day: 76 overpasses.)
+
+### What this does not show
+
+- **It does not show what a street canyon or a small park does.** The seven stations stand on
+  open ground by design. Innere Stadt is the most built-up of them, but 90 % built-up around a
+  station is not the same as a courtyard or a street.
+- **Six stations, not six hundred.** Green share, built-up share, distance from the centre and
+  position relative to the hills move together here, so the data cannot say which of them
+  matters. Mariabrunn, the largest outlier, is not explained by either layout number, and the
+  likely cause (cold air flowing down from the Wienerwald at the city's western edge, or
+  something about the site) was not checked.
+- **Only calm, clear, hot nights.** The selection is made at Hohe Warte; the other stations can
+  be under a different wind. On windy or cloudy nights the differences are smaller (all summer
+  nights: spread 3.2 and 4.2 °C).
+- **Not independent nights.** Hot spells give runs of similar nights, and 14 summers
+  contribute unevenly (2 evenings in 2014, 16 in 2015). The bootstrap treats nights as
+  independent and so understates the uncertainty.
+- **Air at 2 m at three hours of the night is not the daily mean or the daytime heat people
+  feel.** Surface temperature at night is not measured here at all.
+- The built-up share is buildings plus roads, paved areas and rail from the base map; trees
+  over sealed ground and building height are not accounted for.
+
+### Method
+
+1. Downloads June–August of 2013–2026 from GeoSphere Austria's 10-minute dataset
+   (`klima-v2-10min`, open, no key, CC BY 4.0) for the seven Vienna stations: air temperature
+   at 2 m (`tl`), arithmetic mean wind at 10 m (`ffam`) and sunshine duration (`so`) only, one
+   request per summer. Stations listed under two ids are counted once, as above.
+2. Windows are 20:00–22:00 and 02:00–04:00 Vienna local time, cut with timezone-aware
+   timestamps (CEST: 18–20 and 00–02 UTC). A station's window value is the mean of its readings,
+   and needs at least 10 of 12. The 02:00–04:00 window belongs to the evening before.
+3. A night is **hot, calm and clear** when, at Hohe Warte, the daily maximum of the day the
+   evening belongs to is at least 30 °C (the day before, for the 02–04 window), the mean wind
+   over the window is at most 3 m/s, and that day's sunshine is at least 75 % of the
+   astronomically possible duration at the station's latitude. A share is used rather than
+   fixed hours because the possible duration falls from 16.3 h in June to 14.4 h at the end of
+   August; 75 % is 12 h on 21 June. Sensitivity runs: all summer nights; Tmax ≥ 30 °C only;
+   Tmax ≥ 25 °C with calm and clear.
+4. The deviation is each station's window value minus the mean of the six stations below 300 m
+   (the group of the daytime comparison, including the station itself), for each night and
+   window; nights where one of the six is missing are skipped. Medians and quartiles are over
+   nights.
+5. Layout around each station: green share within 300 m as in the daytime comparison (2022
+   land-use map), and built-up share within 300 m and 500 m from the Flächenmehrzweckkarte
+   (buildings, roads, paved areas, rail), by exact intersection of the circle.
+6. Slope and r of the six median deviations on each layout number; bootstrap over nights
+   (2000 draws, the same nights for all stations); leave-one-station-out. The daytime numbers
+   are recomputed from `results/stations/station_scene.csv` with the same group.
+
+### Run it
+
+```bash
+gh workflow run analysis.yml -f step=night-stations -f years=2013-2026
+gh run download --name results-night-stations --dir results
+# or locally (downloads about 14 CSV files of 10-minute readings and a few small map extracts)
+python -m uhi.night_stations --years 2013-2026
+```
+
+Outputs in `results/night_stations/`:
+
+| File | Content |
+|---|---|
+| `station_night.csv` | one row per station, night and window: air temperature, deviation, Tmax, wind, sunshine share, and a flag per night selection |
+| `station_summary.csv` | per station and window, hot calm clear nights: median deviation, quartiles, nights, green and built-up share, daytime deviation |
+| `station_summary_sensitivity.csv` | the same for all four night selections |
+| `stats.json` | thresholds, nights per selection, slopes and r with bootstrap and leave-one-out ranges, Jubiläumswarte and altitude, the daytime result |
+| `*.png` | deviation per station next to the day result; deviation against green and built-up share |
+
 ## Warming split: regional climate against city growth, summers 1981–2026
 
 `python -m uhi.warming_split` is the second part of the plan: how much of Vienna's summer

@@ -11,7 +11,7 @@ on:
       step:
         description: Which analysis to run
         type: choice
-        options: [multi-scene, stations, warming-split, model, scenario, air-model, air-scenario]
+        options: [multi-scene, stations, night-stations, warming-split, model, scenario, air-model, air-scenario]
         default: multi-scene
       years:
         description: "First and last summer, e.g. 2013-2026; for warming-split 1981-2026"
@@ -74,6 +74,13 @@ jobs:
           REFRESH: ${{ inputs.refresh && '--refresh' || '' }}
         run: python -m uhi.stations --years "$YEARS" $REFRESH
 
+      - name: Night-time station comparison
+        if: inputs.step == 'night-stations'
+        env:
+          YEARS: ${{ inputs.years }}
+          REFRESH: ${{ inputs.refresh && '--refresh' || '' }}
+        run: python -m uhi.night_stations --years "$YEARS" $REFRESH
+
       - name: Warming split
         if: inputs.step == 'warming-split'
         env:
@@ -115,13 +122,6 @@ jobs:
               --jq '[.artifacts[] | select(.expired == false)][0].workflow_run.id')
             echo "FMZK rasters from the model-bundle artifact of run $run_id"
             gh run download "$run_id" --repo "$REPO" --name model-bundle --dir data/cache/model
-          fi
-          if [ ! -f results/night_stations/station_summary.csv ]; then
-            # Until the night station analysis (PR #9) is on main, read its table from its branch.
-            mkdir -p results/night_stations
-            gh api "repos/$REPO/contents/results/night_stations/station_summary.csv?ref=agent/night-stations" \
-              -H "Accept: application/vnd.github.raw" > results/night_stations/station_summary.csv || \
-              rm -f results/night_stations/station_summary.csv
           fi
           python -m uhi.air_obs
           for city in zurich winterthur vienna; do python -m uhi.eu_layout --city "$city"; done
