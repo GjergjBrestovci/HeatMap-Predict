@@ -11,7 +11,7 @@ on:
       step:
         description: Which analysis to run
         type: choice
-        options: [multi-scene, stations, warming-split, model, scenario]
+        options: [multi-scene, stations, night-stations, warming-split, model, scenario]
         default: multi-scene
       years:
         description: "First and last summer, e.g. 2013-2026; for warming-split 1981-2026"
@@ -69,6 +69,13 @@ jobs:
           YEARS: ${{ inputs.years }}
           REFRESH: ${{ inputs.refresh && '--refresh' || '' }}
         run: python -m uhi.stations --years "$YEARS" $REFRESH
+
+      - name: Night-time station comparison
+        if: inputs.step == 'night-stations'
+        env:
+          YEARS: ${{ inputs.years }}
+          REFRESH: ${{ inputs.refresh && '--refresh' || '' }}
+        run: python -m uhi.night_stations --years "$YEARS" $REFRESH
 
       - name: Warming split
         if: inputs.step == 'warming-split'
