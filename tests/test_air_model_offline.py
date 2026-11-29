@@ -259,6 +259,17 @@ def test_scenario_for_a_city_without_layers_fails_with_a_clear_message(tmp_path)
         asc.city_layers("atlantis", tmp_path)
 
 
+def test_a_file_with_a_name_column_holds_one_scenario_per_name():
+    layers, grid = _city()
+    edits = pd.concat([_edits(grid, "lawn"), _edits(grid, "building")], ignore_index=True)
+    edits["name"] = ["a", "b"]
+    groups = asc.scenarios_in(gpd.GeoDataFrame(edits, crs=edits.crs), "file")
+    assert [n for n, _ in groups] == ["a", "b"]
+    assert [len(g) for _, g in groups] == [1, 1]
+    single = asc.scenarios_in(_edits(grid), "file")
+    assert [n for n, _ in single] == ["file"] and len(single[0][1]) == 1
+
+
 def test_scenario_without_a_trained_model_fails_with_a_clear_message(tmp_path):
     with pytest.raises(SystemExit, match="uhi.air_model"):
         asc.load_bundle(tmp_path)

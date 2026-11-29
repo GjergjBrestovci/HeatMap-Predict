@@ -5,7 +5,8 @@ Usage (from the repository root, after `python -m uhi.air_model`):
 
 Same GeoJSON as `uhi.scenario`: polygons (longitude/latitude) with a `cover` of lawn, trees,
 car_park, paved, building, housing or water; building and housing take `height_m`.
-All polygons of one file are applied together.
+All polygons of one file are applied together, unless the file has a `name` column: then each
+name is its own scenario (as in results/air_model/scenarios/examples.geojson).
 
 The answer is the predicted change of the air temperature at 2-3 m on hot, calm, clear
 nights, per 30 m cell, from a model trained on Zurich's street sensors. Every output carries
@@ -227,13 +228,20 @@ def main() -> None:
     bundle = load_bundle(args.cache)
     args.out.mkdir(parents=True, exist_ok=True)
     for path in args.files:
-        edits = read_edits(path, args.city)
-        cells, summary = run(bundle, layers, edits, args.city, args.window)
-        name = f"{path.stem}_{args.city}_{args.window}"
-        write_cells(cells, summary, args.out / f"{name}_cells.csv")
-        (args.out / f"{name}.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n")
-        amp.scenario_map(cells, edits, name, summary["label"], args.out / f"{name}.png")
-        print(f"{name}: {json.dumps(summary, ensure_ascii=False)}")
+        for scenario, edits in scenarios_in(read_edits(path, args.city), path.stem):
+            cells, summary = run(bundle, layers, edits, args.city, args.window)
+            name = f"{scenario}_{args.city}_{args.window}"
+            write_cells(cells, summary, args.out / f"{name}_cells.csv")
+            (args.out / f"{name}.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n")
+            amp.scenario_map(cells, edits, name, summary["label"], args.out / f"{name}.png")
+            print(f"{name}: {json.dumps(summary, ensure_ascii=False)}")
+
+
+def scenarios_in(edits: gpd.GeoDataFrame, default: str) -> list[tuple[str, gpd.GeoDataFrame]]:
+    """One scenario per distinct `name` if the file has that column, else the whole file as one."""
+    if "name" not in edits.columns:
+        return [(default, edits)]
+    return [(str(n), edits[edits["name"] == n]) for n in dict.fromkeys(edits["name"])]
 
 
 if __name__ == "__main__":
