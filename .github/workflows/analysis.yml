@@ -108,6 +108,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          PYTHONUNBUFFERED: "1"
         run: |
           if [ ! -f data/cache/model/layers.npz ]; then
             run_id=$(gh api "repos/$REPO/actions/artifacts?name=model-bundle&per_page=20" \
