@@ -50,7 +50,8 @@ from . import features as ft
 
 CACHE_ROOT = Path("data/cache/eu_layout")
 USER_AGENT = "HeatMap-Predict research (open-source urban heat study)"
-OVERPASS_URLS = ("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter")
+OVERPASS_URLS = ("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter",
+                 "https://maps.mail.ru/osm/tools/overpass/api/interpreter")
 TILE_M = 5000.0
 MARGIN_M = 700.0  # around the city box, so 500 m neighbourhoods are complete at its edge
 
