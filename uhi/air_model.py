@@ -129,9 +129,9 @@ def fit_window(window: str, train: dict, other: dict, repeats: int) -> dict:
 # ------------------------------------------------------------------------ maps
 
 
-def predict_map(model, feats: dict, elevation_ref: float) -> np.ndarray:
+def predict_map(model, feats: dict, elevation_ref: float, names=ams.MODEL_FEATURES) -> np.ndarray:
     """Predicted anomaly per 30 m cell; blank over water and where features are missing."""
-    X = ams.map_matrix(feats, elevation_ref)
+    X = ams.map_matrix(feats, elevation_ref, names)
     ok = np.isfinite(X).all(axis=1)
     out = np.full(len(X), np.nan, dtype="float32")
     out[ok] = model.predict(X[ok])
@@ -152,8 +152,21 @@ CHECK_FEATURES = ["building_150m", "road_150m", "paved_150m", "parking_150m", "b
                   "sealed_500m", "building_500m", "height_150m", "trees_150m", "ndvi_150m"]
 
 
-def vector_source_check(model, names: list[str], elevation_ref: float, root: Path) -> tuple[pd.DataFrame, dict]:
-    """Vienna's features from OSM against those from the FMZK on the check tiles, and the effect on the map."""
+def _prediction_row(tile, label, p_osm, p_fm):
+    diff = p_fm - p_osm
+    return {"tile": tile, "feature": label, "cells": int(len(diff)),
+            "mean_a": float(p_osm.mean()), "mean_b": float(p_fm.mean()),
+            "sd_a": float(p_osm.std()), "sd_b": float(p_fm.std()),
+            **{f"q{q:02d}_a": float(np.percentile(p_osm, q)) for q in ams.QUANTILES},
+            **{f"q{q:02d}_b": float(np.percentile(p_fm, q)) for q in ams.QUANTILES},
+            "mean_diff": float(diff.mean()), "r": float(np.corrcoef(p_osm, p_fm)[0, 1])}
+
+
+def vector_source_check(models: dict, elevation_ref: float, root: Path) -> tuple[pd.DataFrame, dict]:
+    """Vienna's features from OSM against those from the FMZK on the check tiles, and the effect on the map.
+
+    `models` maps a label to (fitted model, feature names); the first is the model in use.
+    """
     rows, summary = [], {}
     inner = int(np.ceil(eu.ELEV_REL_RADIUS_M / eu.PIXEL_M))  # 1 km from the tile edge
     for tile in eu.CHECK_TILES:
@@ -164,31 +177,28 @@ def vector_source_check(model, names: list[str], elevation_ref: float, root: Pat
         mask = np.zeros(mapped.shape, dtype=bool)
         mask[inner:-inner, inner:-inner] = True
         mask &= covered & (fm["water"] < WATER_MASK)
-        feats = list(dict.fromkeys(names + CHECK_FEATURES))
+        feats = list(dict.fromkeys(ams.FULL_FEATURES + CHECK_FEATURES))
         table = ams.compare_sources(osm, fm, feats, mask)
         table.insert(0, "tile", tile)
-        rows.append(table)
-        p_osm = predict_map(model, osm, elevation_ref)[mask]
-        p_fm = predict_map(model, fm, elevation_ref)[mask]
-        ok = np.isfinite(p_osm) & np.isfinite(p_fm)
-        diff = p_fm[ok] - p_osm[ok]
-        summary[tile] = {
-            "cells": int(ok.sum()),
-            "prediction_osm_mean_c": float(p_osm[ok].mean()), "prediction_fmzk_mean_c": float(p_fm[ok].mean()),
-            "prediction_osm_sd_c": float(p_osm[ok].std()), "prediction_fmzk_sd_c": float(p_fm[ok].std()),
-            "difference_mean_c": float(diff.mean()), "difference_sd_c": float(diff.std()),
-            "difference_p05_c": float(np.percentile(diff, 5)), "difference_p95_c": float(np.percentile(diff, 95)),
-            "r_between_versions": float(np.corrcoef(p_osm[ok], p_fm[ok])[0, 1]),
-        }
-        rows[-1] = pd.concat([table, pd.DataFrame([{
-            "tile": tile, "feature": "predicted_night_anomaly_c", "cells": int(ok.sum()),
-            "mean_a": float(p_osm[ok].mean()), "mean_b": float(p_fm[ok].mean()),
-            "sd_a": float(p_osm[ok].std()), "sd_b": float(p_fm[ok].std()),
-            **{f"q{q:02d}_a": float(np.percentile(p_osm[ok], q)) for q in ams.QUANTILES},
-            **{f"q{q:02d}_b": float(np.percentile(p_fm[ok], q)) for q in ams.QUANTILES},
-            "mean_diff": float(diff.mean()), "r": summary[tile]["r_between_versions"]}])], ignore_index=True)
+        extra, summary[tile] = [], {"cells_compared": int(mask.sum())}
+        for label, (model, names) in models.items():
+            p_osm = predict_map(model, osm, elevation_ref, names)[mask]
+            p_fm = predict_map(model, fm, elevation_ref, names)[mask]
+            ok = np.isfinite(p_osm) & np.isfinite(p_fm)
+            row = _prediction_row(tile, f"predicted_night_anomaly_c ({label})", p_osm[ok], p_fm[ok])
+            extra.append(row)
+            diff = p_fm[ok] - p_osm[ok]
+            summary[tile][label] = {
+                "features": list(names),
+                "prediction_osm_mean_c": row["mean_a"], "prediction_fmzk_mean_c": row["mean_b"],
+                "prediction_osm_sd_c": row["sd_a"], "prediction_fmzk_sd_c": row["sd_b"],
+                "difference_mean_c": row["mean_diff"], "difference_sd_c": float(diff.std()),
+                "difference_p05_c": float(np.percentile(diff, 5)), "difference_p95_c": float(np.percentile(diff, 95)),
+                "r_between_versions": row["r"],
+            }
+        rows.append(pd.concat([table, pd.DataFrame(extra)], ignore_index=True))
     table = pd.concat(rows, ignore_index=True)
-    table = table.rename(columns=lambda c: c.replace("_a", "_osm").replace("_b", "_fmzk")
+    table = table.rename(columns=lambda c: c[:-2] + ("_osm" if c.endswith("_a") else "_fmzk")
                          if c.endswith(("_a", "_b")) else c)
     table = table.rename(columns={"mean_diff": "mean_diff_fmzk_minus_osm"})
     return table, summary
@@ -330,8 +340,13 @@ def main() -> None:
     source_stats, source_table = {"skipped": True}, None
     if vienna is not None and not args.no_source_check:
         night = results[MAIN_WINDOW]
-        source_table, source_stats = vector_source_check(night["full"][night["chosen"]], ams.MODEL_FEATURES,
-                                                         v_ref, args.root)
+        z = data[TRAIN_CITY]
+        keep = z["keep"][MAIN_WINDOW]
+        contrast = ams.make_model("ridge", ams.FULL_FEATURES).fit(
+            ams.model_matrix(z["rows"], z["elevation_ref"], ams.FULL_FEATURES)[keep], z["y"][MAIN_WINDOW])
+        source_table, source_stats = vector_source_check(
+            {"model_in_use": (night["full"][night["chosen"]], ams.MODEL_FEATURES),
+             "ridge_with_building_and_height": (contrast, ams.FULL_FEATURES)}, v_ref, args.root)
         source_table.round(4).to_csv(args.out / "vienna_source_check.csv", index=False)
 
     # Bundle for the scenario tool

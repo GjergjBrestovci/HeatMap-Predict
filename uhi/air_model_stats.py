@@ -30,10 +30,10 @@ LOW_STATION_MAX_M = 300.0  # Vienna: the reference is the mean of the stations b
 
 SEALED_PARTS = ("building", "road", "rail", "parking", "paved", "builtup")
 ELEVATION_FEATURE = "elevation_above_ref"  # terrain height minus the mean of the city's stations
-# A small set for ~90 training points: greenness, sealing, buildings, trees, height and water
-# around the station, and where it sits in the terrain. No coordinates, no absolute elevation
-# (Vienna lies 200-400 m lower than Zurich; the target is relative to each network).
-MODEL_FEATURES = [
+# The first candidate set for ~90 training points: greenness, sealing, buildings, trees, height
+# and water around the station, and where it sits in the terrain. No coordinates, no absolute
+# elevation (Vienna lies 200-400 m lower than Zurich; the target is relative to each network).
+FULL_FEATURES = [
     "ndvi_150m", "ndvi_500m",
     "sealed_150m", "sealed_500m",
     "building_150m", "building_500m",
@@ -43,6 +43,12 @@ MODEL_FEATURES = [
     "elevation_rel_1km",
     ELEVATION_FEATURE,
 ]
+# The model's set: the same without building share and height. In Vienna's centre the city map
+# shows far more building area than OSM ways do (and so more GHSL height), while the sealed share
+# agrees (see `vector_source_check` in air_model); without these features the Zurich
+# cross-validation scores the same.
+SOURCE_SENSITIVE = ("building_150m", "building_500m", "height_150m")
+MODEL_FEATURES = [f for f in FULL_FEATURES if f not in SOURCE_SENSITIVE]
 MODEL_KINDS = ("zero", "elevation", "ridge", "forest")
 
 
