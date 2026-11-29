@@ -826,7 +826,7 @@ scripted downloads.
 ### Limits
 
 - **Trained in one Swiss city.** About 90 sensors, mounted at about 3 m on lamp posts in
-  streets, in a city of 420,000 people between a lake and wooded hills. What it learned is how
+  streets, in a city of about 440,000 people between a lake and wooded hills. What it learned is how
   Zurich's streets differ from each other.
 - **Vienna differs** in climate (drier, more continental), size (about 2 million people
   against 440,000),
