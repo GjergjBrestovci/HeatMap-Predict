@@ -1,0 +1,632 @@
+{
+  "reference_station": "Wien Hohe Warte",
+  "reference_group": [
+    "Wien Hohe Warte",
+    "Wien Mariabrunn",
+    "Wien Unterlaa",
+    "Wien Stammersdorf",
+    "Wien Innere Stadt",
+    "Wien Donaufeld"
+  ],
+  "separate_stations": [
+    "Wien Jubiläumswarte"
+  ],
+  "thresholds": {
+    "tmax_c": 30.0,
+    "wind_ms": 3.0,
+    "sun_share": 0.75
+  },
+  "summer_nights_with_data": 1288,
+  "nights_per_selection": {
+    "hot_calm_clear": {
+      "evening": 142,
+      "night": 189
+    },
+    "hot_only": {
+      "evening": 381,
+      "night": 381
+    },
+    "tmax25_calm_clear": {
+      "evening": 276,
+      "night": 361
+    },
+    "all_summer": {
+      "evening": 1287,
+      "night": 1288
+    }
+  },
+  "selections": {
+    "hot_calm_clear": {
+      "evening": {
+        "nights": 141,
+        "range_of_medians_c": 5.41,
+        "green_300m": {
+          "slope_c_per_unit_share": -7.89,
+          "r": -0.83,
+          "slope_ci95": [
+            -8.35,
+            -7.33
+          ],
+          "r_ci95": [
+            -0.85,
+            -0.81
+          ],
+          "leave_one_out_slope_range": [
+            -13.14,
+            -6.28
+          ],
+          "leave_one_out_r_range": [
+            -0.94,
+            -0.73
+          ]
+        },
+        "built_300m": {
+          "slope_c_per_unit_share": 5.31,
+          "r": 0.73,
+          "slope_ci95": [
+            4.97,
+            5.55
+          ],
+          "r_ci95": [
+            0.7,
+            0.75
+          ],
+          "leave_one_out_slope_range": [
+            4.2,
+            6.6
+          ],
+          "leave_one_out_r_range": [
+            0.39,
+            0.89
+          ]
+        },
+        "built_500m": {
+          "slope_c_per_unit_share": 4.44,
+          "r": 0.62,
+          "slope_ci95": [
+            4.14,
+            4.67
+          ],
+          "r_ci95": [
+            0.57,
+            0.64
+          ],
+          "leave_one_out_slope_range": [
+            1.1,
+            6.72
+          ],
+          "leave_one_out_r_range": [
+            0.11,
+            0.82
+          ]
+        },
+        "Wien Jubiläumswarte": {
+          "median_dev_c": -1.21,
+          "altitude_m": 450.0,
+          "expected_from_altitude_c": -1.68,
+          "left_after_altitude_c": 0.47
+        }
+      },
+      "night": {
+        "nights": 189,
+        "range_of_medians_c": 6.24,
+        "green_300m": {
+          "slope_c_per_unit_share": -7.23,
+          "r": -0.72,
+          "slope_ci95": [
+            -7.49,
+            -6.93
+          ],
+          "r_ci95": [
+            -0.74,
+            -0.71
+          ],
+          "leave_one_out_slope_range": [
+            -14.47,
+            -4.65
+          ],
+          "leave_one_out_r_range": [
+            -0.89,
+            -0.53
+          ]
+        },
+        "built_300m": {
+          "slope_c_per_unit_share": 5.21,
+          "r": 0.68,
+          "slope_ci95": [
+            5.0,
+            5.38
+          ],
+          "r_ci95": [
+            0.67,
+            0.7
+          ],
+          "leave_one_out_slope_range": [
+            2.05,
+            6.4
+          ],
+          "leave_one_out_r_range": [
+            0.19,
+            0.93
+          ]
+        },
+        "built_500m": {
+          "slope_c_per_unit_share": 4.46,
+          "r": 0.59,
+          "slope_ci95": [
+            4.27,
+            4.61
+          ],
+          "r_ci95": [
+            0.57,
+            0.61
+          ],
+          "leave_one_out_slope_range": [
+            -0.21,
+            6.61
+          ],
+          "leave_one_out_r_range": [
+            -0.02,
+            0.87
+          ]
+        },
+        "Wien Jubiläumswarte": {
+          "median_dev_c": 1.05,
+          "altitude_m": 450.0,
+          "expected_from_altitude_c": -1.68,
+          "left_after_altitude_c": 2.72
+        }
+      }
+    },
+    "hot_only": {
+      "evening": {
+        "nights": 379,
+        "range_of_medians_c": 3.85,
+        "green_300m": {
+          "slope_c_per_unit_share": -5.04,
+          "r": -0.78,
+          "slope_ci95": [
+            -5.42,
+            -4.69
+          ],
+          "r_ci95": [
+            -0.8,
+            -0.75
+          ],
+          "leave_one_out_slope_range": [
+            -9.78,
+            -3.78
+          ],
+          "leave_one_out_r_range": [
+            -0.94,
+            -0.63
+          ]
+        },
+        "built_300m": {
+          "slope_c_per_unit_share": 3.56,
+          "r": 0.72,
+          "slope_ci95": [
+            3.35,
+            3.83
+          ],
+          "r_ci95": [
+            0.7,
+            0.75
+          ],
+          "leave_one_out_slope_range": [
+            2.73,
+            4.21
+          ],
+          "leave_one_out_r_range": [
+            0.37,
+            0.94
+          ]
+        },
+        "built_500m": {
+          "slope_c_per_unit_share": 3.02,
+          "r": 0.61,
+          "slope_ci95": [
+            2.84,
+            3.25
+          ],
+          "r_ci95": [
+            0.59,
+            0.64
+          ],
+          "leave_one_out_slope_range": [
+            0.79,
+            4.22
+          ],
+          "leave_one_out_r_range": [
+            0.12,
+            0.86
+          ]
+        },
+        "Wien Jubiläumswarte": {
+          "median_dev_c": -2.01,
+          "altitude_m": 450.0,
+          "expected_from_altitude_c": -1.68,
+          "left_after_altitude_c": -0.33
+        }
+      },
+      "night": {
+        "nights": 379,
+        "range_of_medians_c": 4.89,
+        "green_300m": {
+          "slope_c_per_unit_share": -5.52,
+          "r": -0.71,
+          "slope_ci95": [
+            -5.94,
+            -5.2
+          ],
+          "r_ci95": [
+            -0.74,
+            -0.69
+          ],
+          "leave_one_out_slope_range": [
+            -11.57,
+            -3.36
+          ],
+          "leave_one_out_r_range": [
+            -0.91,
+            -0.51
+          ]
+        },
+        "built_300m": {
+          "slope_c_per_unit_share": 4.12,
+          "r": 0.7,
+          "slope_ci95": [
+            3.9,
+            4.36
+          ],
+          "r_ci95": [
+            0.67,
+            0.72
+          ],
+          "leave_one_out_slope_range": [
+            1.58,
+            4.93
+          ],
+          "leave_one_out_r_range": [
+            0.19,
+            0.96
+          ]
+        },
+        "built_500m": {
+          "slope_c_per_unit_share": 3.56,
+          "r": 0.61,
+          "slope_ci95": [
+            3.36,
+            3.77
+          ],
+          "r_ci95": [
+            0.58,
+            0.63
+          ],
+          "leave_one_out_slope_range": [
+            -0.09,
+            5.07
+          ],
+          "leave_one_out_r_range": [
+            -0.01,
+            0.9
+          ]
+        },
+        "Wien Jubiläumswarte": {
+          "median_dev_c": -0.51,
+          "altitude_m": 450.0,
+          "expected_from_altitude_c": -1.68,
+          "left_after_altitude_c": 1.16
+        }
+      }
+    },
+    "tmax25_calm_clear": {
+      "evening": {
+        "nights": 275,
+        "range_of_medians_c": 5.22,
+        "green_300m": {
+          "slope_c_per_unit_share": -7.98,
+          "r": -0.85,
+          "slope_ci95": [
+            -8.36,
+            -7.58
+          ],
+          "r_ci95": [
+            -0.86,
+            -0.84
+          ],
+          "leave_one_out_slope_range": [
+            -12.68,
+            -6.56
+          ],
+          "leave_one_out_r_range": [
+            -0.95,
+            -0.76
+          ]
+        },
+        "built_300m": {
+          "slope_c_per_unit_share": 5.28,
+          "r": 0.74,
+          "slope_ci95": [
+            5.04,
+            5.5
+          ],
+          "r_ci95": [
+            0.72,
+            0.75
+          ],
+          "leave_one_out_slope_range": [
+            4.53,
+            6.6
+          ],
+          "leave_one_out_r_range": [
+            0.42,
+            0.88
+          ]
+        },
+        "built_500m": {
+          "slope_c_per_unit_share": 4.41,
+          "r": 0.62,
+          "slope_ci95": [
+            4.19,
+            4.59
+          ],
+          "r_ci95": [
+            0.6,
+            0.64
+          ],
+          "leave_one_out_slope_range": [
+            1.34,
+            6.74
+          ],
+          "leave_one_out_r_range": [
+            0.14,
+            0.83
+          ]
+        },
+        "Wien Jubiläumswarte": {
+          "median_dev_c": -1.28,
+          "altitude_m": 450.0,
+          "expected_from_altitude_c": -1.68,
+          "left_after_altitude_c": 0.4
+        }
+      },
+      "night": {
+        "nights": 361,
+        "range_of_medians_c": 6.14,
+        "green_300m": {
+          "slope_c_per_unit_share": -7.12,
+          "r": -0.73,
+          "slope_ci95": [
+            -7.36,
+            -6.88
+          ],
+          "r_ci95": [
+            -0.74,
+            -0.71
+          ],
+          "leave_one_out_slope_range": [
+            -14.23,
+            -4.56
+          ],
+          "leave_one_out_r_range": [
+            -0.89,
+            -0.53
+          ]
+        },
+        "built_300m": {
+          "slope_c_per_unit_share": 5.16,
+          "r": 0.69,
+          "slope_ci95": [
+            5.01,
+            5.32
+          ],
+          "r_ci95": [
+            0.68,
+            0.71
+          ],
+          "leave_one_out_slope_range": [
+            2.03,
+            6.31
+          ],
+          "leave_one_out_r_range": [
+            0.19,
+            0.94
+          ]
+        },
+        "built_500m": {
+          "slope_c_per_unit_share": 4.43,
+          "r": 0.59,
+          "slope_ci95": [
+            4.3,
+            4.59
+          ],
+          "r_ci95": [
+            0.58,
+            0.61
+          ],
+          "leave_one_out_slope_range": [
+            -0.15,
+            6.52
+          ],
+          "leave_one_out_r_range": [
+            -0.02,
+            0.88
+          ]
+        },
+        "Wien Jubiläumswarte": {
+          "median_dev_c": 1.04,
+          "altitude_m": 450.0,
+          "expected_from_altitude_c": -1.68,
+          "left_after_altitude_c": 2.72
+        }
+      }
+    },
+    "all_summer": {
+      "evening": {
+        "nights": 1284,
+        "range_of_medians_c": 3.23,
+        "green_300m": {
+          "slope_c_per_unit_share": -4.26,
+          "r": -0.79,
+          "slope_ci95": [
+            -4.45,
+            -4.11
+          ],
+          "r_ci95": [
+            -0.8,
+            -0.78
+          ],
+          "leave_one_out_slope_range": [
+            -8.23,
+            -3.05
+          ],
+          "leave_one_out_r_range": [
+            -0.95,
+            -0.64
+          ]
+        },
+        "built_300m": {
+          "slope_c_per_unit_share": 3.1,
+          "r": 0.75,
+          "slope_ci95": [
+            3.0,
+            3.22
+          ],
+          "r_ci95": [
+            0.74,
+            0.76
+          ],
+          "leave_one_out_slope_range": [
+            2.26,
+            3.62
+          ],
+          "leave_one_out_r_range": [
+            0.38,
+            0.95
+          ]
+        },
+        "built_500m": {
+          "slope_c_per_unit_share": 2.65,
+          "r": 0.65,
+          "slope_ci95": [
+            2.56,
+            2.76
+          ],
+          "r_ci95": [
+            0.63,
+            0.66
+          ],
+          "leave_one_out_slope_range": [
+            0.7,
+            3.64
+          ],
+          "leave_one_out_r_range": [
+            0.13,
+            0.88
+          ]
+        },
+        "Wien Jubiläumswarte": {
+          "median_dev_c": -2.36,
+          "altitude_m": 450.0,
+          "expected_from_altitude_c": -1.68,
+          "left_after_altitude_c": -0.68
+        }
+      },
+      "night": {
+        "nights": 1284,
+        "range_of_medians_c": 4.21,
+        "green_300m": {
+          "slope_c_per_unit_share": -4.57,
+          "r": -0.69,
+          "slope_ci95": [
+            -4.8,
+            -4.4
+          ],
+          "r_ci95": [
+            -0.71,
+            -0.68
+          ],
+          "leave_one_out_slope_range": [
+            -10.08,
+            -2.65
+          ],
+          "leave_one_out_r_range": [
+            -0.92,
+            -0.47
+          ]
+        },
+        "built_300m": {
+          "slope_c_per_unit_share": 3.5,
+          "r": 0.69,
+          "slope_ci95": [
+            3.37,
+            3.66
+          ],
+          "r_ci95": [
+            0.68,
+            0.71
+          ],
+          "leave_one_out_slope_range": [
+            1.28,
+            4.1
+          ],
+          "leave_one_out_r_range": [
+            0.18,
+            0.97
+          ]
+        },
+        "built_500m": {
+          "slope_c_per_unit_share": 3.05,
+          "r": 0.61,
+          "slope_ci95": [
+            2.94,
+            3.19
+          ],
+          "r_ci95": [
+            0.59,
+            0.62
+          ],
+          "leave_one_out_slope_range": [
+            -0.02,
+            4.21
+          ],
+          "leave_one_out_r_range": [
+            -0.0,
+            0.93
+          ]
+        },
+        "Wien Jubiläumswarte": {
+          "median_dev_c": -1.56,
+          "altitude_m": 450.0,
+          "expected_from_altitude_c": -1.68,
+          "left_after_altitude_c": 0.12
+        }
+      }
+    }
+  },
+  "daytime_0940_utc": {
+    "overpasses": 76,
+    "range_of_medians_c": 0.59,
+    "green_300m": {
+      "slope": 0.34,
+      "r": 0.34
+    },
+    "built_300m": {
+      "slope": -0.4,
+      "r": -0.52
+    },
+    "built_500m": {
+      "slope": -0.4,
+      "r": -0.52
+    },
+    "median_dev_c": {
+      "Wien Donaufeld": 0.27,
+      "Wien Hohe Warte": 0.03,
+      "Wien Innere Stadt": -0.32,
+      "Wien Mariabrunn": -0.13,
+      "Wien Stammersdorf": 0.14,
+      "Wien Unterlaa": -0.08
+    }
+  }
+}
