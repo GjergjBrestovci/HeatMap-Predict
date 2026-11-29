@@ -1,0 +1,673 @@
+{
+  "label": "air, night, transferred from other cities",
+  "target": {
+    "zurich": {
+      "stations": 93,
+      "stations_per_window": {
+        "evening": 91,
+        "night": 91
+      },
+      "elevation_ref_m": 456.528,
+      "dem_minus_listed_elevation_m": 2.872,
+      "evening": {
+        "spread_c": 1.7,
+        "min_c": -5.574,
+        "max_c": 2.99,
+        "r_with_elevation": -0.572
+      },
+      "night": {
+        "spread_c": 1.299,
+        "min_c": -3.09,
+        "max_c": 2.704,
+        "r_with_elevation": -0.406
+      }
+    },
+    "winterthur": {
+      "stations": 23,
+      "stations_per_window": {
+        "evening": 23,
+        "night": 23
+      },
+      "elevation_ref_m": 455.007,
+      "dem_minus_listed_elevation_m": 1.05,
+      "evening": {
+        "spread_c": 0.881,
+        "min_c": -2.818,
+        "max_c": 1.247,
+        "r_with_elevation": -0.482
+      },
+      "night": {
+        "spread_c": 0.588,
+        "min_c": -1.188,
+        "max_c": 0.867,
+        "r_with_elevation": -0.307
+      }
+    }
+  },
+  "features": [
+    "ndvi_150m",
+    "ndvi_500m",
+    "sealed_150m",
+    "sealed_500m",
+    "trees_150m",
+    "trees_500m",
+    "water_500m",
+    "elevation_rel_1km",
+    "elevation_above_ref"
+  ],
+  "cv_setup": {
+    "block_m": 1500.0,
+    "buffer_m": 500.0,
+    "folds": 5,
+    "repeats": 20,
+    "median_training_stations": 72.0
+  },
+  "windows": {
+    "evening": {
+      "chosen": "ridge",
+      "zurich_block_cv": {
+        "zero": {
+          "repeats": 20,
+          "r2": -0.01,
+          "r2_sd": 0.0,
+          "mae": 1.301,
+          "mae_sd": 0.0,
+          "rmse": 1.709,
+          "rmse_sd": 0.0,
+          "r": null,
+          "r_sd": null,
+          "slope_pred_per_obs": 0.0,
+          "slope_pred_per_obs_sd": 0.0,
+          "n": 91
+        },
+        "elevation": {
+          "repeats": 20,
+          "r2": 0.288,
+          "r2_sd": 0.022,
+          "mae": 1.109,
+          "mae_sd": 0.018,
+          "rmse": 1.434,
+          "rmse_sd": 0.022,
+          "r": 0.54,
+          "r_sd": 0.016,
+          "slope_pred_per_obs": 0.317,
+          "slope_pred_per_obs_sd": 0.007,
+          "n": 91
+        },
+        "ridge": {
+          "repeats": 20,
+          "r2": 0.673,
+          "r2_sd": 0.013,
+          "mae": 0.759,
+          "mae_sd": 0.02,
+          "rmse": 0.972,
+          "rmse_sd": 0.02,
+          "r": 0.821,
+          "r_sd": 0.008,
+          "slope_pred_per_obs": 0.662,
+          "slope_pred_per_obs_sd": 0.012,
+          "n": 91
+        },
+        "forest": {
+          "repeats": 20,
+          "r2": 0.628,
+          "r2_sd": 0.014,
+          "mae": 0.793,
+          "mae_sd": 0.018,
+          "rmse": 1.036,
+          "rmse_sd": 0.019,
+          "r": 0.793,
+          "r_sd": 0.009,
+          "slope_pred_per_obs": 0.633,
+          "slope_pred_per_obs_sd": 0.01,
+          "n": 91
+        }
+      },
+      "train_zurich_test_winterthur": {
+        "zero": {
+          "n": 23,
+          "r2": -0.0,
+          "mae": 0.667,
+          "rmse": 0.881,
+          "r": null,
+          "slope_pred_per_obs": 0.0,
+          "spread_obs_c": 0.881,
+          "spread_pred_c": 0.0
+        },
+        "elevation": {
+          "n": 23,
+          "r2": 0.196,
+          "mae": 0.589,
+          "rmse": 0.79,
+          "r": 0.482,
+          "slope_pred_per_obs": 0.14,
+          "spread_obs_c": 0.881,
+          "spread_pred_c": 0.256
+        },
+        "ridge": {
+          "n": 23,
+          "r2": 0.558,
+          "mae": 0.466,
+          "rmse": 0.585,
+          "r": 0.822,
+          "slope_pred_per_obs": 0.959,
+          "spread_obs_c": 0.881,
+          "spread_pred_c": 1.027
+        },
+        "forest": {
+          "n": 23,
+          "r2": 0.595,
+          "mae": 0.446,
+          "rmse": 0.56,
+          "r": 0.809,
+          "slope_pred_per_obs": 0.851,
+          "spread_obs_c": 0.881,
+          "spread_pred_c": 0.927
+        }
+      },
+      "train_winterthur_test_zurich": {
+        "zero": {
+          "n": 91,
+          "r2": -0.01,
+          "mae": 1.301,
+          "rmse": 1.709,
+          "r": null,
+          "slope_pred_per_obs": 0.0,
+          "spread_obs_c": 1.7,
+          "spread_pred_c": 0.0
+        },
+        "elevation": {
+          "n": 91,
+          "r2": 0.176,
+          "mae": 1.175,
+          "rmse": 1.543,
+          "r": 0.572,
+          "slope_pred_per_obs": 0.542,
+          "spread_obs_c": 1.7,
+          "spread_pred_c": 1.612
+        },
+        "ridge": {
+          "n": 91,
+          "r2": -72.836,
+          "mae": 7.246,
+          "rmse": 14.61,
+          "r": 0.022,
+          "slope_pred_per_obs": 0.188,
+          "spread_obs_c": 1.7,
+          "spread_pred_c": 14.547
+        },
+        "forest": {
+          "n": 91,
+          "r2": 0.28,
+          "mae": 1.077,
+          "rmse": 1.443,
+          "r": 0.698,
+          "slope_pred_per_obs": 0.177,
+          "spread_obs_c": 1.7,
+          "spread_pred_c": 0.432
+        }
+      },
+      "vienna_check": {
+        "elevation": {
+          "n": 6,
+          "r2": 0.273,
+          "mae": 1.25,
+          "rmse": 1.527,
+          "r": 0.756,
+          "slope_pred_per_obs": 0.159,
+          "spread_obs_c": 1.792,
+          "spread_pred_c": 0.377,
+          "spearman": 0.771
+        },
+        "ridge": {
+          "n": 6,
+          "r2": 0.855,
+          "mae": 0.564,
+          "rmse": 0.682,
+          "r": 0.95,
+          "slope_pred_per_obs": 0.697,
+          "spread_obs_c": 1.792,
+          "spread_pred_c": 1.315,
+          "spearman": 1.0
+        },
+        "forest": {
+          "n": 6,
+          "r2": 0.721,
+          "mae": 0.828,
+          "rmse": 0.946,
+          "r": 0.923,
+          "slope_pred_per_obs": 0.519,
+          "spread_obs_c": 1.792,
+          "spread_pred_c": 1.007,
+          "spearman": 1.0
+        }
+      },
+      "band_error_c": 0.759
+    },
+    "night": {
+      "chosen": "ridge",
+      "zurich_block_cv": {
+        "zero": {
+          "repeats": 20,
+          "r2": -0.001,
+          "r2_sd": 0.0,
+          "mae": 1.065,
+          "mae_sd": 0.0,
+          "rmse": 1.3,
+          "rmse_sd": 0.0,
+          "r": null,
+          "r_sd": null,
+          "slope_pred_per_obs": 0.0,
+          "slope_pred_per_obs_sd": 0.0,
+          "n": 91
+        },
+        "elevation": {
+          "repeats": 20,
+          "r2": 0.115,
+          "r2_sd": 0.021,
+          "mae": 0.995,
+          "mae_sd": 0.015,
+          "rmse": 1.222,
+          "rmse_sd": 0.014,
+          "r": 0.348,
+          "r_sd": 0.023,
+          "slope_pred_per_obs": 0.145,
+          "slope_pred_per_obs_sd": 0.008,
+          "n": 91
+        },
+        "ridge": {
+          "repeats": 20,
+          "r2": 0.648,
+          "r2_sd": 0.017,
+          "mae": 0.629,
+          "mae_sd": 0.014,
+          "rmse": 0.77,
+          "rmse_sd": 0.018,
+          "r": 0.805,
+          "r_sd": 0.01,
+          "slope_pred_per_obs": 0.65,
+          "slope_pred_per_obs_sd": 0.018,
+          "n": 91
+        },
+        "forest": {
+          "repeats": 20,
+          "r2": 0.569,
+          "r2_sd": 0.019,
+          "mae": 0.694,
+          "mae_sd": 0.018,
+          "rmse": 0.853,
+          "rmse_sd": 0.018,
+          "r": 0.754,
+          "r_sd": 0.012,
+          "slope_pred_per_obs": 0.576,
+          "slope_pred_per_obs_sd": 0.012,
+          "n": 91
+        }
+      },
+      "train_zurich_test_winterthur": {
+        "zero": {
+          "n": 23,
+          "r2": -0.0,
+          "mae": 0.459,
+          "rmse": 0.588,
+          "r": null,
+          "slope_pred_per_obs": 0.0,
+          "spread_obs_c": 0.588,
+          "spread_pred_c": 0.0
+        },
+        "elevation": {
+          "n": 23,
+          "r2": 0.089,
+          "mae": 0.438,
+          "rmse": 0.562,
+          "r": 0.307,
+          "slope_pred_per_obs": 0.072,
+          "spread_obs_c": 0.588,
+          "spread_pred_c": 0.138
+        },
+        "ridge": {
+          "n": 23,
+          "r2": -1.891,
+          "mae": 0.752,
+          "rmse": 1.001,
+          "r": 0.469,
+          "slope_pred_per_obs": 0.901,
+          "spread_obs_c": 0.588,
+          "spread_pred_c": 1.131
+        },
+        "forest": {
+          "n": 23,
+          "r2": -0.602,
+          "mae": 0.566,
+          "rmse": 0.745,
+          "r": 0.481,
+          "slope_pred_per_obs": 0.671,
+          "spread_obs_c": 0.588,
+          "spread_pred_c": 0.821
+        }
+      },
+      "train_winterthur_test_zurich": {
+        "zero": {
+          "n": 91,
+          "r2": -0.001,
+          "mae": 1.065,
+          "rmse": 1.3,
+          "r": null,
+          "slope_pred_per_obs": 0.0,
+          "spread_obs_c": 1.299,
+          "spread_pred_c": 0.0
+        },
+        "elevation": {
+          "n": 91,
+          "r2": 0.148,
+          "mae": 0.981,
+          "rmse": 1.199,
+          "r": 0.406,
+          "slope_pred_per_obs": 0.215,
+          "spread_obs_c": 1.299,
+          "spread_pred_c": 0.688
+        },
+        "ridge": {
+          "n": 91,
+          "r2": -255.128,
+          "mae": 9.836,
+          "rmse": 20.788,
+          "r": -0.123,
+          "slope_pred_per_obs": -1.944,
+          "spread_obs_c": 1.299,
+          "spread_pred_c": 20.589
+        },
+        "forest": {
+          "n": 91,
+          "r2": 0.197,
+          "mae": 0.95,
+          "rmse": 1.164,
+          "r": 0.711,
+          "slope_pred_per_obs": 0.111,
+          "spread_obs_c": 1.299,
+          "spread_pred_c": 0.203
+        }
+      },
+      "vienna_check": {
+        "elevation": {
+          "n": 6,
+          "r2": 0.144,
+          "mae": 1.33,
+          "rmse": 1.749,
+          "r": 0.724,
+          "slope_pred_per_obs": 0.078,
+          "spread_obs_c": 1.89,
+          "spread_pred_c": 0.204,
+          "spearman": 0.771
+        },
+        "ridge": {
+          "n": 6,
+          "r2": 0.499,
+          "mae": 0.998,
+          "rmse": 1.338,
+          "r": 0.719,
+          "slope_pred_per_obs": 0.612,
+          "spread_obs_c": 1.89,
+          "spread_pred_c": 1.608,
+          "spearman": 0.714
+        },
+        "forest": {
+          "n": 6,
+          "r2": 0.64,
+          "mae": 0.827,
+          "rmse": 1.135,
+          "r": 0.861,
+          "slope_pred_per_obs": 0.468,
+          "spread_obs_c": 1.89,
+          "spread_pred_c": 1.028,
+          "spearman": 0.943
+        }
+      },
+      "band_error_c": 0.752
+    }
+  },
+  "maps": {
+    "zurich_evening": {
+      "cells": 249513,
+      "p05_c": -3.811,
+      "p50_c": -1.349,
+      "p95_c": 1.528,
+      "sd_c": 1.631
+    },
+    "vienna_evening": {
+      "cells": 903908,
+      "p05_c": -4.495,
+      "p50_c": -0.853,
+      "p95_c": 1.991,
+      "sd_c": 2.019
+    },
+    "zurich_night": {
+      "cells": 249513,
+      "p05_c": -2.915,
+      "p50_c": -1.382,
+      "p95_c": 1.25,
+      "sd_c": 1.287
+    },
+    "vienna_night": {
+      "cells": 903908,
+      "p05_c": -2.839,
+      "p50_c": -1.263,
+      "p95_c": 2.345,
+      "sd_c": 1.58
+    }
+  },
+  "vienna_source_check": {
+    "centre": {
+      "cells_compared": 9471,
+      "model_in_use": {
+        "features": [
+          "ndvi_150m",
+          "ndvi_500m",
+          "sealed_150m",
+          "sealed_500m",
+          "trees_150m",
+          "trees_500m",
+          "water_500m",
+          "elevation_rel_1km",
+          "elevation_above_ref"
+        ],
+        "prediction_osm_mean_c": 2.267,
+        "prediction_fmzk_mean_c": 2.292,
+        "prediction_osm_sd_c": 0.536,
+        "prediction_fmzk_sd_c": 0.513,
+        "difference_mean_c": 0.025,
+        "difference_sd_c": 0.032,
+        "difference_p05_c": 0.0,
+        "difference_p95_c": 0.09,
+        "r_between_versions": 0.999
+      },
+      "ridge_with_building_and_height": {
+        "features": [
+          "ndvi_150m",
+          "ndvi_500m",
+          "sealed_150m",
+          "sealed_500m",
+          "building_150m",
+          "building_500m",
+          "trees_150m",
+          "trees_500m",
+          "height_150m",
+          "water_500m",
+          "elevation_rel_1km",
+          "elevation_above_ref"
+        ],
+        "prediction_osm_mean_c": 1.949,
+        "prediction_fmzk_mean_c": 2.796,
+        "prediction_osm_sd_c": 0.587,
+        "prediction_fmzk_sd_c": 0.581,
+        "difference_mean_c": 0.846,
+        "difference_sd_c": 0.338,
+        "difference_p05_c": 0.273,
+        "difference_p95_c": 1.432,
+        "r_between_versions": 0.833
+      }
+    },
+    "north_suburban": {
+      "cells_compared": 7031,
+      "model_in_use": {
+        "features": [
+          "ndvi_150m",
+          "ndvi_500m",
+          "sealed_150m",
+          "sealed_500m",
+          "trees_150m",
+          "trees_500m",
+          "water_500m",
+          "elevation_rel_1km",
+          "elevation_above_ref"
+        ],
+        "prediction_osm_mean_c": -0.398,
+        "prediction_fmzk_mean_c": -0.361,
+        "prediction_osm_sd_c": 0.903,
+        "prediction_fmzk_sd_c": 0.92,
+        "difference_mean_c": 0.037,
+        "difference_sd_c": 0.034,
+        "difference_p05_c": -0.022,
+        "difference_p95_c": 0.095,
+        "r_between_versions": 0.999
+      },
+      "ridge_with_building_and_height": {
+        "features": [
+          "ndvi_150m",
+          "ndvi_500m",
+          "sealed_150m",
+          "sealed_500m",
+          "building_150m",
+          "building_500m",
+          "trees_150m",
+          "trees_500m",
+          "height_150m",
+          "water_500m",
+          "elevation_rel_1km",
+          "elevation_above_ref"
+        ],
+        "prediction_osm_mean_c": -0.362,
+        "prediction_fmzk_mean_c": -0.286,
+        "prediction_osm_sd_c": 0.904,
+        "prediction_fmzk_sd_c": 0.934,
+        "difference_mean_c": 0.076,
+        "difference_sd_c": 0.071,
+        "difference_p05_c": -0.019,
+        "difference_p95_c": 0.212,
+        "r_between_versions": 0.998
+      }
+    }
+  },
+  "scenarios": {
+    "car_park_to_tree_park": {
+      "cover": "trees",
+      "label": "air, night, transferred from other cities",
+      "city": "zurich",
+      "window": "night",
+      "bonus": false,
+      "model": "ridge trained on Zurich street sensors (UGZ)",
+      "area_ha": 1.689,
+      "cells_changed": 1173,
+      "band_error_c": 0.752,
+      "band_note": "The band combines the spread of the cross-validation models with the larger of the in-city and the cross-city error. It is not a confidence interval.",
+      "inside": {
+        "cells": 17,
+        "mean_change_c": -0.699,
+        "mean_low_c": -1.46,
+        "mean_high_c": 0.061,
+        "strongest_change_c": -0.702
+      },
+      "around": {
+        "cells": 1156,
+        "mean_change_c": -0.068,
+        "mean_low_c": -0.82,
+        "mean_high_c": 0.684,
+        "strongest_change_c": -0.702
+      },
+      "cells_outside_training_range": 217
+    },
+    "car_park_to_lawn": {
+      "cover": "lawn",
+      "label": "air, night, transferred from other cities",
+      "city": "zurich",
+      "window": "night",
+      "bonus": false,
+      "model": "ridge trained on Zurich street sensors (UGZ)",
+      "area_ha": 1.689,
+      "cells_changed": 1173,
+      "band_error_c": 0.752,
+      "band_note": "The band combines the spread of the cross-validation models with the larger of the in-city and the cross-city error. It is not a confidence interval.",
+      "inside": {
+        "cells": 17,
+        "mean_change_c": -0.686,
+        "mean_low_c": -1.447,
+        "mean_high_c": 0.074,
+        "strongest_change_c": -0.688
+      },
+      "around": {
+        "cells": 1156,
+        "mean_change_c": -0.09,
+        "mean_low_c": -0.842,
+        "mean_high_c": 0.662,
+        "strongest_change_c": -0.688
+      },
+      "cells_outside_training_range": 217
+    },
+    "pocket_park_in_car_park": {
+      "cover": "trees",
+      "label": "air, night, transferred from other cities",
+      "city": "zurich",
+      "window": "night",
+      "bonus": false,
+      "model": "ridge trained on Zurich street sensors (UGZ)",
+      "area_ha": 0.97,
+      "cells_changed": 1074,
+      "band_error_c": 0.752,
+      "band_note": "The band combines the spread of the cross-validation models with the larger of the in-city and the cross-city error. It is not a confidence interval.",
+      "inside": {
+        "cells": 9,
+        "mean_change_c": -0.423,
+        "mean_low_c": -1.178,
+        "mean_high_c": 0.331,
+        "strongest_change_c": -0.423
+      },
+      "around": {
+        "cells": 1065,
+        "mean_change_c": -0.048,
+        "mean_low_c": -0.8,
+        "mean_high_c": 0.704,
+        "strongest_change_c": -0.423
+      },
+      "cells_outside_training_range": 199
+    },
+    "field_to_housing": {
+      "cover": "housing",
+      "label": "air, night, transferred from other cities",
+      "city": "zurich",
+      "window": "night",
+      "bonus": false,
+      "model": "ridge trained on Zurich street sensors (UGZ)",
+      "area_ha": 67.66,
+      "cells_changed": 4340,
+      "band_error_c": 0.752,
+      "band_note": "The band combines the spread of the cross-validation models with the larger of the in-city and the cross-city error. It is not a confidence interval.",
+      "inside": {
+        "cells": 758,
+        "mean_change_c": 1.207,
+        "mean_low_c": 0.404,
+        "mean_high_c": 2.009,
+        "strongest_change_c": 2.38
+      },
+      "around": {
+        "cells": 3582,
+        "mean_change_c": 0.249,
+        "mean_low_c": -0.508,
+        "mean_high_c": 1.007,
+        "strongest_change_c": 2.352
+      },
+      "cells_outside_training_range": 1718
+    }
+  },
+  "runtime_s": 95,
+  "vienna_elevation_ref_m": 193.564
+}

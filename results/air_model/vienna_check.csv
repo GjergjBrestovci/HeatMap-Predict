@@ -1,0 +1,15 @@
+station_id,name,window,altitude_m,observed_dev_c,in_reference,predicted_dev_elevation_c,predicted_dev_ridge_c,predicted_dev_forest_c,features_outside_zurich_range
+5925,Wien Innere Stadt,evening,177.0,2.686,True,0.291,2.341,1.804,0
+5935,Wien Donaufeld,evening,160.0,1.082,True,0.581,0.999,0.71,0
+105,Wien Hohe Warte,evening,198.0,-0.126,True,-0.231,-0.585,-0.755,0
+107,Wien Unterlaa,evening,200.0,0.568,True,-0.041,-0.096,0.108,0
+106,Wien Mariabrunn,evening,225.0,-2.726,True,-0.614,-1.403,-0.968,0
+4115,Wien Stammersdorf,evening,190.7,-1.765,True,0.014,-1.256,-0.899,2
+5802,Wien Jubiläumswarte,evening,450.0,-1.206,False,-4.729,-3.443,-3.245,8
+5925,Wien Innere Stadt,night,177.0,2.951,True,0.157,2.836,1.645,0
+5935,Wien Donaufeld,night,160.0,0.528,True,0.313,0.996,0.856,0
+105,Wien Hohe Warte,night,198.0,0.231,True,-0.125,0.048,-0.512,0
+107,Wien Unterlaa,night,200.0,0.451,True,-0.022,-1.015,0.26,0
+106,Wien Mariabrunn,night,225.0,-3.29,True,-0.331,-0.612,-0.985,0
+4115,Wien Stammersdorf,night,190.7,-1.176,True,0.008,-2.253,-1.264,2
+5802,Wien Jubiläumswarte,night,450.0,1.046,False,-2.55,-0.809,-1.569,8

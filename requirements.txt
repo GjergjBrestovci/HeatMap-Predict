@@ -13,3 +13,4 @@ scikit-learn
 scipy
 shapely
 tabulate
+pyarrow

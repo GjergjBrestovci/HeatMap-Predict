@@ -236,19 +236,19 @@ def tree_canopy(cache: Path, grid10: data.Grid) -> np.ndarray:
     return canopy_fraction(points.x.to_numpy(), points.y.to_numpy(), diameter, grid10)
 
 
-def elevation(cache: Path, grid30: data.Grid) -> np.ndarray:
+def elevation(cache: Path, grid30: data.Grid, crs: str = data.CRS) -> np.ndarray:
     """Terrain height in metres on `grid30` (Copernicus DEM GLO-30, bilinear)."""
     path = cache / "layout" / f"dem_{grid30.width}x{grid30.height}.npy"
     if path.exists():
         return np.load(path)
     catalog = pystac_client.Client.open(data.STAC_URL)
-    bounds = transform_bounds(data.CRS, "EPSG:4326", *grid30.bounds)
+    bounds = transform_bounds(crs, "EPSG:4326", *grid30.bounds)
     items = list(catalog.search(collections=[DEM_COLLECTION], bbox=bounds).items())
     if not items:
-        raise SystemExit("No elevation tile found for Vienna")
+        raise SystemExit("No elevation tile found for this area")
     out = np.zeros(grid30.shape, dtype="float32")
     for item in items:
-        part = data.read_to_grid(data._href(item, "data"), grid30, Resampling.bilinear)
+        part = data.read_to_grid(data._href(item, "data"), grid30, Resampling.bilinear, crs)
         out = np.where(out == 0, part, out)
     path.parent.mkdir(parents=True, exist_ok=True)
     np.save(path, out)

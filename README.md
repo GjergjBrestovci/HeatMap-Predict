@@ -745,6 +745,292 @@ Flächenmehrzweckkarte (about 2 million polygons, 2–3 GB) and keeps only raste
 | `scenarios/` | maps of the four examples and `examples.geojson` |
 | `*.png` | the plots above |
 
+## Air temperature at night: a model trained on Zurich's street sensors
+
+`python -m uhi.air_model` predicts how much warmer or cooler the **air** is at a place than
+the city around it on hot, calm, clear nights, from what is built and planted there. Vienna
+has no open air measurements inside its neighbourhoods, so the model is trained and checked
+in **Zurich**, where the city runs about 90 street sensors, and tested in Winterthur. Applying
+it to Vienna is a **bonus**, checked against Vienna's seven weather stations.
+
+### Result
+
+**In Zurich the model predicts the night-time air temperature of places it has not seen to
+within about 0.6 °C, far better than elevation alone. It carries over to another city in its
+ranking of places, not in the size of the contrasts. In Vienna it puts six weather stations
+in nearly the right order: a check, not a validation.**
+
+What is predicted: per street station, its air temperature minus the mean of its network,
+as the median over hot (Tmax ≥ 30 °C), calm and clear nights, for the evening (20–22 h) and
+the night (02–04 h). In Zurich (91 stations, 2019–2026, 62–64 such nights) this spans
+−3.1 to +2.7 °C at night (standard deviation 1.3 °C) and −5.6 to +3.0 °C in the evening.
+In Winterthur (23 stations, 2023–2026) the spread is about half as large.
+
+**Check a: places the model has not seen, in Zurich.** Stations are grouped into 1.5 km
+blocks, five folds of whole blocks, and every training station within 500 m of a test
+station is left out (the widest feature reaches 500 m). Mean over 20 random block layouts;
+the spread between layouts is ±0.02 in R² and MAE.
+
+| Model | Night R² | Night MAE | Evening R² | Evening MAE |
+|---|---:|---:|---:|---:|
+| Predict zero (the network mean) | 0.00 | 1.07 °C | −0.01 | 1.30 °C |
+| Elevation only (linear) | 0.12 | 1.00 °C | 0.29 | 1.11 °C |
+| **Ridge regression, 9 features** | **0.65** | **0.63 °C** | **0.67** | **0.76 °C** |
+| Random forest, same features | 0.57 | 0.69 °C | 0.63 | 0.79 °C |
+
+The ridge model is the one used: it is simpler and scores better. Elevation explains little
+by itself. The coldest Zurich station in the evening (P16, −5.6 °C, 16 nights) lies about 60 m
+above the network's mean height, in a wooded hollow: 83 % tree cover within 150 m and
+23 m below its surroundings. Elevation alone predicts −1.1 °C there, the model −3.2 °C. The
+high stations are cool mainly because they stand in forest.
+
+**Check b: another city.** Trained on all of Zurich, tested on Winterthur; predictions are
+centred on their own network mean, as the observations are.
+
+| Zurich → Winterthur | r | Slope (predicted per observed) | MAE | MAE of "predict zero" |
+|---|---:|---:|---:|---:|
+| Ridge, evening | 0.82 | 0.96 | 0.47 °C | 0.67 °C |
+| Ridge, night | 0.47 | 0.90 | 0.75 °C | 0.46 °C |
+| Random forest, night | 0.48 | 0.67 | 0.57 °C | 0.46 °C |
+
+- **In the evening it transfers:** the ranking is good and the size is right.
+- **At night it ranks moderately and exaggerates.** Its predicted contrasts in Winterthur are
+  twice the observed ones (standard deviation 1.13 against 0.59 °C), so its error is larger
+  than that of predicting no difference at all. Winterthur is smaller and less dense, and its
+  sensors and their siting differ; the Zurich model does not know that a smaller city has
+  weaker night contrasts.
+- **The other way round does not work.** Trained on Winterthur's 23 stations, ridge
+  extrapolates wildly in Zurich, and the forest flattens everything (r 0.71 at night, slope
+  0.11, MAE 0.95 °C against 1.07 °C for "predict zero").
+
+The night error in Winterthur, 0.75 °C, is the error the scenario tool adds to every band.
+
+![Zurich held-out, Winterthur, Vienna](results/air_model/checks_night.png)
+
+**Check c (bonus): Vienna's weather stations.** The model, trained on Zurich, is asked for
+Vienna's seven GeoSphere stations; predictions are turned into the deviation from the mean of
+the six stations below 300 m, as in the night station analysis, and compared with what those
+stations measured on hot, calm, clear nights.
+
+| Six low stations | r | Rank correlation | MAE | MAE of "predict zero" |
+|---|---:|---:|---:|---:|
+| Ridge, evening | 0.95 | 1.00 | 0.56 °C | 1.49 °C |
+| Ridge, night | 0.72 | 0.71 | 1.00 °C | 1.44 °C |
+| Random forest, night | 0.86 | 0.94 | 0.83 °C | 1.44 °C |
+| Elevation only, night | 0.72 | 0.77 | 1.33 °C | 1.44 °C |
+
+| Station | Observed, night | Predicted (ridge) |
+|---|---:|---:|
+| Innere Stadt | +2.95 °C | +2.84 °C |
+| Donaufeld | +0.53 °C | +1.00 °C |
+| Hohe Warte | +0.23 °C | +0.05 °C |
+| Unterlaa | +0.45 °C | −1.01 °C |
+| Stammersdorf | −1.18 °C | −2.25 °C |
+| Mariabrunn | −3.29 °C | −0.61 °C |
+| Jubiläumswarte (450 m, not in the reference) | +1.05 °C | −0.81 °C |
+
+- The city centre is right in sign and size: about 3 °C warmer than the other low stations.
+- **Mariabrunn is the big miss.** It is 3.3 °C cooler at night, the model says 0.6 °C. Cold air
+  flowing out of the Wienerwald along the Wien valley is not something its layout features see.
+- The Jubiläumswarte sits on a hill above the night-time inversion and is warmer than the
+  valley stations; the model, which has never seen a station 250 m above its city, gets it
+  wrong (8 of its 9 features lie outside the Zurich range).
+- Six stations on open, grassed ground are no validation. The evening ranking is perfect and
+  the night ranking is good, but with n = 6 a rank correlation of 0.71 is not
+  distinguishable from chance at the usual 5 % level.
+
+**Maps.** The predicted night anomaly for every 30 m cell of Zurich (main) and Vienna (bonus).
+Zurich's box includes much forest, so most cells come out below the network mean, which is
+set by stations that stand mostly in streets: 5th to 95th percentile −2.9 to +1.3 °C. In
+Vienna the dense districts inside the Gürtel come out 2–3 °C warmer than the six low
+stations, the Wienerwald and the fields 2–3 °C cooler.
+
+![Zurich, night](results/air_model/map_zurich_night.png)
+
+![Vienna, night (bonus)](results/air_model/map_vienna_night.png)
+
+**What the model relies on at night:** sealed surface within 500 m, greenness (NDVI) within
+150 m and 500 m, then forest within 500 m and sealed surface within 150 m, then height above
+the network mean (higher places are slightly warmer at night: the inversion). In the evening
+sealing and greenness near the station weigh most.
+
+![Importance](results/air_model/importance.png)
+
+**Feature-source check for Vienna.** The model is trained on OpenStreetMap buildings, roads
+and car parks; in Vienna these come from the city's own map (the Flächenmehrzweckkarte),
+because fetching all of Vienna from Overpass would be about eight times the Zurich download.
+On two 5 km tiles the features were built both ways (`vienna_source_check.csv`), comparing
+the cells at least 1 km inside each tile and fully mapped by the city:
+
+| Within 150 m (median) | Centre, OSM | Centre, city map | Suburban north, OSM | Suburban north, city map |
+|---|---:|---:|---:|---:|
+| Building share | 0.27 | 0.46 | 0.18 | 0.19 |
+| Sealed share (all built surfaces) | 0.96 | 0.97 | 0.59 | 0.62 |
+| Building height (GHSL, mean over all ground) | 4.7 m | 7.9 m | 1.3 m | 1.3 m |
+
+- In the dense centre the city map has far more building area than OSM (per-cell r 0.68):
+  most likely because the block-edge buildings around courtyards are mapped in OSM as
+  multipolygon relations, and the Overpass query fetches closed ways only. Where OSM has no building, WorldCover's
+  built-up class fills in, so the **sealed share agrees** (r 0.99, +0.01).
+- A first version of the model used building share and height. With the city map it put
+  Vienna's centre **0.85 °C warmer** than with OSM (cell by cell 0.27 to 1.43 °C). Without
+  those three features the Zurich cross-validation scores the same (night MAE 0.63 against
+  0.62 °C, evening 0.76 against 0.77 °C), so the model now uses the sealed share instead.
+  The two versions of the map now differ by **+0.03 °C on average** (spread 0.03 °C) in the
+  centre and +0.04 °C in the suburban tile.
+
+### Example scenarios
+
+Chosen by rule in Zurich: the largest car park mapped in OSM inside the city box (1.7 ha,
+west of Altstetten, 8.481° E 47.399° N) and the largest connected patch of cropland
+(WorldCover, 68 ha, south-west edge of the box, 8.463° E 47.327° N). Change of the night-time
+air temperature (02–04 h, hot, calm, clear nights), mean over the 30 m cells inside the
+polygon, with the band:
+
+| Scenario | Area | Change inside | Cells within 500 m around |
+|---|---:|---:|---:|
+| Car park → park with trees | 1.7 ha | **−0.7 °C** (−1.5 to +0.1) | −0.1 °C |
+| Car park → lawn | 1.7 ha | **−0.7 °C** (−1.4 to +0.1) | −0.1 °C |
+| 1 ha of that car park → pocket park with trees | 1.0 ha | **−0.4 °C** (−1.2 to +0.3) | −0.0 °C |
+| Field → housing (rows of 20 m building, 10 m paving, 20 m lawn; 15 m high) | 68 ha | **+1.2 °C** (+0.4 to +2.0) | +0.2 °C |
+
+- All bands except the field include zero or come close to it: a 2 ha change of cover moves
+  the air at night by less than the model's error in another city.
+- **Trees and lawn come out the same.** At night, tree cover near a station carries almost no
+  weight once greenness is known. A likely reason: under a canopy the ground loses less heat
+  by radiation at night, which offsets the shade of the day. This model cannot tell the two apart; the surface
+  model, by day, can.
+- Building 68 ha of fields warms the night air there by about 1.2 °C. That is a large polygon
+  in open land, and the band excludes zero.
+
+![Car park to tree park](results/air_model/scenarios/car_park_to_tree_park.png)
+
+### The air scenario tool
+
+The same GeoJSON as the surface scenario tool: polygons with a `cover` of `lawn`, `trees`,
+`car_park`, `paved`, `building`, `housing` or `water`; `building` and `housing` take
+`height_m` (default 15 m). `results/air_model/scenarios/examples.geojson` holds the four
+examples above as a template.
+
+```bash
+# on GitHub Actions (needs an air-model run on the same branch, for the cache)
+gh workflow run analysis.yml --ref my-branch -f step=air-scenario -f scenarios="scenarios/my_idea.geojson" -f city=zurich
+gh run download --name results-air-scenario --dir results
+
+# or locally, with the model and layers of the last air-model run
+gh run download --name air-model-bundle --dir data/cache
+.venv/bin/python -m uhi.air_scenario scenarios/my_idea.geojson --city zurich
+```
+
+Per scenario it writes the change per 30 m cell with its band (`*_cells.csv`, first line a
+comment with the label), a summary (`*.json`) and a map (`*.png`). Every output carries the
+label **"air, night, transferred from other cities"**. `--city vienna` works and is marked as
+the bonus in the JSON. A city whose layers have not been built stops with a message saying how
+to build them.
+
+The band combines how much the five cross-validation models disagree about the change
+(1.96 standard deviations) with the larger of the in-city and the cross-city error, 0.75 °C
+at night. It is deliberately wide.
+
+### Data and licences
+
+All open, no account or key.
+
+| Data | Used for | Licence |
+|---|---|---|
+| Zurich street-sensor network (Stadt Zürich UGZ, meteoblue sensors, 15 min, 2019–2026) | target, Zurich | CC0 1.0 (Open Data Stadt Zürich) |
+| Winterthur city network (Stadt Winterthur, Fachstelle Umwelt, 10 min, 2023–2026) | target, Winterthur | opendata.swiss "open use" (commercial use allowed, no reference required) |
+| MeteoSwiss Zürich/Fluntern and Aadorf/Tänikon, daily and hourly | choosing hot, calm, clear nights | CC BY 4.0, © MeteoSwiss |
+| GeoSphere Austria, Vienna stations (via the night station analysis) | Vienna check | CC BY 4.0, © GeoSphere Austria |
+| ESA WorldCover 2021, 10 m | trees, grass, crops, water, other built-up | CC BY 4.0, © ESA WorldCover project / contains modified Copernicus Sentinel data (2021) |
+| OpenStreetMap (Overpass API) | buildings, roads, rail, car parks, squares in Zurich, Winterthur and the two Vienna check tiles | ODbL, © OpenStreetMap contributors |
+| Flächenmehrzweckkarte (Stadt Wien) | buildings, roads, rail, paving in Vienna | CC BY 4.0, Datenquelle: Stadt Wien – data.wien.gv.at |
+| GHSL GHS-BUILT-H R2023A, 100 m (EU JRC) | building height (in the source check) | CC BY 4.0, © European Union |
+| Sentinel-2 L2A (Planetary Computer), summers 2022–2024 | NDVI | free and open, Copernicus Sentinel data terms (attribution) |
+| Copernicus DEM GLO-30 (Planetary Computer) | elevation | free of charge for any use, with attribution: © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA |
+
+The Zurich network is also part of **FAIRUrbTemp** (Amini et al. 2026, *Scientific Data*,
+CC BY per the paper), a harmonised collection of urban street-sensor networks. We took the
+original city release instead, because the Bern repository that hosts FAIRUrbTemp blocks
+scripted downloads.
+
+### Limits
+
+- **Trained in one Swiss city.** About 90 sensors, mounted at about 3 m on lamp posts in
+  streets, in a city of about 440,000 people between a lake and wooded hills. What it learned is how
+  Zurich's streets differ from each other.
+- **Vienna differs** in climate (drier, more continental), size (about 2 million people
+  against 440,000),
+  terrain (flat except the Wienerwald) and sensor siting (weather stations at 2 m on open
+  grass, not lamp posts in streets). The Vienna check rests on six such stations; it shows the
+  model is not absurd there, not that it is right.
+- **The size of contrasts does not transfer reliably.** In Winterthur the night contrasts were
+  overestimated twofold. Read the Vienna map for where it is warmer or cooler, less for by how
+  much.
+- **Only hot, calm, clear nights,** evening and the hours after 2 am. No daytime, and no felt
+  temperature: humidity, wind and radiation (UTCI, mean radiant temperature) are not modelled.
+- **Air mixes.** The same change of cover moves the air less, and over a wider area, than the
+  surface: −0.7 °C for a 1.7 ha tree park at night, against −2.7 °C at the surface by day
+  for a 5.9 ha car park in Vienna.
+- **Differences between places, not changes over time.** The model has learned that green
+  places are cooler at night than sealed ones; it assumes that a place made green becomes like
+  them.
+- **NDVI is a result of a layout, not an input.** A new cover gets the typical NDVI of that
+  cover in the city today. A newly planted park is not that green for years.
+- **Feature source.** Vienna's buildings, roads and paving come from the city map, the training
+  data from OSM. The check above shows the features the model uses agree within 0.02; the
+  building share does not, which is why it is not used.
+- **The band is not a confidence interval.** It is the spread of five models plus the error in
+  another city. It does not cover the assumptions above.
+
+### Method
+
+1. **Target** (`uhi.air_obs`): per station and night, the window mean of air temperature
+   minus the network mean of the stations valid that night; nights with Tmax ≥ 30 °C at the
+   MeteoSwiss station, wind ≤ 3 m/s in the window and at least 75 % of possible sunshine; the
+   median over at least 10 such nights per station.
+2. **Layout at 10 m** (`uhi.eu_layout`): WorldCover as the base; buildings, roads (buffered
+   by class), rail, car parks and squares from OSM drawn over it in Zurich and Winterthur; in
+   Vienna the built classes of the Flächenmehrzweckkarte (`vector_source="fmzk"`, from the
+   surface model's rasters); Sentinel-2 summer NDVI; Copernicus DEM at 30 m.
+3. **Features, 9,** read at the station's 30 m cell: NDVI, sealed share (building, road,
+   rail, parking, paving, other built-up) and tree share within 150 m and 500 m; water within
+   500 m; height relative to the terrain within 1 km; height above the mean of the network's
+   stations. No coordinates and no absolute elevation.
+4. **Models:** ridge regression (penalty chosen inside each fit) and a random forest
+   (300 trees, at least 5 stations per leaf), one model per window. The random forest would
+   have been used only if it beat ridge by more than 0.05 °C. The final model is fitted on all
+   Zurich stations; the five fold models of the first block layout give the band's spread.
+5. **Vienna:** predictions at the stations minus their mean over the six stations below
+   300 m; the map is shifted the same way.
+
+Run it with `gh workflow run analysis.yml -f step=air-model`, then
+`gh run download --name results-air-model --dir results`. The first run downloaded about
+0.7 GB of whole files (street sensors 0.28 GB, OSM about 0.25 GB, GHSL 68 MB, the surface
+model's FMZK rasters 36 MB) plus windowed reads of WorldCover, Sentinel-2 and the DEM, and
+took about an hour, most of it waiting for Overpass. With the cache a run takes about 12
+minutes. Outputs in `results/air_model/`:
+
+| File | Content |
+|---|---|
+| `stats.json` | target, CV, cross-city and Vienna scores per window, maps, source check, scenarios |
+| `cv_scores.csv` | every model and test: R², MAE, r, slope |
+| `station_predictions.csv` | per station: observed, held-out (Zurich) or transferred (Winterthur) predictions |
+| `station_features.csv` | the model's features at every station, Vienna included |
+| `vienna_check.csv` | the seven Vienna stations: observed and predicted deviation |
+| `vienna_source_check.csv` | per tile and feature: OSM against the city map (quantiles, r, mean difference), and the predicted anomaly both ways |
+| `importance.csv` | held-out permutation importance and ridge coefficients |
+| `scenarios/` | maps of the four examples, their cells and summaries from the air-scenario step (`*_zurich_night_cells.csv`, `*.json`), and `examples.geojson` (one scenario per `name`) |
+| `*.png` | the plots above |
+
+### Adding data later
+
+A new set of air measurements is a new source in `uhi.air_obs` (one loader and a
+`register_source` call; the module docstring shows how). ECOSTRESS night-time pixels would
+enter as pseudo-stations (one per pixel and overpass); a Vienna crowd-sourced dataset, such as
+Netatmo stations, as another network. Everything after the loader is shared, and the model
+retrains on the new stations without other changes.
+
 ## Prototype: one Landsat scene
 
 `prototype/lst_parks_vs_sealed.py` is a proof of concept for the first part of the plan. It
