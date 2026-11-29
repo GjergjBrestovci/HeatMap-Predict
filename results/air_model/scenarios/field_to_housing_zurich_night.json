@@ -1,0 +1,26 @@
+{
+  "label": "air, night, transferred from other cities",
+  "city": "zurich",
+  "window": "night",
+  "bonus": false,
+  "model": "ridge trained on Zurich street sensors (UGZ)",
+  "area_ha": 67.66000000000564,
+  "cells_changed": 4338,
+  "band_error_c": 0.7517011235719725,
+  "band_note": "The band combines the spread of the cross-validation models with the larger of the in-city and the cross-city error. It is not a confidence interval.",
+  "inside": {
+    "cells": 758,
+    "mean_change_c": 1.2109810725286956,
+    "mean_low_c": 0.4081366353485297,
+    "mean_high_c": 2.0138255097088615,
+    "strongest_change_c": 2.3972856998443604
+  },
+  "around": {
+    "cells": 3580,
+    "mean_change_c": 0.24937269057891223,
+    "mean_low_c": -0.5079510458175952,
+    "mean_high_c": 1.0066964269754197,
+    "strongest_change_c": 2.3647568225860596
+  },
+  "cells_outside_training_range": 1717
+}
