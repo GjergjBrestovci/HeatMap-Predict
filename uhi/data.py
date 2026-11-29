@@ -82,7 +82,7 @@ def landsat_grid() -> Grid:
     return make_grid(transform_bounds("EPSG:4326", CRS, *VIENNA_BBOX), 30.0, 15.0)
 
 
-def read_to_grid(href: str | Path, grid: Grid, resampling=Resampling.nearest) -> np.ndarray:
+def read_to_grid(href: str | Path, grid: Grid, resampling=Resampling.nearest, crs: str = CRS) -> np.ndarray:
     """Read band 1 of a raster onto `grid`.
 
     The raster's own no-data value and cells outside the raster both come back
@@ -94,7 +94,7 @@ def read_to_grid(href: str | Path, grid: Grid, resampling=Resampling.nearest) ->
         src_nodata = src.nodata if src.nodata is not None else 0
         with WarpedVRT(
             src,
-            crs=CRS,
+            crs=crs,
             transform=grid.transform,
             width=grid.width,
             height=grid.height,
@@ -435,7 +435,7 @@ def load_landsat_pass(items: list[pystac.Item], grid: Grid, cache: Path) -> dict
 
 def s2_summer_ndvi(
     grid: Grid, cache: Path, years: range, max_dates: int, max_scene_cloud: float = 10.0,
-    refresh: bool = False,
+    refresh: bool = False, crs: str = CRS,
 ) -> tuple[np.ndarray, list[str]]:
     """Median NDVI at 10 m over the clearest June-August Sentinel-2 dates.
 
@@ -447,7 +447,7 @@ def s2_summer_ndvi(
         with np.load(path) as z:
             return z["ndvi"], [str(d) for d in z["dates"]]
 
-    wgs_bounds = transform_bounds(CRS, "EPSG:4326", *grid.bounds)
+    wgs_bounds = transform_bounds(crs, "EPSG:4326", *grid.bounds)
     items = []
     for year in years:
         items += _search(
@@ -471,9 +471,9 @@ def s2_summer_ndvi(
         result = np.full(grid.shape, np.nan, dtype="float32")
         for item in by_date[date]:
             baseline = item.properties["s2:processing_baseline"]
-            red = core.s2_reflectance(read_to_grid(_href(item, "B04"), grid), baseline)
-            nir = core.s2_reflectance(read_to_grid(_href(item, "B08"), grid), baseline)
-            clear = core.s2_clear(read_to_grid(_href(item, "SCL"), grid))
+            red = core.s2_reflectance(read_to_grid(_href(item, "B04"), grid, crs=crs), baseline)
+            nir = core.s2_reflectance(read_to_grid(_href(item, "B08"), grid, crs=crs), baseline)
+            clear = core.s2_clear(read_to_grid(_href(item, "SCL"), grid, crs=crs))
             value = np.where(clear, core.ndvi(nir, red), np.nan)
             result = np.where(np.isnan(result), value, result).astype("float32")
         return result
