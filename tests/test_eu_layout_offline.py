@@ -161,3 +161,68 @@ def test_apply_edit_housing_lays_rows_and_unknown_cover_is_rejected():
     assert (out["height"][mask & (out["cover"] == eu.BUILDING)] == 9.0).all()
     with pytest.raises(SystemExit):
         eu.apply_edit(layers, mask, "lava")
+
+
+# ---- Vienna: the Flächenmehrzweckkarte as the vector source -----------------------------
+
+from uhi import features as ft
+
+
+def test_fmzk_built_classes_map_onto_eu_cover_and_green_classes_are_left_to_worldcover():
+    fm = np.array([[ft.BUILDING, ft.ROAD, ft.PAVED, ft.RAIL, ft.GRASS],
+                   [ft.FOREST, ft.FIELD, ft.WATER, ft.OTHER, ft.NONE]], dtype="uint8")
+    out = eu.map_fmzk(fm)
+    assert out.tolist() == [[eu.BUILDING, eu.ROAD, eu.PAVED, eu.RAIL, eu.NONE],
+                            [eu.NONE, eu.NONE, eu.NONE, eu.NONE, eu.NONE]]
+
+
+def test_fmzk_is_drawn_over_worldcover_where_it_has_a_built_class():
+    base = np.array([[eu.TREES, eu.BUILTUP], [eu.GRASS, eu.WATER]], dtype="uint8")
+    vec = np.array([[eu.NONE, eu.BUILDING], [eu.ROAD, eu.NONE]], dtype="uint8")
+    out = eu.overlay_cover(base, vec)
+    assert out.tolist() == [[eu.TREES, eu.BUILDING], [eu.ROAD, eu.WATER]]
+    assert base[0, 1] == eu.BUILTUP  # input untouched
+
+
+def test_paste_onto_places_a_smaller_aligned_grid_inside_a_larger_one():
+    big = data.make_grid((0, 0, 100, 80), 10.0, 0.0)        # 10 x 8 pixels
+    small = data.make_grid((20, 30, 50, 60), 10.0, 0.0)     # 3 x 3, starting at col 2, row 2
+    src = np.arange(9, dtype="uint8").reshape(3, 3) + 1
+    out = eu.paste_onto(src, small, big, fill=0)
+    assert out.shape == big.shape
+    assert out[2:5, 2:5].tolist() == src.tolist()
+    assert out.sum() == src.sum()
+    # a source sticking out of the target is clipped
+    wide = data.make_grid((80, 0, 120, 10), 10.0, 0.0)
+    out2 = eu.paste_onto(np.ones((1, 4), dtype="uint8"), wide, big, fill=0)
+    assert out2[7, 8:].tolist() == [1, 1] and out2.sum() == 2
+
+
+def test_paste_onto_rejects_grids_that_are_not_aligned():
+    big = data.make_grid((0, 0, 100, 100), 10.0, 0.0)
+    off = data.make_grid((5, 5, 35, 35), 10.0, 5.0)
+    with pytest.raises(ValueError):
+        eu.paste_onto(np.zeros((3, 3)), off, big, fill=0)
+
+
+def test_vector_source_defaults_to_fmzk_for_vienna_only():
+    assert eu.default_vector_source("vienna") == "fmzk"
+    assert eu.default_vector_source("zurich") == "osm"
+
+
+def test_ghsl_tiles_of_the_three_cities_match_the_files():
+    # R4_C19 spans x -41,000 to 959,000 m and y 5,000,000 to 6,000,000 m (read from the tile).
+    assert eu.ghsl_tile_ids(eu.CITIES["zurich"]) == ["R4_C19"]
+    assert eu.ghsl_tile_ids(eu.CITIES["winterthur"]) == ["R4_C19"]
+    assert eu.ghsl_tile_ids(eu.CITIES["vienna"]) == ["R4_C20"]
+
+
+def test_check_tile_window_is_centred_and_one_overpass_tile_wide():
+    grid30 = eu.city_grid("vienna")
+    crs = eu.city_crs("vienna")
+    (rows, cols), sub = eu.tile_slices(grid30, crs, *eu.CHECK_TILES["centre"])
+    assert rows.stop - rows.start == eu.CHECK_TILE_PX == sub.height
+    assert sub.width * 30.0 < eu.TILE_M
+    assert sub.transform.c == pytest.approx(grid30.transform.c + cols.start * 30.0)
+    with pytest.raises(ValueError):
+        eu.tile_slices(grid30, crs, 10.0, 48.2)

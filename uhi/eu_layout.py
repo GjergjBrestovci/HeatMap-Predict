@@ -11,6 +11,14 @@ kind of feature table from data that exists everywhere, with no account or key:
 * Sentinel-2 summer NDVI at 10 m (`data.s2_summer_ndvi`);
 * Copernicus DEM GLO-30 (`layout.elevation`).
 
+Vienna is the exception (`vector_source="fmzk"`, its default): fetching all of Vienna from
+Overpass would be about 8 times the Zurich download, so its buildings, roads, rail and
+paving come from the Flächenmehrzweckkarte rasters that the surface model already made
+(`data/cache/model/layers.npz`, see `layout.py`), drawn over WorldCover the same way OSM is.
+FMZK has no parking class (car parks are road or paving there) and maps traffic areas as
+real polygons rather than buffered lines; `vector_source_check` compares both sources on
+two 5 km tiles.
+
 Cover and NDVI live on a 10 m grid, the features on the 30 m grid that holds 3 x 3
 of those pixels. Each quantity is given for the 30 m pixel itself and as the mean
 within 150 m and 500 m (disc around the pixel). There are no coordinates and no
@@ -30,6 +38,7 @@ from pathlib import Path
 import geopandas as gpd
 import numpy as np
 import requests
+from affine import Affine
 from rasterio.enums import Resampling
 from rasterio.features import rasterize
 from rasterio.warp import transform, transform_bounds
@@ -64,6 +73,8 @@ ELEV_REL_RADIUS_M = 1000.0
 WATER_DIST_CAP_M = ft.WATER_DIST_CAP_M
 # Drawn in this order, the last one wins.
 BURN_ORDER = ("paved", "parking", "rail", "road", "building")
+VECTOR_SOURCES = ("osm", "fmzk")
+FMZK_LAYERS = Path("data/cache/model/layers.npz")  # written by `python -m uhi.model` (artifact model-bundle)
 
 # ESA WorldCover class -> cover code (everything not listed, and 0, is NONE).
 WORLDCOVER = {10: TREES, 20: GRASS, 30: GRASS, 40: CROP, 50: BUILTUP, 60: BARE, 70: BARE, 80: WATER,
@@ -281,6 +292,65 @@ def cover_fractions(cover10: np.ndarray) -> dict[str, np.ndarray]:
     return out
 
 
+# FMZK cover (codes of `features`) -> eu cover. Only the built classes are vector data here,
+# as with OSM; FMZK grass, forest, field, water and "other" are left to WorldCover.
+FMZK_TO_EU = {ft.BUILDING: BUILDING, ft.ROAD: ROAD, ft.PAVED: PAVED, ft.RAIL: RAIL}
+
+
+def map_fmzk(fmzk_cover: np.ndarray) -> np.ndarray:
+    """FMZK cover codes as eu cover codes; NONE where FMZK is not used (green, water, unmapped)."""
+    lut = np.zeros(256, dtype="uint8")
+    for src, dst in FMZK_TO_EU.items():
+        lut[src] = dst
+    return lut[fmzk_cover]
+
+
+def overlay_cover(base: np.ndarray, vector: np.ndarray) -> np.ndarray:
+    """`vector` drawn over `base` wherever it holds a class (not NONE)."""
+    return np.where(vector != NONE, vector, base).astype("uint8")
+
+
+def paste_onto(src: np.ndarray, src_grid: data.Grid, dst_grid: data.Grid, fill=0) -> np.ndarray:
+    """`src` (on `src_grid`) copied into an array on `dst_grid`; both grids must share pixel edges."""
+    s, d = src_grid.transform, dst_grid.transform
+    if abs(s.a - d.a) > 1e-6 or abs(s.e - d.e) > 1e-6:
+        raise ValueError("grids have different resolutions")
+    col_f, row_f = (s.c - d.c) / d.a, (s.f - d.f) / d.e
+    col0, row0 = int(round(col_f)), int(round(row_f))
+    if abs(col_f - col0) > 1e-3 or abs(row_f - row0) > 1e-3:
+        raise ValueError("grids are not aligned")
+    out = np.full(dst_grid.shape, fill, dtype=src.dtype)
+    r0, c0 = max(row0, 0), max(col0, 0)
+    r1, c1 = min(row0 + src.shape[0], dst_grid.height), min(col0 + src.shape[1], dst_grid.width)
+    if r1 > r0 and c1 > c0:
+        out[r0:r1, c0:c1] = src[r0 - row0: r1 - row0, c0 - col0: c1 - col0]
+    return out
+
+
+def default_vector_source(city: str) -> str:
+    return "fmzk" if city == "vienna" else "osm"
+
+
+def fmzk_vector(grid10: data.Grid, path: Path = FMZK_LAYERS) -> np.ndarray:
+    """The FMZK built classes as eu cover on `grid10` (NONE outside Vienna and on green land)."""
+    return map_fmzk(fmzk_raw(grid10, path))
+
+
+def fmzk_raw(grid10: data.Grid, path: Path = FMZK_LAYERS) -> np.ndarray:
+    """The FMZK cover codes (of `features`) on `grid10`; 0 where FMZK has nothing (outside Vienna)."""
+    if not path.exists():
+        raise SystemExit(
+            f"{path} is missing. It holds the Flächenmehrzweckkarte rasters of the surface model: "
+            "download them with `gh run download <model run id> --name model-bundle --dir data/cache/model` "
+            "(36 MB) instead of running the model step, which fetches 2-3 GB.")
+    with np.load(path) as z:
+        fmzk = z["cover"]
+    src_grid = layout.fine_grid(data.landsat_grid())
+    if fmzk.shape != src_grid.shape:
+        raise SystemExit(f"{path}: cover has shape {fmzk.shape}, expected {src_grid.shape}")
+    return paste_onto(fmzk, src_grid, grid10, fill=ft.NONE)
+
+
 # ---------------------------------------------------------------------- remote layers
 
 
@@ -306,9 +376,10 @@ def worldcover(cache: Path, grid10: data.Grid, crs: str, refresh: bool = False) 
 GHSL_BASE = ("https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_BUILT_H_GLOBE_R2023A/"
              "GHS_BUILT_H_ANBH_E2018_GLOBE_R2023A_54009_100/V1-0/tiles/")
 GHSL_STEM = "GHS_BUILT_H_ANBH_E2018_GLOBE_R2023A_54009_100_V1_0"
-# Tiles of the Mollweide (ESRI:54009) 100 m product: 36 columns x 18 rows of 1002 km.
-GHSL_ORIGIN = (-18041000.0, 9018000.0)
-GHSL_TILE_M = 1002000.0
+# Tiles of the Mollweide (ESRI:54009) 100 m product: 1000 km squares. Checked against the files:
+# R4_C19 spans x -41,000 to 959,000 m and y 5,000,000 to 6,000,000 m.
+GHSL_ORIGIN = (-18041000.0, 9000000.0)
+GHSL_TILE_M = 1000000.0
 
 
 def ghsl_tile_ids(bounds_lonlat: tuple[float, float, float, float]) -> list[str]:
@@ -382,29 +453,96 @@ def elevation(cache: Path, grid30: data.Grid, crs: str) -> np.ndarray:
 
 
 def build_layers(city: str, root: Path = CACHE_ROOT, s2_years: range = range(2022, 2025), s2_dates: int = 8,
-                 refresh: bool = False) -> dict[str, np.ndarray]:
-    """The layers of a city: `cover`, `height`, `ndvi` at 10 m and `elevation` at 30 m."""
+                 refresh: bool = False, vector_source: str | None = None) -> dict[str, np.ndarray]:
+    """The layers of a city: `cover`, `height`, `ndvi` at 10 m and `elevation` at 30 m.
+
+    `vector_source` is "osm" (Overpass) or "fmzk" (Vienna's own map, see the module docstring);
+    by default "fmzk" for Vienna and "osm" elsewhere.
+    """
+    vector_source = vector_source or default_vector_source(city)
+    if vector_source not in VECTOR_SOURCES:
+        raise SystemExit(f"vector_source must be one of {VECTOR_SOURCES}")
+    if vector_source == "fmzk" and city != "vienna":
+        raise SystemExit("The Flächenmehrzweckkarte only covers Vienna")
     cache = city_dir(city, root)
     path = cache / "layers.npz"
     if path.exists() and not refresh:
         return load_layers(city, root)
     crs, grid30 = city_crs(city), city_grid(city)
     grid10 = layout.fine_grid(grid30)
-    print(f"{city}: grid {grid30.height} x {grid30.width} at 30 m, {crs}")
+    print(f"{city}: grid {grid30.height} x {grid30.width} at 30 m, {crs}, vector source {vector_source}")
     wc = worldcover(cache, grid10, crs, refresh)
-    gdf = osm_to_gdf(fetch_osm(cache, grid30, crs, refresh), crs)
-    cover = assemble_cover(map_worldcover(wc), osm_shapes(gdf), grid10)
+    if vector_source == "fmzk":
+        cover = overlay_cover(map_worldcover(wc), fmzk_vector(grid10))
+    else:
+        gdf = osm_to_gdf(fetch_osm(cache, grid30, crs, refresh), crs)
+        cover = assemble_cover(map_worldcover(wc), osm_shapes(gdf), grid10)
     height = building_height(cover, ghsl_height(cache, grid10, crs, refresh))
     ndvi, _ = data.s2_summer_ndvi(grid10, cache, s2_years, s2_dates, refresh=refresh, crs=crs)
     layers = {"cover": cover, "height": height, "ndvi": fill_ndvi(cover, ndvi),
               "elevation": elevation(cache, grid30, crs)}
     np.savez_compressed(path, **layers)
+    (cache / "vector_source.txt").write_text(vector_source + "\n")
     return layers
 
 
 def load_layers(city: str, root: Path = CACHE_ROOT) -> dict[str, np.ndarray]:
-    with np.load(city_dir(city, root) / "layers.npz") as z:
+    path = city_dir(city, root) / "layers.npz"
+    if not path.exists():
+        raise SystemExit(f"No layers for {city} in {path.parent}. Build them first: python -m uhi.eu_layout --city {city}")
+    with np.load(path) as z:
         return {k: z[k] for k in z.files}
+
+
+# ------------------------------------------------------------- vector source check
+
+# Two 5 km tiles of Vienna where the city's layers are built both ways (OSM and FMZK):
+# the dense centre and a suburban edge with gardens, fields and vineyards.
+CHECK_TILES = {"centre": (16.373, 48.208), "north_suburban": (16.420, 48.285)}  # lon/lat of the tile centre
+CHECK_TILE_PX = 166  # 30 m pixels: 4.98 km, so one Overpass tile of `TILE_M`
+
+
+def tile_slices(grid30: data.Grid, crs: str, lon: float, lat: float, n: int = CHECK_TILE_PX):
+    """Rows/columns of an n x n window of `grid30` centred on a point, and the window's 30 m grid."""
+    (x,), (y,) = transform("EPSG:4326", crs, [lon], [lat])
+    t = grid30.transform
+    col0 = int(round((x - t.c) / t.a)) - n // 2
+    row0 = int(round((y - t.f) / t.e)) - n // 2
+    if row0 < 0 or col0 < 0 or row0 + n > grid30.height or col0 + n > grid30.width:
+        raise ValueError("tile reaches beyond the city grid")
+    sub = data.Grid(Affine(t.a, 0, t.c + col0 * t.a, 0, t.e, t.f + row0 * t.e), n, n)
+    return (slice(row0, row0 + n), slice(col0, col0 + n)), sub
+
+
+def vector_source_check_layers(name: str, city: str = "vienna", root: Path = CACHE_ROOT,
+                               refresh: bool = False) -> tuple[dict, dict, np.ndarray]:
+    """The layers of one check tile built with FMZK and with OSM, and the share of each 30 m pixel FMZK maps.
+
+    Both versions share WorldCover, GHSL, NDVI and the DEM of the city's cached layers;
+    only the vector source differs. Building heights are filled with the tile's median in
+    both. The OSM tile is fetched through Overpass (about 10-15 MB raw) and cached.
+    """
+    lon, lat = CHECK_TILES[name]
+    crs, grid30 = city_crs(city), city_grid(city)
+    cache = city_dir(city, root)
+    (rows, cols), sub30 = tile_slices(grid30, crs, lon, lat)
+    sub10 = layout.fine_grid(sub30)
+    r10 = slice(rows.start * ft.FINE, rows.stop * ft.FINE)
+    c10 = slice(cols.start * ft.FINE, cols.stop * ft.FINE)
+    layers = load_layers(city, root)
+    with np.load(cache / "worldcover.npz") as z:
+        wc = z["wc"][r10, c10]
+    with np.load(cache / "ghsl_height.npz") as z:
+        ghsl = z["height"][r10, c10]
+    base = map_worldcover(wc)
+    osm = osm_to_gdf(fetch_osm(cache / "source_check" / name, sub30, crs, refresh), crs)
+    covers = {"fmzk": overlay_cover(base, fmzk_vector(sub10)), "osm": assemble_cover(base, osm_shapes(osm), sub10)}
+    out = {}
+    for key, cover in covers.items():
+        out[key] = {"cover": cover, "height": building_height(cover, ghsl), "ndvi": layers["ndvi"][r10, c10],
+                    "elevation": layers["elevation"][rows, cols]}
+    mapped = ft.block_mean((fmzk_raw(sub10) != ft.NONE).astype("float32"))
+    return out["fmzk"], out["osm"], mapped
 
 
 # -------------------------------------------------------------------------- features
@@ -543,9 +681,13 @@ def main() -> None:
     p.add_argument("--root", type=Path, default=CACHE_ROOT)
     p.add_argument("--s2-dates", type=int, default=8)
     p.add_argument("--refresh", action="store_true")
+    p.add_argument("--vector-source", choices=VECTOR_SOURCES, default=None,
+                   help="buildings, roads, rail, paving from OSM or (Vienna only) the Flächenmehrzweckkarte; "
+                        "default fmzk for Vienna, osm elsewhere")
     args = p.parse_args()
     t0 = time.time()
-    layers = build_layers(args.city, args.root, s2_dates=args.s2_dates, refresh=args.refresh)
+    layers = build_layers(args.city, args.root, s2_dates=args.s2_dates, refresh=args.refresh,
+                          vector_source=args.vector_source)
     feats = build_features(layers)
     np.savez_compressed(city_dir(args.city, args.root) / "features.npz", **feats)
     print(f"\n{args.city}: layers {({k: v.shape for k, v in layers.items()})}")

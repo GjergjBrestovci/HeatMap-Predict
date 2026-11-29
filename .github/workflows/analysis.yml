@@ -11,14 +11,17 @@ on:
       step:
         description: Which analysis to run
         type: choice
-        options: [multi-scene, stations, warming-split, model, scenario]
+        options: [multi-scene, stations, warming-split, model, scenario, air-model, air-scenario]
         default: multi-scene
       years:
         description: "First and last summer, e.g. 2013-2026; for warming-split 1981-2026"
         default: "2013-2026"
       scenarios:
-        description: "For step scenario: GeoJSON files in the repository"
+        description: "For step scenario / air-scenario: GeoJSON files in the repository"
         default: "scenarios/*.geojson"
+      city:
+        description: "For step air-scenario: zurich (main) or vienna (bonus)"
+        default: zurich
       refresh:
         description: Repeat the catalogue searches to pick up new scenes
         type: boolean
@@ -26,6 +29,7 @@ on:
 
 permissions:
   contents: read
+  actions: read  # air-model: download the model-bundle artifact of an earlier model run
 
 concurrency:
   group: analysis-${{ inputs.step }}-${{ inputs.years }}
@@ -93,12 +97,50 @@ jobs:
           FILES: ${{ inputs.scenarios }}
         run: python -m uhi.scenario $FILES
 
+      # Night-time air model. Downloads: street-sensor data (about 140 MB raw, only summers
+      # kept), OSM for Zurich and Winterthur through Overpass (about 150 MB raw, slow when the
+      # servers are busy), WorldCover, GHSL height (two 1000 km tiles), Sentinel-2 and the DEM
+      # as windows. Vienna's buildings, roads and paving come from the surface model's FMZK
+      # rasters (artifact model-bundle, 36 MB), not from Overpass; only two 5 km check tiles
+      # of Vienna are fetched from Overpass.
+      - name: Air model
+        if: inputs.step == 'air-model'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ ! -f data/cache/model/layers.npz ]; then
+            run_id=$(gh api "repos/$REPO/actions/artifacts?name=model-bundle&per_page=20" \
+              --jq '[.artifacts[] | select(.expired == false)][0].workflow_run.id')
+            echo "FMZK rasters from the model-bundle artifact of run $run_id"
+            gh run download "$run_id" --repo "$REPO" --name model-bundle --dir data/cache/model
+          fi
+          if [ ! -f results/night_stations/station_summary.csv ]; then
+            # Until the night station analysis (PR #9) is on main, read its table from its branch.
+            mkdir -p results/night_stations
+            gh api "repos/$REPO/contents/results/night_stations/station_summary.csv?ref=agent/night-stations" \
+              -H "Accept: application/vnd.github.raw" > results/night_stations/station_summary.csv || \
+              rm -f results/night_stations/station_summary.csv
+          fi
+          python -m uhi.air_obs
+          for city in zurich winterthur vienna; do python -m uhi.eu_layout --city "$city"; done
+          python -m uhi.air_model
+          rm -rf results/night_stations
+
+      # Needs the air model and the city's layers from an earlier air-model run (in the cache).
+      - name: Air scenarios
+        if: inputs.step == 'air-scenario'
+        env:
+          FILES: ${{ inputs.scenarios }}
+          CITY: ${{ inputs.city }}
+        run: python -m uhi.air_scenario $FILES --city "$CITY" --out results/air_scenarios
+
       # Also after a failed step, so that a rerun does not download everything again.
       - name: Key the cache by its scene list
         id: scenes
         if: always()
         run: |
-          hash=$( { find data/cache -type f \( -name '*.npz' -o -name '*.geojson' -o -name '*.csv' \) -printf '%P\n' | sort; sha256sum data/cache/model/bundle.joblib 2>/dev/null || true; } | sha256sum | cut -c1-16)
+          hash=$( { find data/cache -type f \( -name '*.npz' -o -name '*.geojson' -o -name '*.csv' -o -name '*.parquet' -o -name '*.json.gz' \) -printf '%P\n' | sort; sha256sum data/cache/model/bundle.joblib data/cache/air_model/bundle.joblib 2>/dev/null || true; } | sha256sum | cut -c1-16)
           echo "key=uhi-data-v1-${{ inputs.years }}-$hash" >> "$GITHUB_OUTPUT"
           du -sh data/cache
 
@@ -118,6 +160,19 @@ jobs:
           path: |
             data/cache/model/bundle.joblib
             data/cache/model/layers.npz
+          if-no-files-found: error
+          retention-days: 90
+
+      # The air model and the layers of Zurich and Vienna: enough for the air scenario tool elsewhere.
+      - name: Upload air model
+        if: inputs.step == 'air-model'
+        uses: actions/upload-artifact@v4
+        with:
+          name: air-model-bundle
+          path: |
+            data/cache/air_model/bundle.joblib
+            data/cache/eu_layout/zurich/layers.npz
+            data/cache/eu_layout/vienna/layers.npz
           if-no-files-found: error
           retention-days: 90
 
