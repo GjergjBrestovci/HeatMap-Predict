@@ -104,7 +104,8 @@ def choose(cv: dict) -> str:
 
 def fit_window(window: str, train: dict, other: dict, repeats: int) -> dict:
     """CV in the training city, cross-city tests both ways, the full models."""
-    X, y, sx, sy = train["X"][window], train["y"][window], train["x"], train["y_m"]
+    keep = train["keep"][window]
+    X, y, sx, sy = train["X"][window], train["y"][window], train["x"][keep], train["y_m"][keep]
     cv, oof, fold_models = {}, {}, {}
     for kind in ams.MODEL_KINDS:
         res = ams.cross_validate(X, y, sx, sy, kind, n_repeats=repeats)
@@ -220,17 +221,24 @@ def main() -> None:
         dem = elevation_of(rows)
         ref = float(np.nanmean(dem))
         x, y = station_xy(city, stations["lon"], stations["lat"])
-        entry = {"stations": stations, "rows": rows, "elevation_ref": ref, "x": x, "y_m": y, "X": {}, "y": {},
+        entry = {"stations": stations, "rows": rows, "elevation_ref": ref, "x": x, "y_m": y, "X": {}, "y": {}, "keep": {},
                  "dem_minus_listed_m": float(np.nanmean(dem - stations["elevation_m"]))}
         for window in WINDOWS:
             w = sub[sub["window"] == window].set_index("station_id").reindex(stations["station_id"])
             keep = w["anomaly_c"].notna().to_numpy()
             entry["X"][window] = ams.model_matrix(rows, ref)[keep]
             entry["y"][window] = w["anomaly_c"].to_numpy()[keep]
-            if not keep.all():
-                raise SystemExit(f"{city} {window}: {int((~keep).sum())} stations lack an anomaly")
+            entry["keep"][window] = keep  # a few stations have too few nights in one window
         data[city] = entry
         print(f"{city}: {len(stations)} stations, elevation reference {ref:.0f} m")
+
+    station_tables = []
+    for city, d in data.items():
+        t = pd.DataFrame(ams.model_matrix(d["rows"], d["elevation_ref"]), columns=ams.MODEL_FEATURES)
+        t.insert(0, "station_id", d["stations"]["station_id"].to_numpy())
+        t.insert(0, "city", CITY_NAMES[city])
+        t["elevation_dem_m"] = elevation_of(d["rows"])
+        station_tables.append(t)
 
     vienna = vienna_stations(args.vienna_stations)
     v_rows, v_ref = None, None
@@ -240,6 +248,12 @@ def main() -> None:
         v_rows = sample("vienna", feats_by_city["vienna"], v_st["lon"], v_st["lat"])
         low = ams.low_station_reference(v_st["altitude_m"])
         v_ref = float(np.nanmean(elevation_of(v_rows)[low]))
+        t = pd.DataFrame(ams.model_matrix(v_rows, v_ref), columns=ams.MODEL_FEATURES)
+        t.insert(0, "station_id", v_st["station_id"].astype(str).to_numpy())
+        t.insert(0, "city", "Vienna")
+        t["elevation_dem_m"] = elevation_of(v_rows)
+        station_tables.append(t)
+    pd.concat(station_tables, ignore_index=True).round(4).to_csv(args.out / "station_features.csv", index=False)
 
     results, pred_rows, vienna_rows, cv_rows, imp_rows = {}, [], [], [], []
     for window in WINDOWS:
@@ -253,20 +267,22 @@ def main() -> None:
             cv_rows.append({"window": window, "test": "train_winterthur_test_zurich", "model": kind, **s})
 
         z, o = data[TRAIN_CITY], data[OTHER_CITY]
-        zp = pd.DataFrame({"city": "Zurich", "station_id": z["stations"]["station_id"], "window": window,
-                           "lon": z["stations"]["lon"], "lat": z["stations"]["lat"],
-                           "elevation_m": z["stations"]["elevation_m"], "observed_c": z["y"][window]})
+        zs, os_ = z["stations"][z["keep"][window]], o["stations"][o["keep"][window]]
+        zp = pd.DataFrame({"city": "Zurich", "station_id": zs["station_id"], "window": window,
+                           "lon": zs["lon"], "lat": zs["lat"],
+                           "elevation_m": zs["elevation_m"], "observed_c": z["y"][window]})
         for kind in ams.MODEL_KINDS[1:]:
             zp[f"cv_{kind}_c"] = fit["oof"][kind]
-        op = pd.DataFrame({"city": "Winterthur", "station_id": o["stations"]["station_id"], "window": window,
-                           "lon": o["stations"]["lon"], "lat": o["stations"]["lat"],
-                           "elevation_m": o["stations"]["elevation_m"], "observed_c": o["y"][window]})
+        op = pd.DataFrame({"city": "Winterthur", "station_id": os_["station_id"], "window": window,
+                           "lon": os_["lon"], "lat": os_["lat"],
+                           "elevation_m": os_["elevation_m"], "observed_c": o["y"][window]})
         for kind in ams.MODEL_KINDS[1:]:
             p = fit["full"][kind].predict(o["X"][window])
             op[f"transfer_{kind}_c"] = p - p.mean()
         pred_rows += [zp, op]
 
-        imp = ams.held_out_importance(z["X"][window], z["y"][window], z["x"], z["y_m"], fit["chosen"])
+        imp = ams.held_out_importance(z["X"][window], z["y"][window], z["x"][z["keep"][window]],
+                                     z["y_m"][z["keep"][window]], fit["chosen"])
         coef = ams.ridge_coefficients(fit["full"]["ridge"])
         imp["ridge_coef_c_per_sd"] = imp["feature"].map(coef)
         imp.insert(0, "window", window)
@@ -363,7 +379,8 @@ def main() -> None:
     stats = {
         "label": LABEL.format(window=MAIN_WINDOW),
         "target": {
-            city: {"stations": int(len(d["stations"])), "elevation_ref_m": d["elevation_ref"],
+            city: {"stations": int(len(d["stations"])),
+                   "stations_per_window": {w: int(d["keep"][w].sum()) for w in WINDOWS}, "elevation_ref_m": d["elevation_ref"],
                    "dem_minus_listed_elevation_m": d["dem_minus_listed_m"],
                    **{w: {"spread_c": float(np.std(d["y"][w])), "min_c": float(np.min(d["y"][w])),
                           "max_c": float(np.max(d["y"][w])),
