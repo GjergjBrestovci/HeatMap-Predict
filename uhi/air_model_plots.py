@@ -110,10 +110,18 @@ def scenario_map(cells: pd.DataFrame, edits, name: str, label: str, path: Path) 
     fig, ax = plt.subplots(figsize=(6.4, 5.4), constrained_layout=True)
     if len(cells):
         limit = max(float(cells["change_c"].abs().max()), 0.05)
-        points = ax.scatter(cells["x"], cells["y"], c=cells["change_c"], cmap=COOL_WARM, vmin=-limit, vmax=limit,
-                            marker="s", s=6, linewidths=0)
-        fig.colorbar(points, ax=ax, shrink=0.8, label="Predicted change (°C)")
+        r0, c0 = int(cells["row"].min()), int(cells["col"].min())
+        img = np.full((int(cells["row"].max()) - r0 + 1, int(cells["col"].max()) - c0 + 1), np.nan)
+        img[cells["row"] - r0, cells["col"] - c0] = cells["change_c"]
+        res = 30.0
+        x0 = float(cells["x"].min()) - res / 2 - (cells.loc[cells["x"].idxmin(), "col"] - c0) * res
+        y1 = float(cells["y"].max()) + res / 2 + (cells.loc[cells["y"].idxmax(), "row"] - r0) * res
+        image = ax.imshow(img, cmap=COOL_WARM, vmin=-limit, vmax=limit, interpolation="nearest",
+                          extent=(x0, x0 + img.shape[1] * res, y1 - img.shape[0] * res, y1))
+        fig.colorbar(image, ax=ax, shrink=0.8, label="Predicted change (°C)")
     edits.boundary.plot(ax=ax, color=INK, linewidth=1.0)
+    ax.set_xlabel("")
+    ax.set_ylabel("")
     ax.set_aspect("equal")
     ax.set_xticks([])
     ax.set_yticks([])
