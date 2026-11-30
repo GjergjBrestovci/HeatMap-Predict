@@ -7,6 +7,48 @@ Our project investigates how urban infrastructure and green spaces drive the Urb
 [docs/datasets.md](docs/datasets.md) lists the data sources for each part of the plan, with
 licences, download routes and which ones need an account.
 
+## Results map
+
+**<https://gjergjbrestovci.github.io/HeatMap-Predict/>** shows the results below on one
+interactive page (Leaflet on an OpenStreetMap base map, works on a phone):
+
+- **Map layers:** Vienna's surface temperature by day, measured and as the model predicts it
+  for blocks it was not trained on; the night air temperature from the air model, for Vienna
+  (bonus) and Zurich. Click anywhere to read the value.
+- **Parks and sealed sites:** the 95 parks coloured by their cooling against the sealed
+  baseline, and the 11 sealed reference sites. Click one for size, NDVI, median difference
+  and whether it is near water.
+- **Stations:** Vienna's seven weather stations with their night, evening and day deviations,
+  and the street sensors of Zurich and Winterthur.
+- **Scenarios:** the four examples of each model where they are, with the cells before and
+  after and the change with its band.
+- A side panel with what each layer is, the headline numbers, the limits, and the data
+  sources with their licences.
+
+The page is plain HTML and JavaScript in `site/`, with no build step. Its data files in
+`site/data/` (1.7 MB) are written by `python -m uhi.site_export`, which reads the tables in
+`results/`, recomputes the maps the way the analysis steps do, and stops if they do not
+match the committed numbers. Nothing new is analysed there.
+
+```bash
+# look at it locally
+python3 -m http.server --directory site        # then open http://localhost:8000
+
+# write the data files again, on GitHub Actions ...
+gh workflow run analysis.yml -f step=site -f years=2013-2026
+gh run download --name site-data --dir site/data
+
+# ... or locally, with the Landsat windows in data/cache and the two fitted models
+gh run download --name model-bundle --dir data/cache/model
+gh run download --name air-model-bundle --dir data/cache
+.venv/bin/python -m uhi.site_export
+```
+
+The fitted models are artifacts of the last `model` and `air-model` runs and expire after 90
+days; after that, run those two steps again first. `.github/workflows/pages.yml` publishes
+`site/` with GitHub Pages on every push to `main` that touches it. The tests check that the
+numbers in the side panel and the exported sites and scenarios are the ones in `results/`.
+
 ## Multi-scene analysis: parks vs sealed areas, summers 2013–2026
 
 `python -m uhi.multi_scene` repeats the park comparison on every usable summer Landsat scene

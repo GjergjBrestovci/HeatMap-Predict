@@ -4,6 +4,7 @@ joblib
 matplotlib
 numpy
 pandas
+pillow
 planetary-computer
 pystac
 pystac-client
