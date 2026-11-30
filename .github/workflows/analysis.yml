@@ -11,7 +11,7 @@ on:
       step:
         description: Which analysis to run
         type: choice
-        options: [multi-scene, stations, night-stations, warming-split, model, scenario, air-model, air-scenario]
+        options: [multi-scene, stations, night-stations, warming-split, model, scenario, air-model, air-scenario, site]
         default: multi-scene
       years:
         description: "First and last summer, e.g. 2013-2026; for warming-split 1981-2026"
@@ -29,7 +29,7 @@ on:
 
 permissions:
   contents: read
-  actions: read  # air-model: download the model-bundle artifact of an earlier model run
+  actions: read  # air-model and site: download the model artifacts of earlier runs
 
 concurrency:
   group: analysis-${{ inputs.step }}-${{ inputs.years }}
@@ -136,6 +136,29 @@ jobs:
           CITY: ${{ inputs.city }}
         run: python -m uhi.air_scenario $FILES --city "$CITY" --out results/air_scenarios
 
+      # Web files for the map page in site/. Reads the result tables of the checked-out
+      # commit, the Landsat windows (cache, or downloaded again) and the fitted models of
+      # the last model and air-model runs. It stops if those models are not the ones the
+      # committed results came from.
+      - name: Site data
+        if: inputs.step == 'site'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          YEARS: ${{ inputs.years }}
+        run: |
+          fetch() {  # artifact name, a file that shows it is already there, target folder
+            if [ ! -f "$2" ]; then
+              run_id=$(gh api "repos/$REPO/actions/artifacts?name=$1&per_page=20" \
+                --jq '[.artifacts[] | select(.expired == false)][0].workflow_run.id')
+              echo "$1 from run $run_id"
+              gh run download "$run_id" --repo "$REPO" --name "$1" --dir "$3"
+            fi
+          }
+          fetch model-bundle data/cache/model/bundle.joblib data/cache/model
+          fetch air-model-bundle data/cache/air_model/bundle.joblib data/cache
+          python -m uhi.site_export --years "$YEARS"
+
       # Also after a failed step, so that a rerun does not download everything again.
       - name: Key the cache by its scene list
         id: scenes
@@ -177,7 +200,17 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
+      - name: Upload site data
+        if: inputs.step == 'site'
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-data
+          path: site/data/
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Upload results
+        if: inputs.step != 'site'
         uses: actions/upload-artifact@v4
         with:
           name: results-${{ inputs.step }}

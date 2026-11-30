@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Heat in Vienna: results map</title>
+<meta name="description" content="Interactive map of the HeatMap-Predict results: Vienna's surface temperature by day, air temperature at night, 95 parks, weather stations and what-if scenarios.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23d03b3b'/%3E%3Crect x='8' width='8' height='16' fill='%232a78d6'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="panel" id="panel" aria-label="Layers and results">
+    <button class="sheet-toggle" id="sheet-toggle" type="button" aria-expanded="false">
+      <span class="sheet-grip" aria-hidden="true"></span><span id="sheet-toggle-text">Show more</span>
+    </button>
+    <div class="panel-scroll" id="panel-scroll">
+    <header>
+      <h1>Heat in Vienna: results map</h1>
+      <p class="lede">What the <a href="https://github.com/GjergjBrestovci/HeatMap-Predict">HeatMap-Predict</a> project
+        measured and modelled: the surface by day, the air at night, parks against sealed ground, and what a change
+        of layout would do.</p>
+    </header>
+
+    <section aria-labelledby="h-layers">
+      <h2 id="h-layers">Map layer</h2>
+      <div class="choices" role="radiogroup" aria-labelledby="h-layers">
+        <label><input type="radio" name="raster" value="surface_observed" checked> Surface by day, measured</label>
+        <label><input type="radio" name="raster" value="surface_model"> Surface by day, model</label>
+        <label><input type="radio" name="raster" value="air_night"> Air at night, model</label>
+        <label><input type="radio" name="raster" value="none"> None</label>
+      </div>
+
+      <div class="legend" id="raster-legend">
+        <p class="legend-title" id="raster-legend-title"></p>
+        <canvas class="ramp" id="raster-ramp" width="255" height="1" aria-hidden="true"></canvas>
+        <div class="ticks" id="raster-ticks"></div>
+        <p class="readout" id="readout" aria-live="polite">Click the map to read a value.</p>
+      </div>
+      <label class="slider">Opacity
+        <input type="range" id="opacity" min="20" max="100" value="80" step="5">
+      </label>
+
+      <div class="about" data-for="surface_observed">
+        <p><strong>What it is.</strong> Landsat 8/9 surface temperature minus the city mean of the same scene,
+          as the median over the <span data-n="model_scenes">55</span> clear summer scenes of 2019–2026, on 90 m cells.
+          Late morning, about 09:40 UTC.</p>
+        <p><strong>Limits.</strong> This is the ground, not the air, and not the night. One thermal measurement is
+          100 m wide. The blank patches (about 10 % of the city, mostly industry) never have a temperature in the
+          Landsat product.</p>
+      </div>
+      <div class="about" data-for="surface_model" hidden>
+        <p><strong>What it is.</strong> The same quantity, predicted from the layout of the city (land cover,
+          building height, greenness, elevation, distance to water). Every 2 km block is predicted by a model that
+          was not trained on it. Held-out error: <span data-n="model_mae">0.67</span> °C, R² <span data-n="model_r2">0.96</span>.</p>
+        <p><strong>Limits.</strong> The model has learned differences between places, not changes over time. It is
+          shown only where the satellite has a temperature to compare with.</p>
+      </div>
+      <div class="about" data-for="air_night" hidden>
+        <p><strong>What it is.</strong> Air temperature at 02–04 h on hot, calm, clear nights, from a model trained
+          on about 90 street sensors in <button class="link" type="button" data-view="zurich">Zurich</button>.
+          In Vienna it is shown against the mean of the six weather stations below 300 m, in Zurich against the
+          mean of the sensor network. The dots are what the stations measured, on the same colour scale.</p>
+        <p><strong>Limits.</strong> Vienna is a bonus: the model has never seen a sensor there, and the check rests
+          on six stations (r = <span data-n="air_vienna_r">0.72</span>). In another city the model overstated the
+          contrasts twofold. Read it for where it is warmer, less for by how much.</p>
+      </div>
+
+      <h3>On top</h3>
+      <div class="choices">
+        <label><input type="checkbox" id="show-sites" checked> Parks and sealed sites</label>
+        <label><input type="checkbox" id="show-stations" checked> Weather stations and street sensors</label>
+        <label><input type="checkbox" id="show-scenarios" checked> Scenario sites</label>
+      </div>
+
+      <div class="legend" id="sites-legend">
+        <p class="legend-title">Parks: surface temperature against the sealed sites (°C, median over the scenes)</p>
+        <canvas class="ramp" id="sites-ramp" width="255" height="1" aria-hidden="true"></canvas>
+        <div class="ticks" id="sites-ticks"></div>
+        <p class="key"><span class="swatch swatch-sealed" aria-hidden="true"></span> Sealed reference site (11): rail, road,
+          dense housing, industry, logistics, retail</p>
+      </div>
+
+      <div class="legend" id="stations-legend">
+        <p class="legend-title">Stations: air against the group mean (°C), same colours as the air layer</p>
+        <div class="segmented" role="group" aria-label="Time of day for the stations">
+          <button type="button" data-window="night" aria-pressed="true">Night 02–04 h</button>
+          <button type="button" data-window="evening" aria-pressed="false">Evening 20–22 h</button>
+          <button type="button" data-window="day" aria-pressed="false">Day 09:40 UTC</button>
+        </div>
+        <p class="key">Large dots: Vienna's seven weather stations. Small dots: street sensors in Zurich and
+          Winterthur (night and evening only).</p>
+      </div>
+
+      <p class="views">Go to
+        <button class="link" type="button" data-view="vienna">Vienna</button> ·
+        <button class="link" type="button" data-view="zurich">Zurich</button>
+        (where the night air model was trained)</p>
+    </section>
+
+    <section aria-labelledby="h-scenarios">
+      <h2 id="h-scenarios">Example scenarios</h2>
+      <p>Chosen by rule: the largest car park and the largest field. Pick one to see the cells before and after.
+        The number is the mean change inside the area, with its band in brackets.</p>
+      <h3>Surface by day, Vienna</h3>
+      <div class="cards" id="cards-surface"></div>
+      <h3>Air at night, Zurich</h3>
+      <div class="cards" id="cards-air"></div>
+      <div class="legend" id="scenario-legend" hidden>
+        <div class="segmented" role="group" aria-label="What the cells show">
+          <button type="button" data-mode="before" aria-pressed="false">Before</button>
+          <button type="button" data-mode="after" aria-pressed="true">After</button>
+          <button type="button" data-mode="change" aria-pressed="false">Change</button>
+        </div>
+        <p class="legend-title" id="scenario-legend-title"></p>
+        <canvas class="ramp" id="scenario-ramp" width="255" height="1" aria-hidden="true"></canvas>
+        <div class="ticks" id="scenario-ticks"></div>
+        <p class="key" id="scenario-note"></p>
+        <button class="link" type="button" id="scenario-clear">Remove the cells from the map</button>
+      </div>
+      <p class="note">The band combines how much the fold models disagree with the model's typical error
+        (surface <span data-n="model_mae">0.67</span> °C, night air <span data-n="air_band">0.75</span> °C).
+        It is not a confidence interval.</p>
+    </section>
+
+    <section aria-labelledby="h-numbers">
+      <h2 id="h-numbers">Headline numbers</h2>
+
+      <h3>Parks against sealed ground</h3>
+      <p class="sub">Surface, late morning, <span data-n="park_scenes">59</span> summer scenes 2013–2026,
+        <span data-n="parks">95</span> parks, parks away from water:</p>
+      <div class="tiles">
+        <div class="tile"><span class="tile-value"><span data-n="park_small">−3.1</span> °C</span><span class="tile-label">small parks, 1–3 ha</span></div>
+        <div class="tile"><span class="tile-value"><span data-n="park_medium">−3.9</span> °C</span><span class="tile-label">medium, 3–30 ha</span></div>
+        <div class="tile"><span class="tile-value"><span data-n="park_large">−5.7</span> °C</span><span class="tile-label">large, ≥ 30 ha (Augarten only)</span></div>
+      </div>
+      <ul>
+        <li>Water cools more than vegetation: the <span data-n="parks_near_water">31</span> parks within 100 m of
+          water are <span data-n="park_near_water">−7.0</span> °C, almost regardless of size.</li>
+        <li>Greener is cooler: about <span data-n="park_ndvi_slope">1.2</span> °C per 0.1 NDVI among the parks away
+          from water (r = <span data-n="park_ndvi_r">−0.66</span>).</li>
+      </ul>
+
+      <h3>Surface against air, by day</h3>
+      <ul>
+        <li>At the overpass the surface is <span data-n="gap_median">9.8</span> °C hotter than the air at 2 m
+          (median of <span data-n="gap_pairs">485</span> station readings).</li>
+        <li>Places with a hotter surface are not measurably warmer in the air: between the six stations below
+          300 m the slope is <span data-n="air_per_surface">0.00</span> °C of air per °C of surface.</li>
+      </ul>
+
+      <h3>Air at night, weather stations</h3>
+      <ul>
+        <li>On hot, calm, clear nights the six stations span <span data-n="night_range">6.2</span> °C at 02–04 h.
+          At the daytime overpass they span <span data-n="day_range">0.6</span> °C.</li>
+        <li>Innere Stadt is <span data-n="night_innere_stadt">+3.0</span> °C warmer than the mean of the six,
+          Mariabrunn <span data-n="night_mariabrunn">−3.3</span> °C cooler.</li>
+        <li>More green around a station goes with cooler night air. Six stations: suggestive, not proven.</li>
+      </ul>
+
+      <h3>Warming since 1981</h3>
+      <ul>
+        <li>Summers at Hohe Warte warmed by <span data-n="warming_urban">3.1</span> °C from 1981 to 2025.
+          <span data-n="warming_regional">2.9</span> °C of that also happened in three towns 40–65 km away;
+          <span data-n="warming_extra">0.18</span> °C is extra in Vienna.</li>
+        <li><span data-n="converted_ha">1,569</span> ha of the city changed from green to sealed. That land became
+          <span data-n="converted_farmland">0.5</span> °C warmer at the surface than land that stayed farmland.</li>
+      </ul>
+
+      <h3>The two models</h3>
+      <ul>
+        <li>Surface by day: places the model has not seen are predicted to within <span data-n="model_mae">0.67</span> °C.</li>
+        <li>Air at night, Zurich: held-out sensors to within <span data-n="air_mae">0.63</span> °C
+          (R² <span data-n="air_r2">0.65</span>); elevation alone explains little.</li>
+        <li>A car park turned into a park with trees: <span data-n="scenario_surface_tree_park">−2.7</span> °C at the
+          surface by day (5.9 ha, Vienna), <span data-n="scenario_air_tree_park">−0.7</span> °C in the night air
+          (1.7 ha, Zurich).</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="h-limits">
+      <h2 id="h-limits">Limits</h2>
+      <ul>
+        <li><strong>Surface is not air.</strong> A park that is 4 °C cooler on the ground is not 4 °C cooler to a
+          person. By day the stations show no link between the two.</li>
+        <li><strong>One time of day each.</strong> The surface layers are late morning on clear summer days; the air
+          layer is 02–04 h on hot, calm, clear nights. Nothing here is a daily mean or felt temperature.</li>
+        <li><strong>Small parks are blurred.</strong> A 1 ha park is one 100 m measurement that also sees the
+          streets around it, so its cooling is a lower bound. Parks under 1 ha are left out.</li>
+        <li><strong>Few stations.</strong> Seven weather stations on open grass cannot say what a street canyon or
+          a pocket park does.</li>
+        <li><strong>The night air model comes from one Swiss city.</strong> Its ranking of places carries over
+          better than the size of the contrasts.</li>
+        <li><strong>Scenarios compare places, not time.</strong> The models assume that a place made green becomes
+          like the places that are green; a new park is not that green for years. Changes under about 1 ha are
+          smaller than the band, and for building on fields the sign cannot be trusted.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="h-sources">
+      <h2 id="h-sources">Data and licences</h2>
+      <ul class="sources">
+        <li><strong>Base map:</strong> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, ODbL.</li>
+        <li><strong>Surface temperature:</strong> Landsat 8/9 Collection 2 Level-2, U.S. Geological Survey, public
+          domain; read through the Microsoft Planetary Computer.</li>
+        <li><strong>Greenness (NDVI):</strong> contains modified Copernicus Sentinel data 2022–2026 (Sentinel-2 L2A),
+          free and open.</li>
+        <li><strong>Parks, land use, base map of surfaces and buildings, trees, city boundary:</strong>
+          Datenquelle: Stadt Wien – <a href="https://data.wien.gv.at">data.wien.gv.at</a>, CC BY 4.0
+          (Öffentlich zugängliche Grünflächen, Realnutzungskartierung, Flächenmehrzweckkarte, Baumkataster).</li>
+        <li><strong>Vienna weather stations and climate series:</strong> © GeoSphere Austria, CC BY 4.0
+          (klima-v2, SPARTACUS). Homogenised series: HISTALP (Auer et al. 2007), for non-commercial research.</li>
+        <li><strong>Zurich street sensors:</strong> Stadt Zürich, Umwelt- und Gesundheitsschutz (meteoblue
+          sensors), CC0 1.0. <strong>Winterthur:</strong> Stadt Winterthur, open use.</li>
+        <li><strong>Weather for choosing the nights in Zurich:</strong> © MeteoSwiss, CC BY 4.0.</li>
+        <li><strong>Land cover outside Vienna's own map:</strong> © ESA WorldCover project 2021 / contains modified
+          Copernicus Sentinel data (2021), CC BY 4.0; buildings and roads in Zurich © OpenStreetMap contributors, ODbL.</li>
+        <li><strong>Elevation:</strong> Copernicus DEM GLO-30, © DLR e.V. 2010–2014 and © Airbus Defence and Space
+          GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA.</li>
+        <li><strong>Built-up surface and building height:</strong> GHSL, © European Union (JRC), CC BY 4.0.</li>
+        <li><strong>Map library:</strong> Leaflet, BSD 2-Clause.</li>
+      </ul>
+      <p class="note">Full list with download routes:
+        <a href="https://github.com/GjergjBrestovci/HeatMap-Predict/blob/main/docs/datasets.md">docs/datasets.md</a>.
+        Methods and all numbers: the
+        <a href="https://github.com/GjergjBrestovci/HeatMap-Predict#readme">README</a>.</p>
+    </section>
+    </div>
+  </aside>
+  <main class="map-wrap">
+    <div id="map" role="application" aria-label="Map of Vienna with the result layers"></div>
+    <p class="load-error" id="load-error" hidden></p>
+  </main>
+</div>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
