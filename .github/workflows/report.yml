@@ -1,0 +1,42 @@
+name: report
+
+# Builds docs/report.pdf from docs/report.md, the way `python -m uhi.report` does
+# locally, and uploads it with a picture of its first page. It runs on pull requests
+# that touch the report, so a changed text comes with a PDF to commit:
+#   gh run download --name report --dir docs
+# It only reads the repository.
+
+on:
+  pull_request:
+    paths:
+      - "docs/report.md"
+      - "uhi/report.py"
+      - "results/**/*.png"
+      - ".github/workflows/report.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # Pango lays out the text for WeasyPrint; pdftoppm (poppler) draws the first page.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 poppler-utils
+      # matplotlib only for its DejaVu fonts, the ones in the figures.
+      - run: pip install markdown weasyprint matplotlib
+      - run: python -m uhi.report --preview docs/report_page1.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: report
+          path: |
+            docs/report.pdf
+            docs/report_page1.png
+          if-no-files-found: error
+          retention-days: 30
