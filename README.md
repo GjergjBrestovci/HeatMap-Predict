@@ -12,6 +12,8 @@ licences, download routes and which ones need an account.
 **<https://gjergjbrestovci.github.io/HeatMap-Predict/>** shows the results below on one
 interactive page (Leaflet on an OpenStreetMap base map, works on a phone):
 
+![The results map: surface temperature by day, parks, sealed sites and weather stations](docs/map/vienna_surface.jpg)
+
 - **Map layers:** Vienna's surface temperature by day, measured and as the model predicts it
   for blocks it was not trained on; the night air temperature from the air model, for Vienna
   (bonus) and Zurich. Click anywhere to read the value.
