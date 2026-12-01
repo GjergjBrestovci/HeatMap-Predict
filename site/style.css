@@ -7,9 +7,12 @@
   --line: #e1e0d9;
   --line-strong: #c3c2b7;
   --cell: #ebeae5;   /* the grey cells of the colour scale card */
-  --accent: #334965; /* a greyed, dark blue: links, focus, and everything that is picked */
+  /* The navy is the coolest colour of the temperature scale (ramps.diverging[0] in data/meta.json). */
+  --accent: #0d366b; /* links, focus, section titles, and everything that is picked */
+  --grade: 62 110 168; /* a dimmed blue, laid thinly behind numbers: more of it for a larger amount */
   --scenario: #6250d6;
-  --panel-w: clamp(320px, 34vw, 400px);
+  /* 400px at most up to a 1660px window; on wider screens the panel grows with them, up to 520px */
+  --panel-w: clamp(320px, 34vw, max(400px, min(24vw, 520px)));
   --tap: 36px; /* smallest height of a control; 44px where the pointer is a finger, as on any small screen */
 }
 @media (pointer: coarse), (max-width: 760px) {
@@ -20,14 +23,15 @@
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --surface: #1a1a19;
-    --plane: #262624;
+    --surface: #0a1424; /* the dark scheme is a very dark blue, not black */
+    --plane: #13213a;
     --ink: #f0efec;
     --ink-2: #c3c2b7;
-    --line: #2c2c2a;
-    --line-strong: #4a4a46;
-    --cell: #30302d;
-    --accent: #a2bad8;
+    --line: #1b2a44;
+    --line-strong: #44577a;
+    --cell: #1c2d4b;
+    --accent: #91bdf1;
+    --grade: 110 160 220;
     --scenario: #9085e9;
   }
 }
@@ -63,7 +67,7 @@ a, .link { color: var(--accent); }
 h1 { font-size: 20px; line-height: 1.25; margin: 0 0 8px; }
 h2 {
   font-size: 13px; letter-spacing: .06em; text-transform: uppercase;
-  margin: 24px 0 8px; padding-top: 16px; border-top: 1px solid var(--line-strong);
+  margin: 24px 0 8px; padding-top: 16px; border-top: 1px solid var(--line-strong); color: var(--accent);
 }
 h3 { font-size: 16px; margin: 16px 0 8px; }
 p { margin: 0 0 8px; }
@@ -123,6 +127,8 @@ header .key { margin-top: 4px; }
   text-align: left; font: inherit; color: var(--ink); background: var(--surface); cursor: pointer;
   border: 1px solid var(--line-strong); border-radius: 8px; padding: 12px;
 }
+/* app.js sets --t from 0 to 1: the share of the largest amount in the group. Grey text keeps 4.6:1 on the most. */
+.tint { background-color: rgb(var(--grade) / calc(.07 + var(--t, 0) * .29)); }
 .card:hover { border-color: var(--ink-2); }
 .card[aria-pressed="true"] { border-color: var(--scenario); box-shadow: inset 0 0 0 1px var(--scenario); }
 .card-title { font-weight: 600; }
@@ -130,23 +136,40 @@ header .key { margin-top: 4px; }
 .card-detail { grid-column: 1 / -1; font-size: 14px; color: var(--ink-2); }
 
 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 12px; }
-.tile { background: var(--plane); border-radius: 8px; padding: 12px 8px; display: grid; gap: 4px; }
+.tile { border-radius: 8px; padding: 12px 8px; display: grid; gap: 4px; }
 .tile-value { font-size: 20px; font-weight: 600; white-space: nowrap; }
-.tile-label { font-size: 12px; color: var(--ink-2); line-height: 1.3; }
+.tile-label { font-size: 12px; line-height: 1.3; } /* ink, not grey: on the deepest tint in a grey box grey falls to 4.4:1 */
+
+/* A grey box around each group of results and each limit, as around the legends */
+.group { margin-top: 8px; padding: 12px; background: var(--plane); border-radius: 8px; }
+.group > h3 { margin-top: 0; }
+.group > :last-child, .group li:last-child { margin-bottom: 0; }
+/* A limit keeps its bullet, which stands left of the point: its box is drawn behind it, out past the bullet */
+.groups { padding-left: 30px; }
+.groups > li { position: relative; z-index: 0; padding: 12px 12px 12px 0; }
+.groups > li::before { content: ""; position: absolute; z-index: -1; inset: 0 0 0 -30px; background: var(--plane); border-radius: 8px; }
 
 /* The values as tables: the page's answer for anyone who cannot point at a colour */
 details { border-top: 1px solid var(--line); }
 details:last-of-type { border-bottom: 1px solid var(--line); }
 summary { padding: 8px 0; min-height: var(--tap); cursor: pointer; }
 .panel table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 14px; font-variant-numeric: tabular-nums; }
-.panel th, .panel td { padding: 4px 0 4px 12px; border-top: 1px solid var(--line); text-align: right; vertical-align: middle; }
+.panel th, .panel td { padding: 4px 8px; border-top: 1px solid var(--line); text-align: right; vertical-align: middle; }
 .panel th:first-child { padding-left: 0; text-align: left; overflow-wrap: anywhere; }
+.panel td.tint { border-left: 2px solid var(--surface); } /* a gap between two shaded columns */
 .panel td:nth-child(2):not(:last-child) { text-align: left; } /* the kind of a site is a word; numbers stand right */
 .panel thead th { font-size: 12px; font-weight: 400; color: var(--ink-2); border-top: 0; }
 .panel tbody th { font-weight: 400; }
 .panel tbody .link { min-height: var(--tap); text-align: left; }
 
 .sources li { margin-bottom: 8px; }
+/* The credits close the panel as a block of their own, out to its edges */
+.credits {
+  margin: 24px -16px calc(-24px - env(safe-area-inset-bottom)); padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+  background: var(--plane);
+}
+.credits h2 { margin-top: 0; padding-top: 0; border-top: 0; }
+.credits .note { color: var(--ink); }
 .load-error {
   position: absolute; left: 12px; right: 12px; bottom: 44px; z-index: 1100; margin: 0; padding: 8px 12px;
   background: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px;
@@ -155,7 +178,7 @@ summary { padding: 8px 0; min-height: var(--tap); cursor: pointer; }
 
 /* The colour scale, on the map where the colours are */
 .map-legend {
-  position: absolute; z-index: 1000; top: 10px; right: 10px; width: min(320px, calc(100% - 76px));
+  position: absolute; z-index: 1000; top: 10px; right: 10px; width: min(clamp(320px, 16vw, 440px), calc(100% - 76px));
   padding: 8px 12px; background: var(--surface); border-radius: 8px; box-shadow: 0 1px 5px rgba(0, 0, 0, .4);
   overflow: hidden;
 }
@@ -211,8 +234,11 @@ summary { padding: 8px 0; min-height: var(--tap); cursor: pointer; }
 .leaflet-popup-content th { text-align: left; font-weight: 400; color: #52514e; padding: 1px 12px 1px 0; white-space: nowrap; vertical-align: top; }
 .leaflet-popup-content td { padding: 1px 8px 1px 0; white-space: nowrap; vertical-align: top; }
 .leaflet-popup-content td.wrap { white-space: normal; padding-right: 0; }
-.leaflet-popup-content .link { color: #334965; display: block; margin-top: 4px; text-align: left; }
-.leaflet-interactive:focus-visible { outline: 3px solid #334965; }
+.leaflet-popup-content .link { color: #0d366b; display: block; margin-top: 4px; text-align: left; }
+.leaflet-interactive:focus-visible { outline: 3px solid #0d366b; }
+.leaflet-bar a { color: #0d366b; } /* white, as Leaflet makes them, with navy signs */
+.leaflet-container .leaflet-control-attribution { background: #fff; color: #0b0b0b; }
+.leaflet-control-attribution a { color: #0d366b; }
 .station-label {
   background: rgba(252, 252, 251, .92); border: 0; border-radius: 4px; box-shadow: 0 0 0 1px rgba(11, 11, 11, .15);
   padding: 0 4px; font-size: 12px; font-weight: 600; color: #0b0b0b; font-variant-numeric: tabular-nums;

@@ -103,7 +103,8 @@
     <section aria-labelledby="h-scenarios">
       <h2 id="h-scenarios">Example scenarios</h2>
       <p>Chosen by rule: the largest car park and the largest field. Pick one to see the cells before and after.
-        The number is the mean change inside the area, with its band in brackets.</p>
+        The number is the mean change inside the area, with its band in brackets. The more a change cools, the
+        deeper the blue of its card.</p>
       <h3>Surface by day, Vienna</h3>
       <div class="cards" id="cards-surface"></div>
       <h3>Air at night, Zurich</h3>
@@ -129,18 +130,20 @@
       <p>Everything the map shows by colour, as numbers. Pick a name to find the place on the map.</p>
       <details>
         <summary>Parks and sealed sites</summary>
-        <p class="key">Surface temperature against the sealed sites, median over the scenes; the coolest first.</p>
+        <p class="key">Surface temperature against the sealed sites, median over the scenes; the coolest first.
+          The blue behind a number is deeper for a larger area and for more cooling.</p>
         <div id="table-sites"></div>
       </details>
       <details>
         <summary>Weather stations, Vienna</summary>
-        <p class="key">Air at 2 m against the mean of the six stations below 300 m, in °C.</p>
+        <p class="key">Air at 2 m against the mean of the six stations below 300 m, in °C. The blue behind a
+          number is deeper the cooler the air.</p>
         <div id="table-stations"></div>
       </details>
       <details>
         <summary>Street sensors, Zurich and Winterthur</summary>
         <p class="key">Night air (02–04 h) against the mean of the sensor network, in °C: what the sensor measured
-          and what the model said.</p>
+          and what the model said. The blue behind a number is deeper the cooler the air.</p>
         <div id="table-sensors"></div>
       </details>
     </section>
@@ -148,6 +151,7 @@
     <section aria-labelledby="h-numbers">
       <h2 id="h-numbers">Headline numbers</h2>
 
+      <div class="group">
       <h3>Parks against sealed ground</h3>
       <p class="sub">Surface, late morning, <span data-n="park_scenes">59</span> summer scenes 2013–2026,
         <span data-n="parks">95</span> parks, parks away from water:</p>
@@ -162,7 +166,9 @@
         <li>Greener is cooler: about <span data-n="park_ndvi_slope">1.2</span> °C per 0.1 NDVI among the parks away
           from water (r = <span data-n="park_ndvi_r">−0.66</span>).</li>
       </ul>
+      </div>
 
+      <div class="group">
       <h3>Surface against air, by day</h3>
       <ul>
         <li>At the overpass the surface is <span data-n="gap_median">9.8</span> °C hotter than the air at 2 m
@@ -170,7 +176,9 @@
         <li>Places with a hotter surface are not measurably warmer in the air: between the six stations below
           300 m the slope is <span data-n="air_per_surface">0.00</span> °C of air per °C of surface.</li>
       </ul>
+      </div>
 
+      <div class="group">
       <h3>Air at night, weather stations</h3>
       <ul>
         <li>On hot, calm, clear nights the six stations span <span data-n="night_range">6.2</span> °C at 02–04 h.
@@ -179,7 +187,9 @@
           Mariabrunn <span data-n="night_mariabrunn">−3.3</span> °C cooler.</li>
         <li>More green around a station goes with cooler night air. Six stations: suggestive, not proven.</li>
       </ul>
+      </div>
 
+      <div class="group">
       <h3>Warming since 1981</h3>
       <ul>
         <li>Summers at Hohe Warte warmed by <span data-n="warming_urban">3.1</span> °C from 1981 to 2025.
@@ -188,7 +198,9 @@
         <li><span data-n="converted_ha">1,569</span> ha of the city changed from green to sealed. That land became
           <span data-n="converted_farmland">0.5</span> °C warmer at the surface than land that stayed farmland.</li>
       </ul>
+      </div>
 
+      <div class="group">
       <h3>The two models</h3>
       <ul>
         <li>Surface by day: places the model has not seen are predicted to within <span data-n="model_mae">0.67</span> °C.</li>
@@ -198,11 +210,12 @@
           surface by day (5.9 ha, Vienna), <span data-n="scenario_air_tree_park">−0.7</span> °C in the night air
           (1.7 ha, Zurich).</li>
       </ul>
+      </div>
     </section>
 
     <section aria-labelledby="h-limits">
       <h2 id="h-limits">Limits</h2>
-      <ul>
+      <ul class="groups">
         <li><strong>Surface is not air.</strong> A park that is 4 °C cooler on the ground is not 4 °C cooler to a
           person. By day the stations show no link between the two.</li>
         <li><strong>One time of day each.</strong> The surface layers are late morning on clear summer days; the air
@@ -219,7 +232,7 @@
       </ul>
     </section>
 
-    <section aria-labelledby="h-sources">
+    <section class="credits" aria-labelledby="h-sources">
       <h2 id="h-sources">Data and licences</h2>
       <ul class="sources">
         <li><strong>Base map:</strong> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, ODbL.</li>

@@ -110,6 +110,26 @@
     $(ticksId).innerHTML = html;
   }
 
+  // A dimmed blue behind the number of each element: the largest amount among them gets the most of it,
+  // the others their share (style.css mixes the colour from --t). The number stays what is read.
+  function tint(selector, amountOf) {
+    var found = [], most = 0;
+    Array.prototype.forEach.call(document.querySelectorAll(selector), function (el) {
+      var v = parseFloat((el.querySelector('.card-value') || el).textContent.replace(MINUS, '-'));
+      if (isNaN(v)) return;
+      var amount = Math.max(0, amountOf(v));
+      most = Math.max(most, amount);
+      found.push([el, amount]);
+    });
+    found.forEach(function (f) {
+      f[0].style.setProperty('--t', (most ? f[1] / most : 0).toFixed(2));
+      f[0].classList.add('tint');
+    });
+  }
+
+  // Degrees below the reference. Blue stands for cooler all over this page, so warmer counts as none.
+  function cooling(v) { return -v; }
+
   function pressOnly(container, attribute, value) {
     Array.prototype.forEach.call(container.querySelectorAll('button[' + attribute + ']'), function (b) {
       b.setAttribute('aria-pressed', String(b.getAttribute(attribute) === value));
@@ -320,7 +340,7 @@
       var x = p % w;
       // the edge lies on the cells next to the range, so that even a single cell keeps its colour
       if (!picked[p] && ((x > 0 && picked[p - 1]) || (x < w - 1 && picked[p + 1]) || picked[p - w] || picked[p + w])) {
-        px[i] = 51; px[i + 1] = 73; px[i + 2] = 101; px[i + 3] = 255; // the greyed blue of every picked thing
+        px[i] = 13; px[i + 1] = 54; px[i + 2] = 107; px[i + 3] = 255; // the navy of every picked thing
       }
     }
     var canvas = document.createElement('canvas');
@@ -818,6 +838,13 @@
     drawOutlines();
     drawLegend('sites-ramp', 'sites-ticks', meta.sites.ramp, meta.sites.domain, meta.sites.domain[1], meta.sites.domain[0], 5,
       function (v) { return v === 0 ? '0' : signed(v, Math.abs(v) % 1 ? 1 : 0); });
+    tint('.tile', cooling);
+    tint('#cards-surface .card', cooling); // surface and air are two quantities: each list has its own largest
+    tint('#cards-air .card', cooling);
+    tint('#table-sites td:nth-child(3)', Math.log); // 1 to 370 ha: in equal steps all but three parks would look alike
+    tint('#table-sites td:nth-child(4)', cooling);
+    tint('#table-stations td', cooling);
+    tint('#table-sensors td', cooling);
 
     var address = readAddress();
     follow(address);

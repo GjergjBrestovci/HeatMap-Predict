@@ -154,7 +154,7 @@ taken again. Each line below was checked in a browser at 1280x800 and 375x667 un
 | Sticky layer block | Removed: it stuck only inside its own section and took half the sheet. |
 | Popup with the sheet open | Opening a popup takes the sheet back down. Popups keep clear of the scale card (from its measured height) and of the credits. |
 | "Only the cities are coloured" | The text now names the two exceptions: the cells of the field scenario and the sensor dots of Winterthur. |
-| Edge of a picked range | Lies on the cells around the range, so a single cell keeps its colour. In the greyed dark blue of everything picked (`#334965`), on request. |
+| Edge of a picked range | Lies on the cells around the range, so a single cell keeps its colour. In the navy of everything picked (`#0d366b`, the coolest colour of the scale), on request. |
 | Smaller points | "More layers and results" / "Back to the map"; local time beside UTC; "no value" as the one word for a missing value, with a dashed rim on the dot; "Loading the map …", a `noscript` line, a plainer error text; a note that Zurich switches the layer; the unused `--muted` is gone; text sizes are 12, 13, 14, 16 and 20 px. |
 
 **Not changed**
