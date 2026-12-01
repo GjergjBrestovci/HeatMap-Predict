@@ -7,6 +7,36 @@ Our project investigates how urban infrastructure and green spaces drive the Urb
 [docs/datasets.md](docs/datasets.md) lists the data sources for each part of the plan, with
 licences, download routes and which ones need an account.
 
+## Report
+
+**[docs/report.pdf](docs/report.pdf)** is a short write-up of the whole project (8 pages) for
+readers who do not know the code. The same text, with the figures, is in
+[docs/report.md](docs/report.md).
+
+<a href="docs/report.pdf"><img src="docs/report_page1.png" alt="First page of the report" width="330"></a>
+
+It gives the question, the data, the five parts below with their key number, one figure and
+the limits each, what the results add up to, and the references. Nothing is analysed anew:
+every number is one of the results below, and the tests compare them with the files in
+`results/`.
+
+The Markdown file is the report; the PDF is built from it and has to be built again when the
+text changes (a test notices when it was not):
+
+```bash
+# locally
+pip install markdown weasyprint
+python -m uhi.report --preview docs/report_page1.png
+
+# or take it from GitHub Actions: the report workflow builds it on every pull request
+# that touches the report, and can be started by hand
+gh workflow run report.yml --ref my-branch
+gh run download --name report --dir docs
+```
+
+The map page links to the PDF at <https://gjergjbrestovci.github.io/HeatMap-Predict/report.pdf>;
+the Pages workflow puts a copy there when it publishes.
+
 ## Results map
 
 **<https://gjergjbrestovci.github.io/HeatMap-Predict/>** shows the results below on one
