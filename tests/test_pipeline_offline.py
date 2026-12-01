@@ -103,7 +103,7 @@ def test_pipeline_end_to_end(fake_city, tmp_path, monkeypatch):
     )
     multi_scene.main()
 
-    stats = json.loads((out / "stats.json").read_text())
+    stats = json.loads((out / "stats.json").read_text(encoding="utf-8"))
     assert stats["overpasses_used"] == 12
     west = stats["sealed_sites"]["west"]
     citywide = stats["sealed_sites"]["citywide"]

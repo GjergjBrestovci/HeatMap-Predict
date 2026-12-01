@@ -197,7 +197,7 @@ def test_model_and_scenarios_end_to_end(tmp_path, monkeypatch):
 
     model.main()
 
-    stats = json.loads((out / "stats.json").read_text())
+    stats = json.loads((out / "stats.json").read_text(encoding="utf-8"))
     assert stats["target"]["scenes_recent"] == 15 and stats["target"]["scenes_early"] == 8
     assert stats["target"]["cells_with_target"] == stats["target"]["cells_in_city"] > 15000
     cv = stats["cross_validation"]
@@ -248,7 +248,7 @@ def test_model_and_scenarios_end_to_end(tmp_path, monkeypatch):
     edit.to_file(path, driver="GeoJSON")
     monkeypatch.setattr(sys, "argv", ["scenario", str(path), "--cache", str(cache), "--out", str(tmp_path / "s")])
     scenario.main()
-    summary = json.loads((tmp_path / "s" / "tower.json").read_text())
+    summary = json.loads((tmp_path / "s" / "tower.json").read_text(encoding="utf-8"))
     assert summary["inside"]["mean_change_c"] > 1  # field -> building
     assert summary["cells_outside_training_range"] > 0  # nothing in the city is 200 m tall
     cells = pd.read_csv(tmp_path / "s" / "tower_cells.csv")

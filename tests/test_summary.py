@@ -130,3 +130,11 @@ def test_relation_recovers_a_known_slope():
     assert out["joint_fit_c_per_0.1_ndvi"] == pytest.approx(-1.0)
     assert out["joint_fit_c_per_10x_area"] == pytest.approx(-1.5)
     assert out["joint_fit_r2"] == pytest.approx(1.0)
+
+
+def test_plot_labels_round_halves_as_the_readme_does():
+    from uhi import plots
+
+    # -3.05 in the tables is -3.1 in the README; the float -3.05 alone would print as -3.0
+    assert plots.one_decimal(-3.05) == "-3.1" and plots.one_decimal(-3.86) == "-3.9"
+    assert plots.one_decimal(3.04) == "+3.0" and plots.one_decimal(-0.04) == "0.0"

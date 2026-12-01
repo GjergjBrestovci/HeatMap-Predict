@@ -13,7 +13,7 @@ gpd = pytest.importorskip("geopandas")
 from affine import Affine
 from PIL import Image
 from rasterio.warp import transform
-from shapely.geometry import box
+from shapely.geometry import box, shape
 
 from uhi import data
 from uhi import site_export as se
@@ -107,6 +107,24 @@ def test_write_overlay_makes_a_palette_png_with_transparent_gaps(tmp_path):
     palette = np.array(image.getpalette()[: 3 * (se.LEVELS + 1)]).reshape(-1, 3)
     np.testing.assert_array_equal(palette[1:], se.palette(se.DIVERGING))
     assert entry["domain"] == [-4.0, 4.0] and entry["cells"] == 1100 and entry["file"] == "layer.png"
+
+
+def test_clip_empties_an_overlay_outside_the_city_limits(tmp_path):
+    bounds = [[48.0, 16.0], [48.2, 16.3]]
+    index = np.full((40, 60), 7, dtype="uint8")
+    clipped = se.clip_index(index, bounds, box(16.1, 48.05, 16.2, 48.15))
+    assert set(np.unique(clipped).tolist()) == {0, 7} and clipped[0, 0] == 0 and clipped[-1, -1] == 0
+    row, col = np.argwhere(clipped == 7).mean(axis=0)
+    lon, lat = _lonlat_of_pixel(row, col, clipped.shape, bounds)
+    assert abs(lon - 16.15) < 0.003 and abs(lat - 48.10) < 0.003
+    # the overlay writer applies it, and still counts every cell of the analysis
+    grid = data.Grid(Affine(30, 0, X0, 0, -30, Y1), 40, 30)
+    values = np.ones((30, 40), dtype="float32")
+    lon, lat = transform(data.CRS, "EPSG:4326", [X0 + 300], [Y1 - 300])
+    entry = se.write_overlay(tmp_path / "city.png", values, grid, data.CRS, 4.0,
+                             limits=box(lon[0] - 0.002, lat[0] - 0.002, lon[0] + 0.002, lat[0] + 0.002))
+    drawn = np.asarray(Image.open(tmp_path / "city.png")) > 0
+    assert entry["cells"] == 1200 and 0 < drawn.sum() < drawn.size / 2
 
 
 # ---------------------------------------------------------------------------- vectors
@@ -272,6 +290,18 @@ def test_every_file_the_page_needs_is_there_and_small():
     assert se.folder_bytes(SITE) < 20e6
 
 
+def test_air_layers_are_coloured_inside_their_city_only():
+    meta = _meta()
+    boundary = json.loads((SITE / "data" / meta["boundary"]["file"]).read_text(encoding="utf-8"))["features"]
+    limits = {f["properties"]["name"].lower(): shape(f["geometry"]) for f in boundary}
+    assert set(limits) == {"vienna", "zurich"}
+    for city, outline in limits.items():
+        entry = meta["rasters"][f"air_night_{city}"]
+        index = np.asarray(Image.open(SITE / "data" / entry["file"]))
+        assert (index > 0).mean() > 0.2  # the city itself is there
+        np.testing.assert_array_equal(se.clip_index(index, entry["bounds"], outline), index)  # and nothing around it
+
+
 def test_page_and_script_agree_on_element_ids():
     html = (SITE / "index.html").read_text(encoding="utf-8")
     script = (SITE / "app.js").read_text(encoding="utf-8")
@@ -301,18 +331,18 @@ def test_exported_sites_are_the_analysed_ones():
 
 def test_exported_scenarios_are_the_committed_results():
     meta = _meta()
-    surface = json.loads((RESULTS / "model" / "stats.json").read_text())["scenarios"]
+    surface = json.loads((RESULTS / "model" / "stats.json").read_text(encoding="utf-8"))["scenarios"]
     assert [s["id"] for s in meta["scenarios"]] == [f"surface_{n}" for n in surface] + [f"air_{n}" for n in surface]
     for s in meta["scenarios"]:
         if s["model"] == "surface":
             expect = surface[s["name"]]
         else:
-            expect = json.loads((RESULTS / "air_model" / "scenarios" / f"{s['name']}_zurich_night.json").read_text())
+            expect = json.loads((RESULTS / "air_model" / "scenarios" / f"{s['name']}_zurich_night.json").read_text(encoding="utf-8"))
         for part in ("inside", "around"):
             assert s[part]["cells"] == expect[part]["cells"]
             assert abs(s[part]["change_c"] - expect[part]["mean_change_c"]) <= 0.00051
             assert abs(s[part]["low_c"] - expect[part]["mean_low_c"]) <= 0.00051
-        table = json.loads((SITE / "data" / s["cells_file"]).read_text())
+        table = json.loads((SITE / "data" / s["cells_file"]).read_text(encoding="utf-8"))
         assert len(table["cells"]) == expect["cells_changed"] == s["inside"]["cells"] + s["around"]["cells"]
         inside = [c[3] for c in table["cells"] if c[6]]
         assert len(inside) == s["inside"]["cells"]
@@ -321,7 +351,7 @@ def test_exported_scenarios_are_the_committed_results():
 
 def _panel_numbers():
     """What every number in the page's side panel must be, from the result files."""
-    load = lambda *parts: json.loads(RESULTS.joinpath(*parts).read_text())
+    load = lambda *parts: json.loads(RESULTS.joinpath(*parts).read_text(encoding="utf-8"))
     parks, stations = load("multi_scene", "stats.json"), load("stations", "stats.json")
     nights, split = load("night_stations", "stats.json"), load("warming_split", "stats.json")
     model, air = load("model", "stats.json"), load("air_model", "stats.json")

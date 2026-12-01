@@ -11,7 +11,8 @@ import pandas as pd
 from .plots import INK, MUTED, SURFACE, _save, _zero_line
 
 URBAN, RURAL, GRID_SERIES = "#eb6834", "#1baf7a", "#2a78d6"
-SENSOR_COLOR = {"TM": "#2a78d6", "ETM+": "#8a5cd0", "OLI/TIRS": "#eb6834"}
+# Blue, green and orange stay apart for readers who cannot tell red from green; blue and violet did not.
+SENSOR_COLOR = {"TM": "#2a78d6", "ETM+": "#1baf7a", "OLI/TIRS": "#eb6834"}
 SENSOR_LABEL = {"TM": "Landsat 4/5", "ETM+": "Landsat 7", "OLI/TIRS": "Landsat 8/9"}
 
 

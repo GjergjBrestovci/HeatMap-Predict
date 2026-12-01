@@ -129,7 +129,7 @@ def test_station_pipeline_end_to_end(tmp_path, monkeypatch):
     assert classes.loc["surface, urban minus green", "median_c"] == pytest.approx(10.5, abs=0.05)
     assert classes.loc["air, urban minus green", "median_c"] == pytest.approx(1.5, abs=0.05)
 
-    stats = json.loads((out / "stats.json").read_text())
+    stats = json.loads((out / "stats.json").read_text(encoding="utf-8"))
     assert stats["overpasses_used"] == 12
     assert stats["station_scene_pairs"] == 48
     assert stats["between_places_300m"]["air_per_lst"] == pytest.approx(0.14, abs=0.02)

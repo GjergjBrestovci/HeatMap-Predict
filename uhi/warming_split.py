@@ -496,7 +496,7 @@ def main() -> None:
     for name in ("landuse_by_edition", "landuse_codes", "scenes", "surface_gap_by_year",
                  "cohorts", "event_study"):
         surface[name].round(3).to_csv(args.out / f"{name}.csv", index=False)
-    (args.out / "stats.json").write_text(json.dumps(stats, indent=2, ensure_ascii=False) + "\n")
+    (args.out / "stats.json").write_text(json.dumps(stats, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     split_plots.air_trends(air["air_homogenised"], air["air_wide_mean"], air_stats,
                             args.out / "air_trends.png")

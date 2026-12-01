@@ -390,7 +390,7 @@ def main() -> None:
     parks.round(3).to_csv(args.out / "parks_check.csv", index=False)
     conversion_cells.round(3).to_csv(args.out / "conversion_check.csv", index=False)
     log.to_csv(args.out / "scenes.csv", index=False)
-    (args.out / "stats.json").write_text(json.dumps(stats, indent=2, ensure_ascii=False) + "\n")
+    (args.out / "stats.json").write_text(json.dumps(stats, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     model_plots.maps(target, fit["oof_map"], usable, args.out / "maps.png")
     model_plots.importance(grouped, args.out / "importance.png")
     model_plots.dependence(dependence, args.out / "partial_dependence.png")

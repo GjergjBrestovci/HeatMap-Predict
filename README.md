@@ -16,16 +16,32 @@ interactive page (Leaflet on an OpenStreetMap base map, works on a phone):
 
 - **Map layers:** Vienna's surface temperature by day, measured and as the model predicts it
   for blocks it was not trained on; the night air temperature from the air model, for Vienna
-  (bonus) and Zurich. Click anywhere to read the value.
+  (bonus) and Zurich. Only the two cities are coloured: the layers end at the city boundaries
+  and the land around them is paled. Click anywhere to read the value.
+- **Colour scale on the map:** one scale at a time, with a mark at the value under the
+  pointer. Pick a part of the scale and only that range stays in colour, with a dark line
+  around it; station dots outside the range lose their colour too.
 - **Parks and sealed sites:** the 95 parks coloured by their cooling against the sealed
-  baseline, and the 11 sealed reference sites. Click one for size, NDVI, median difference
+  baseline, and the 11 sealed reference sites with a dashed outline. Click one for size, NDVI, median difference
   and whether it is near water.
 - **Stations:** Vienna's seven weather stations with their night, evening and day deviations,
-  and the street sensors of Zurich and Winterthur.
+  and the street sensors of Zurich and Winterthur. Their dots take the colours of the scale on
+  the air layer only; on the surface layers they show the number.
 - **Scenarios:** the four examples of each model where they are, with the cells before and
   after and the change with its band.
+- **Tables:** parks, sealed sites, stations and sensors as numbers, each row a button that
+  finds the place on the map, for anyone who cannot point at a colour.
 - A side panel with what each layer is, the headline numbers, the limits, and the data
-  sources with their licences.
+  sources with their licences. The address of the page holds the layer, the scenario and the
+  view, so a view can be passed on as a link.
+
+Nothing on the page is told by colour alone: the cool and the warm end of the scale are
+named, every value can be read as a number and in words ("2.6 °C warmer than the city
+average"), parks have a light casing, sealed sites a dashed outline, and a picked range a
+dark edge. That is for readers who cannot tell red from green: checked with a simulation of
+deuteranopia, protanopia and tritanopia. With no colour vision at all the cool and the warm
+end of the scale are the same grey; the words, the numbers and the tables still tell them apart. On a phone the map sits on
+top and the panel is a sheet below it; controls are 44 px high.
 
 The page is plain HTML and JavaScript in `site/`, with no build step. Its data files in
 `site/data/` (1.7 MB) are written by `python -m uhi.site_export`, which reads the tables in

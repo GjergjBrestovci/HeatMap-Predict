@@ -23,11 +23,12 @@ from pathlib import Path
 import geopandas as gpd
 import numpy as np
 import pandas as pd
+import requests
 from PIL import Image
 from rasterio.features import geometry_mask
-from rasterio.transform import array_bounds
+from rasterio.transform import array_bounds, from_bounds
 from rasterio.warp import Resampling, calculate_default_transform, reproject, transform
-from shapely.geometry import mapping
+from shapely.geometry import mapping, shape
 
 from . import air_model, air_scenario, data, layout, model, scenario
 from . import air_model_stats as ams
@@ -61,6 +62,9 @@ SCENARIO_TITLES = {
     ("air", "field_to_housing"): "Field → housing, 15 m high",
 }
 STATION_PREFIX = "Wien "
+# The twelve districts that make up the city of Zurich (Open Data Stadt Zürich, CC0).
+ZURICH_DISTRICTS_URL = ("https://www.ogd.stadt-zuerich.ch/wfs/geoportal/Stadtkreise?service=WFS&version=1.1.0"
+                        "&request=GetFeature&outputFormat=GeoJSON&typename=adm_stadtkreise_v")
 
 
 # ---------------------------------------------------------------------------- colours
@@ -126,11 +130,30 @@ def write_png(path: Path, index: np.ndarray, colours: np.ndarray) -> None:
     image.save(path, transparency=0, optimize=True)
 
 
+def clip_index(index: np.ndarray, bounds: list, limits) -> np.ndarray:
+    """An overlay with palette index 0 ("no value") wherever a pixel's centre lies outside `limits`.
+
+    `bounds` are the overlay's [[south, west], [north, east]], `limits` a shape in
+    longitude/latitude. The page then colours the city and nothing around it.
+    """
+    (south, west), (north, east) = bounds
+    (x0, x1), (y0, y1) = transform("EPSG:4326", WEB_MERCATOR, [west, east], [south, north])
+    h, w = index.shape
+    outline = gpd.GeoSeries([limits], crs="EPSG:4326").to_crs(WEB_MERCATOR).iloc[0]
+    inside = geometry_mask([outline], (h, w), from_bounds(x0, y0, x1, y1, w, h), invert=True)
+    return np.where(inside, index, 0).astype("uint8")
+
+
 def write_overlay(path: Path, values: np.ndarray, grid: data.Grid, crs: str, limit: float,
-                  oversample: int = 1) -> dict:
-    """Write `values` (°C, NaN = no value) as a diverging overlay; returns its entry for `meta.json`."""
+                  oversample: int = 1, limits=None) -> dict:
+    """Write `values` (°C, NaN = no value) as a diverging overlay; returns its entry for `meta.json`.
+
+    With `limits` (a shape in longitude/latitude) only what lies inside is drawn;
+    `cells` still counts every cell of the analysis.
+    """
     warped, bounds = to_web_mercator(values, grid.transform, crs, oversample)
-    write_png(path, encode(warped, -limit, limit), palette(DIVERGING))
+    index = encode(warped, -limit, limit)
+    write_png(path, index if limits is None else clip_index(index, bounds, limits), palette(DIVERGING))
     return {"file": path.name, "bounds": bounds, "width": int(warped.shape[1]), "height": int(warped.shape[0]),
             "domain": [-limit, limit], "ramp": "diverging", "cell_m": abs(float(grid.transform.a)),
             "cells": int(np.isfinite(values).sum())}
@@ -172,6 +195,24 @@ def feature(geometry: dict, properties: dict) -> dict:
 
 def write_geojson(path: Path, features: list[dict]) -> None:
     write_json(path, {"type": "FeatureCollection", "features": features})
+
+
+def zurich_limits(cache: Path):
+    """The city of Zurich in its metric CRS: its twelve districts merged, downloaded once."""
+    path = cache / "wfs" / "zurich_stadtkreise.geojson"
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        resp = requests.get(ZURICH_DISTRICTS_URL, timeout=300)
+        resp.raise_for_status()
+        path.write_bytes(resp.content)
+    # one district outline touches itself, which the merge does not accept as it comes
+    return gpd.read_file(path).to_crs(eu.city_crs("zurich")).geometry.make_valid().union_all()
+
+
+def limits_feature(name: str, limits, crs: str) -> dict:
+    """A city's limits (a shape in the metric `crs`) as a GeoJSON feature, simplified to 10 m."""
+    wgs = gpd.GeoSeries([limits.simplify(10.0)], crs=crs).to_crs("EPSG:4326").iloc[0]
+    return feature(geometry_json(wgs, 5), {"name": name})
 
 
 def sites_features(sites: gpd.GeoDataFrame, summary: pd.DataFrame, simplify_m: float = 1.0) -> list[dict]:
@@ -403,7 +444,7 @@ def air_scenarios(folder: Path, out: Path, city: str = "zurich") -> list[dict]:
     for name in dict.fromkeys(examples["name"]):
         stem = f"{name}_{city}_{air_model.MAIN_WINDOW}"
         cells = pd.read_csv(folder / f"{stem}_cells.csv", comment="#")
-        summary = json.loads((folder / f"{stem}.json").read_text())
+        summary = json.loads((folder / f"{stem}.json").read_text(encoding="utf-8"))
         file = f"scenarios/air_{name}.json"
         write_json(out / file, cell_table(cells, eu.PIXEL_M, eu.city_crs(city)))
         one = examples[examples["name"] == name]
@@ -441,9 +482,13 @@ def main() -> None:
     sites = data.build_sites(args.cache, grid30, gap)
     summary = pd.read_csv(res / "multi_scene" / "site_summary.csv")
     write_geojson(out / "sites.geojson", sites_features(sites, summary))
-    boundary = data.wfs("LANDESGRENZEOGD", args.cache).geometry.union_all()
-    boundary = gpd.GeoSeries([boundary.simplify(10.0)], crs=data.CRS).to_crs("EPSG:4326").iloc[0]
-    write_geojson(out / "boundary.geojson", [feature(geometry_json(boundary, 5), {"name": "Vienna"})])
+    # City limits: drawn as outlines, and the air maps are shown inside them only
+    boundaries = [
+        limits_feature("Vienna", data.wfs("LANDESGRENZEOGD", args.cache).geometry.union_all(), data.CRS),
+        limits_feature("Zurich", zurich_limits(args.cache), eu.city_crs("zurich")),
+    ]
+    write_geojson(out / "boundary.geojson", boundaries)
+    limits = {b["properties"]["name"].lower(): shape(b["geometry"]) for b in boundaries}
 
     # Stations and street sensors
     night = pd.read_csv(res / "night_stations" / "station_summary.csv")
@@ -455,7 +500,7 @@ def main() -> None:
 
     # Surface: observed and held-out predicted map, example scenarios
     bundle, layers = scenario.load_bundle(args.cache)
-    model_stats = json.loads((res / "model" / "stats.json").read_text())
+    model_stats = json.loads((res / "model" / "stats.json").read_text(encoding="utf-8"))
     observed, predicted = surface_maps(args.cache, first, last, bundle, layers, gap, passes, model_stats)
     cells = layout.cell_grid(scenario.bundle_grid(bundle))
     rasters = {
@@ -468,10 +513,10 @@ def main() -> None:
 
     # Night air: Vienna (bonus) and Zurich (where the model was trained), example scenarios
     air_bundle = air_scenario.load_bundle(args.cache / "air_model")
-    air_stats = json.loads((res / "air_model" / "stats.json").read_text())
+    air_stats = json.loads((res / "air_model" / "stats.json").read_text(encoding="utf-8"))
     for city, values in air_maps(air_bundle, args.cache / "eu_layout", night, air_stats).items():
         rasters[f"air_night_{city}"] = write_overlay(out / f"air_night_{city}.png", values, eu.city_grid(city),
-                                                     eu.city_crs(city), AIR_LIMIT_C)
+                                                     eu.city_crs(city), AIR_LIMIT_C, limits=limits[city])
     scenarios += air_scenarios(res / "air_model" / "scenarios", out)
 
     meta = {

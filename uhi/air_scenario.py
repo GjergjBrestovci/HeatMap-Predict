@@ -232,7 +232,7 @@ def main() -> None:
             cells, summary = run(bundle, layers, edits, args.city, args.window)
             name = f"{scenario}_{args.city}_{args.window}"
             write_cells(cells, summary, args.out / f"{name}_cells.csv")
-            (args.out / f"{name}.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n")
+            (args.out / f"{name}.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
             amp.scenario_map(cells, edits, name, summary["label"], args.out / f"{name}.png")
             print(f"{name}: {json.dumps(summary, ensure_ascii=False)}")
 
