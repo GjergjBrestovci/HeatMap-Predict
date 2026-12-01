@@ -10,10 +10,12 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<a class="skip" href="#map-legend">Skip to the colour scale of the map</a>
+<a class="skip" href="#h-table">Skip to the values as tables</a>
 <div class="app" id="app">
   <aside class="panel" id="panel" aria-label="Layers and results">
     <button class="sheet-toggle" id="sheet-toggle" type="button" aria-expanded="false">
-      <span class="sheet-grip" aria-hidden="true"></span><span id="sheet-toggle-text">Show more</span>
+      <span class="sheet-grip" aria-hidden="true"></span><span id="sheet-toggle-text">More layers and results</span>
     </button>
     <div class="panel-scroll" id="panel-scroll">
     <header>
@@ -21,31 +23,32 @@
       <p class="lede">What the <a href="https://github.com/GjergjBrestovci/HeatMap-Predict">HeatMap-Predict</a> project
         measured and modelled: the surface by day, the air at night, parks against sealed ground, and what a change
         of layout would do. <a href="https://gjergjbrestovci.github.io/HeatMap-Predict/report.pdf">Read the report (PDF)</a>.</p>
+      <div class="segmented" id="cities" role="group" aria-label="City on the map">
+        <button type="button" data-view="vienna" aria-pressed="true">Vienna</button>
+        <button type="button" data-view="zurich" aria-pressed="false">Zurich</button>
+      </div>
+      <p class="key">Zurich has the night air layer only; picking it switches to that layer.</p>
     </header>
 
     <section aria-labelledby="h-layers">
       <h2 id="h-layers">Map layer</h2>
-      <div class="choices" role="radiogroup" aria-labelledby="h-layers">
-        <label><input type="radio" name="raster" value="surface_observed" checked> Surface by day, measured</label>
-        <label><input type="radio" name="raster" value="surface_model"> Surface by day, model</label>
-        <label><input type="radio" name="raster" value="air_night"> Air at night, model</label>
-        <label><input type="radio" name="raster" value="none"> None</label>
-      </div>
-
-      <div class="legend" id="raster-legend">
-        <p class="legend-title" id="raster-legend-title"></p>
-        <canvas class="ramp" id="raster-ramp" width="255" height="1" aria-hidden="true"></canvas>
-        <div class="ticks" id="raster-ticks"></div>
-        <p class="readout" id="readout" aria-live="polite">Click the map to read a value.</p>
+      <div class="layers" role="radiogroup" aria-labelledby="h-layers">
+        <label><input type="radio" name="raster" value="surface_observed" checked><span>Surface by day <small>measured</small></span></label>
+        <label><input type="radio" name="raster" value="surface_model"><span>Surface by day <small>model</small></span></label>
+        <label><input type="radio" name="raster" value="air_night"><span>Air at night <small>model</small></span></label>
+        <label><input type="radio" name="raster" value="none"><span>No layer <small>base map only</small></span></label>
       </div>
       <label class="slider">Opacity
         <input type="range" id="opacity" min="20" max="100" value="80" step="5">
       </label>
+      <p class="note">The layers are coloured inside the city boundaries only: nothing was evaluated outside them.
+        Point at the map, or tap it, to read a value. Pick a part of the colour scale on the map to see where that
+        range occurs.</p>
 
       <div class="about" data-for="surface_observed">
         <p><strong>What it is.</strong> Landsat 8/9 surface temperature minus the city mean of the same scene,
           as the median over the <span data-n="model_scenes">55</span> clear summer scenes of 2019–2026, on 90 m cells.
-          Late morning, about 09:40 UTC.</p>
+          Late morning, about 11:40 in Vienna (09:40 UTC).</p>
         <p><strong>Limits.</strong> This is the ground, not the air, and not the night. One thermal measurement is
           100 m wide. The blank patches (about 10 % of the city, mostly industry) never have a temperature in the
           Landsat product.</p>
@@ -75,7 +78,8 @@
       </div>
 
       <div class="legend" id="sites-legend">
-        <p class="legend-title">Parks: surface temperature against the sealed sites (°C, median over the scenes)</p>
+        <p class="legend-title">Parks: surface temperature against the sealed sites (°C, median over the scenes).
+          Darker green is cooler.</p>
         <canvas class="ramp" id="sites-ramp" width="255" height="1" aria-hidden="true"></canvas>
         <div class="ticks" id="sites-ticks"></div>
         <p class="key"><span class="swatch swatch-sealed" aria-hidden="true"></span> Sealed reference site (11): rail, road,
@@ -83,39 +87,36 @@
       </div>
 
       <div class="legend" id="stations-legend">
-        <p class="legend-title">Stations: air against the group mean (°C), same colours as the air layer</p>
+        <p class="legend-title">Stations: air against the group mean (°C)</p>
         <div class="segmented" role="group" aria-label="Time of day for the stations">
           <button type="button" data-window="night" aria-pressed="true">Night 02–04 h</button>
           <button type="button" data-window="evening" aria-pressed="false">Evening 20–22 h</button>
-          <button type="button" data-window="day" aria-pressed="false">Day 09:40 UTC</button>
+          <button type="button" data-window="day" aria-pressed="false">Day 11:40</button>
         </div>
-        <p class="key">Large dots: Vienna's seven weather stations. Small dots: street sensors in Zurich and
-          Winterthur (night and evening only).</p>
+        <p class="key">Large dots: Vienna's seven weather stations, each with its number. Small dots: street sensors
+          in Zurich and Winterthur (night and evening only). The dots take the colours of the scale on the air layer.
+          On the surface layers they stay white: there the colours stand for the ground, not the air. A dot with
+          a dashed rim has no value at that time of day.</p>
       </div>
-
-      <p class="views">Go to
-        <button class="link" type="button" data-view="vienna">Vienna</button> ·
-        <button class="link" type="button" data-view="zurich">Zurich</button>
-        (where the night air model was trained)</p>
     </section>
 
     <section aria-labelledby="h-scenarios">
       <h2 id="h-scenarios">Example scenarios</h2>
       <p>Chosen by rule: the largest car park and the largest field. Pick one to see the cells before and after.
-        The number is the mean change inside the area, with its band in brackets.</p>
+        The number is the mean change inside the area, with its band in brackets. The more a change cools, the
+        deeper the blue of its card.</p>
       <h3>Surface by day, Vienna</h3>
       <div class="cards" id="cards-surface"></div>
       <h3>Air at night, Zurich</h3>
       <div class="cards" id="cards-air"></div>
+      <p class="note">The field lies just outside Zurich's city boundary, in the area the model was run for. Its
+        cells, and the sensor dots of Winterthur, are the only colour the map shows outside the two cities.</p>
       <div class="legend" id="scenario-legend" hidden>
         <div class="segmented" role="group" aria-label="What the cells show">
           <button type="button" data-mode="before" aria-pressed="false">Before</button>
           <button type="button" data-mode="after" aria-pressed="true">After</button>
           <button type="button" data-mode="change" aria-pressed="false">Change</button>
         </div>
-        <p class="legend-title" id="scenario-legend-title"></p>
-        <canvas class="ramp" id="scenario-ramp" width="255" height="1" aria-hidden="true"></canvas>
-        <div class="ticks" id="scenario-ticks"></div>
         <p class="key" id="scenario-note"></p>
         <button class="link" type="button" id="scenario-clear">Remove the cells from the map</button>
       </div>
@@ -124,9 +125,33 @@
         It is not a confidence interval.</p>
     </section>
 
+    <section aria-labelledby="h-table">
+      <h2 id="h-table" tabindex="-1">The values as tables</h2>
+      <p>Everything the map shows by colour, as numbers. Pick a name to find the place on the map.</p>
+      <details>
+        <summary>Parks and sealed sites</summary>
+        <p class="key">Surface temperature against the sealed sites, median over the scenes; the coolest first.
+          The blue behind a number is deeper for a larger area and for more cooling.</p>
+        <div id="table-sites"></div>
+      </details>
+      <details>
+        <summary>Weather stations, Vienna</summary>
+        <p class="key">Air at 2 m against the mean of the six stations below 300 m, in °C. The blue behind a
+          number is deeper the cooler the air.</p>
+        <div id="table-stations"></div>
+      </details>
+      <details>
+        <summary>Street sensors, Zurich and Winterthur</summary>
+        <p class="key">Night air (02–04 h) against the mean of the sensor network, in °C: what the sensor measured
+          and what the model said. The blue behind a number is deeper the cooler the air.</p>
+        <div id="table-sensors"></div>
+      </details>
+    </section>
+
     <section aria-labelledby="h-numbers">
       <h2 id="h-numbers">Headline numbers</h2>
 
+      <div class="group">
       <h3>Parks against sealed ground</h3>
       <p class="sub">Surface, late morning, <span data-n="park_scenes">59</span> summer scenes 2013–2026,
         <span data-n="parks">95</span> parks, parks away from water:</p>
@@ -141,7 +166,9 @@
         <li>Greener is cooler: about <span data-n="park_ndvi_slope">1.2</span> °C per 0.1 NDVI among the parks away
           from water (r = <span data-n="park_ndvi_r">−0.66</span>).</li>
       </ul>
+      </div>
 
+      <div class="group">
       <h3>Surface against air, by day</h3>
       <ul>
         <li>At the overpass the surface is <span data-n="gap_median">9.8</span> °C hotter than the air at 2 m
@@ -149,7 +176,9 @@
         <li>Places with a hotter surface are not measurably warmer in the air: between the six stations below
           300 m the slope is <span data-n="air_per_surface">0.00</span> °C of air per °C of surface.</li>
       </ul>
+      </div>
 
+      <div class="group">
       <h3>Air at night, weather stations</h3>
       <ul>
         <li>On hot, calm, clear nights the six stations span <span data-n="night_range">6.2</span> °C at 02–04 h.
@@ -158,7 +187,9 @@
           Mariabrunn <span data-n="night_mariabrunn">−3.3</span> °C cooler.</li>
         <li>More green around a station goes with cooler night air. Six stations: suggestive, not proven.</li>
       </ul>
+      </div>
 
+      <div class="group">
       <h3>Warming since 1981</h3>
       <ul>
         <li>Summers at Hohe Warte warmed by <span data-n="warming_urban">3.1</span> °C from 1981 to 2025.
@@ -167,7 +198,9 @@
         <li><span data-n="converted_ha">1,569</span> ha of the city changed from green to sealed. That land became
           <span data-n="converted_farmland">0.5</span> °C warmer at the surface than land that stayed farmland.</li>
       </ul>
+      </div>
 
+      <div class="group">
       <h3>The two models</h3>
       <ul>
         <li>Surface by day: places the model has not seen are predicted to within <span data-n="model_mae">0.67</span> °C.</li>
@@ -177,11 +210,12 @@
           surface by day (5.9 ha, Vienna), <span data-n="scenario_air_tree_park">−0.7</span> °C in the night air
           (1.7 ha, Zurich).</li>
       </ul>
+      </div>
     </section>
 
     <section aria-labelledby="h-limits">
       <h2 id="h-limits">Limits</h2>
-      <ul>
+      <ul class="groups">
         <li><strong>Surface is not air.</strong> A park that is 4 °C cooler on the ground is not 4 °C cooler to a
           person. By day the stations show no link between the two.</li>
         <li><strong>One time of day each.</strong> The surface layers are late morning on clear summer days; the air
@@ -198,7 +232,7 @@
       </ul>
     </section>
 
-    <section aria-labelledby="h-sources">
+    <section class="credits" aria-labelledby="h-sources">
       <h2 id="h-sources">Data and licences</h2>
       <ul class="sources">
         <li><strong>Base map:</strong> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, ODbL.</li>
@@ -211,8 +245,9 @@
           (Öffentlich zugängliche Grünflächen, Realnutzungskartierung, Flächenmehrzweckkarte, Baumkataster).</li>
         <li><strong>Vienna weather stations and climate series:</strong> © GeoSphere Austria, CC BY 4.0
           (klima-v2, SPARTACUS). Homogenised series: HISTALP (Auer et al. 2007), for non-commercial research.</li>
-        <li><strong>Zurich street sensors:</strong> Stadt Zürich, Umwelt- und Gesundheitsschutz (meteoblue
-          sensors), CC0 1.0. <strong>Winterthur:</strong> Stadt Winterthur, open use.</li>
+        <li><strong>Zurich street sensors and city boundary:</strong> Stadt Zürich (sensors: Umwelt- und
+          Gesundheitsschutz, meteoblue; boundary: Stadtkreise), CC0 1.0. <strong>Winterthur:</strong> Stadt
+          Winterthur, open use.</li>
         <li><strong>Weather for choosing the nights in Zurich:</strong> © MeteoSwiss, CC BY 4.0.</li>
         <li><strong>Land cover outside Vienna's own map:</strong> © ESA WorldCover project 2021 / contains modified
           Copernicus Sentinel data (2021), CC BY 4.0; buildings and roads in Zurich © OpenStreetMap contributors, ODbL.</li>
@@ -231,8 +266,23 @@
     </div>
   </aside>
   <main class="map-wrap">
+    <section class="map-legend" id="map-legend" aria-label="Colour scale of the map" tabindex="-1" hidden>
+      <p class="ml-title" id="legend-title"></p>
+      <div class="ml-bar">
+        <canvas class="ramp" id="legend-ramp" width="255" height="1" aria-hidden="true"></canvas>
+        <div class="ml-bands" id="legend-bands" role="group" aria-label="Show one temperature range only"></div>
+        <span class="ml-marker" id="legend-marker" hidden></span>
+      </div>
+      <div class="ticks" id="legend-ticks" aria-hidden="true"></div>
+      <div class="ml-foot">
+        <p class="readout" id="readout"></p>
+        <button class="link ml-all" type="button" id="legend-all" hidden>Show all</button>
+      </div>
+    </section>
     <div id="map" role="application" aria-label="Map of Vienna with the result layers"></div>
-    <p class="load-error" id="load-error" hidden></p>
+    <p class="sr-only" id="announce" aria-live="polite"></p>
+    <p class="load-error" id="load-error" role="status">Loading the map …</p>
+    <noscript><p class="load-error">This map needs JavaScript. The numbers are in the README of the project.</p></noscript>
   </main>
 </div>
 <script src="vendor/leaflet/leaflet.js"></script>

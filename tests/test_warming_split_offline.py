@@ -258,7 +258,7 @@ def test_warming_split_end_to_end(tmp_path, monkeypatch):
 
     warming_split.main()
 
-    stats = json.loads((out / "stats.json").read_text())
+    stats = json.loads((out / "stats.json").read_text(encoding="utf-8"))
     air = stats["air"]
     assert air["urban_stations"] == ["Wien Innere Stadt", "Wien Hohe Warte"]
     assert air["rural_stations"] == ["Feld", "Acker"]

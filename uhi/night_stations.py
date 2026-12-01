@@ -249,7 +249,7 @@ def main() -> None:
     long.round(3).to_csv(args.out / "station_night.csv", index=False)
     main_s.round(3).to_csv(args.out / "station_summary.csv", index=False)
     full.round(3).to_csv(args.out / "station_summary_sensitivity.csv", index=False)
-    (args.out / "stats.json").write_text(json.dumps(stats, indent=2, ensure_ascii=False) + "\n")
+    (args.out / "stats.json").write_text(json.dumps(stats, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     night_station_plots.deviation_per_station(main_s, low, args.out / "deviation_per_station.png")
     night_station_plots.deviation_vs_layout(main_s, low, args.out / "deviation_vs_layout.png")
 

@@ -6,3 +6,5 @@ __pycache__/
 data/cache/
 # large local-only outputs
 results/**/local/
+# local state of the Serena MCP server
+.serena/

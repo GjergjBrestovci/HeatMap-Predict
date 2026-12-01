@@ -167,7 +167,7 @@ def main() -> None:
     comparison.round(2).to_csv(args.out / "baseline_comparison.csv", index=False)
     years_df.round(2).to_csv(args.out / "year_summary.csv", index=False)
     log.to_csv(args.out / "scenes.csv", index=False)
-    (args.out / "stats.json").write_text(json.dumps(stats, indent=2, ensure_ascii=False) + "\n")
+    (args.out / "stats.json").write_text(json.dumps(stats, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     plots.cooling_by_size(parks, n_scenes, args.out / "cooling_by_size.png")
     plots.cooling_vs_ndvi(
         site_summary, fit_dry, stats["relation_away_from_water"]["pearson_r_delta_vs_ndvi_s2"],

@@ -215,7 +215,7 @@ def main() -> None:
     table.round(2).to_csv(args.out / "station_scene.csv", index=False)
     summary.round(2).to_csv(args.out / "station_summary.csv", index=False)
     classes.round(2).to_csv(args.out / "urban_vs_green.csv", index=False)
-    (args.out / "stats.json").write_text(json.dumps(stats, indent=2, ensure_ascii=False) + "\n")
+    (args.out / "stats.json").write_text(json.dumps(stats, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     station_plots.surface_vs_air(table, args.out / "surface_vs_air.png")
     station_plots.gap_per_station(summary, args.out / "gap_per_station.png")
     # The plot leaves out hill stations: their cooler air is altitude, not land cover.

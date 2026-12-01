@@ -417,7 +417,7 @@ def main() -> None:
     if vienna is not None:
         stats["vienna_elevation_ref_m"] = v_ref
     stats = _json(stats)
-    (args.out / "stats.json").write_text(json.dumps(stats, indent=2, ensure_ascii=False) + "\n")
+    (args.out / "stats.json").write_text(json.dumps(stats, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     for w in WINDOWS:
         print(f"\n== {w} ==")
         print(cv_table[cv_table["window"] == w][["test", "model", "r2", "mae", "r", "slope_pred_per_obs"]]

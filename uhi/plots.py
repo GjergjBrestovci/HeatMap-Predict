@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 import matplotlib
@@ -52,6 +53,15 @@ def _save(fig, path: Path) -> None:
     plt.close(fig)
 
 
+def one_decimal(value: float) -> str:
+    """A signed label with one decimal, from the two decimals of the result tables, halves away from zero.
+
+    The README and the map page round that way: -3.05 is -3.1 there, where `f"{-3.05:+.1f}"` says -3.0.
+    """
+    rounded = Decimal(f"{value:.2f}").quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+    return "0.0" if rounded == 0 else f"{rounded:+}"
+
+
 def cooling_by_size(parks: pd.DataFrame, n_scenes: int, path: Path) -> None:
     """Left: site medians per size class. Right: the same against park area.
 
@@ -80,7 +90,7 @@ def cooling_by_size(parks: pd.DataFrame, n_scenes: int, path: Path) -> None:
             q25, med, q75 = np.percentile(y, [25, 50, 75])
             ax1.plot([x - 0.3, x + 0.3], [med, med], color=INK, linewidth=2)
             ax1.plot([x + 0.36, x + 0.36], [q25, q75], color=INK, linewidth=1)
-            ax1.annotate(f"{med:+.1f}", (x + 0.4, med), va="center", fontsize=9, color=INK)
+            ax1.annotate(one_decimal(med), (x + 0.4, med), va="center", fontsize=9, color=INK)
         ax2.scatter(
             d["area_ha"], y, s=26, color=CLASS_COLOR[cls], alpha=0.8,
             edgecolor=SURFACE, linewidth=0.6, label=CLASS_LABEL[cls],
@@ -103,12 +113,13 @@ def cooling_by_size(parks: pd.DataFrame, n_scenes: int, path: Path) -> None:
     ax2.set_xscale("log")
     ax2.set_xlabel("Park area (ha, log scale)")
     ax2.set_title("Against park area")
-    for name in ("Prater", "Augarten", "Stadtpark", "Türkenschanzpark"):
+    # the Türkenschanzpark's name goes below its dot: to the right it ran into the next park's mark
+    for name, offset in (("Prater", (5, 5)), ("Augarten", (5, 5)), ("Stadtpark", (5, 5)), ("Türkenschanzpark", (5, -11))):
         row = parks[parks["site"] == name]
         if len(row):
             ax2.annotate(
                 name, (row["area_ha"].iloc[0], row["delta_median_c"].iloc[0]),
-                xytext=(5, 5), textcoords="offset points", fontsize=8, color=MUTED,
+                xytext=offset, textcoords="offset points", fontsize=8, color=MUTED,
             )
     ax2.legend(loc="upper right", ncols=4, columnspacing=0.8, handletextpad=0.2, fontsize=8)
     ax2.set_ylim(top=1.6)
