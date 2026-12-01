@@ -2,7 +2,8 @@ name: pages
 
 # Publishes the map page in site/ with GitHub Pages. The page is static: the data
 # files in site/data are committed (written by `python -m uhi.site_export`), so
-# this workflow only uploads the folder. Pages must be set to "GitHub Actions"
+# this workflow only uploads the folder, with the project report (docs/report.pdf)
+# put next to the page, which links to it. Pages must be set to "GitHub Actions"
 # as its source (Settings > Pages).
 
 on:
@@ -10,6 +11,7 @@ on:
     branches: [main]
     paths:
       - "site/**"
+      - "docs/report.pdf"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -32,6 +34,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - run: cp docs/report.pdf site/report.pdf
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
