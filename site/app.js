@@ -3,8 +3,16 @@
 (function () {
   'use strict';
 
+  var C = window.HeatCore;      // core.js: numbers, texts and name matching, without a page
+  var TEXTS = window.HEAT_TEXTS; // texts.js
   var DATA = 'data/';
-  var MINUS = '−';
+  var MINUS = C.MINUS;
+  // The address search. It is the public Nominatim server of the OpenStreetMap Foundation, used under its policy
+  // (https://operations.osmfoundation.org/policies/nominatim/): a search only when the reader starts one, never
+  // while typing; one call at a time and at most one a second; the same question is not sent twice; its credit is
+  // shown with the answers. To move to another server change `url`; `null` here turns the address search off and
+  // leaves the search of the page's own places.
+  var GEOCODER = { url: 'https://nominatim.openstreetmap.org/search', gap: 1100, patience: 8000 };
   var INK = '#0b0b0b';   // the map is light in both colour schemes: what is drawn on it does not follow the CSS variables
   var PAPER = '#fcfcfb';
   var SCENARIO = '#6250d6';
@@ -12,38 +20,18 @@
   var NAMES_FROM_ZOOM = 11; // below it the station labels would collide: show the value only
 
   // The three map layers of the panel. `files` are keys of meta.rasters; `kind` is what the colours stand for.
+  // Their names and the titles of their scales are in texts.js ("raster.…", "scale.…").
   var RASTERS = {
-    surface_observed: {
-      files: ['surface_observed'], kind: 'surface', window: 'day', name: 'Surface by day, measured',
-      title: 'Surface by day: °C against the city average'
-    },
-    surface_model: {
-      files: ['surface_model'], kind: 'surface', window: 'day', name: 'Surface by day, model',
-      title: 'Surface, model: °C against the city average'
-    },
-    air_night: {
-      files: ['air_night_vienna', 'air_night_zurich'], kind: 'air', window: 'night', name: 'Air at night, model',
-      title: 'Night air, model: °C against the '
-    }
+    surface_observed: { files: ['surface_observed'], kind: 'surface', window: 'day' },
+    surface_model: { files: ['surface_model'], kind: 'surface', window: 'day' },
+    air_night: { files: ['air_night_vienna', 'air_night_zurich'], kind: 'air', window: 'night', perCity: true }
   };
-  var AIR_REFERENCE = { vienna: 'station mean', zurich: 'sensor mean' }; // what the air layer is measured against, per city
-  var REFERENCE = {
-    surface_observed: 'the city average',
-    surface_model: 'the city average',
-    air_night_vienna: 'the six low stations',
-    air_night_zurich: 'the sensor network'
-  };
-  var NO_VALUE = {
-    surface_observed: 'No surface temperature here: outside the city or a gap in the Landsat product.',
-    surface_model: 'No value here: the model is shown only where the satellite has a temperature.',
-    air_night_vienna: 'No value here: outside the city limits, or water.',
-    air_night_zurich: 'No value here: outside the city limits, or water.'
-  };
-  var SIZE_LABEL = { small: 'small (1–3 ha)', medium: 'medium (3–30 ha)', large: 'large (≥ 30 ha)' };
-  var WINDOW_LABEL = { night: 'Night 02–04 h', evening: 'Evening 20–22 h', day: 'Day, about 11:40' };
+  var LANGUAGES = ['en', 'de'];
 
   var meta, map;
-  var state = { raster: 'surface_observed', window: 'day', scenario: null, mode: 'after', band: null, city: 'vienna' };
+  var state = {
+    raster: 'surface_observed', window: 'day', scenario: null, mode: 'after', band: null, city: 'vienna', lang: 'en'
+  };
   var overlays = [];      // the image overlays of the active map layer
   var samplers = {};      // raster key -> canvas context for reading values
   var lookup = {};        // colour as one number -> palette index of the diverging ramp
@@ -54,6 +42,13 @@
   var cities = {};        // name -> the bounds of its limits
   var scaleKey = '';      // the scale the legend was last drawn for
   var started = false;    // the address is written once the page stands
+  var english = { page: {}, attributes: [], numbers: [], description: '' }; // index.html as it came: the English of the page
+  var failure = null;     // why the map could not be loaded, if it could not
+  var tables = {};        // id of a table -> its rows, each with the place it shows
+  var siteRows = [], stationRows = [], sensorRows = [];
+  var waiting = [];       // what waits for the map layer to be readable
+  var credit = '';        // the line of sources in the corner of the map, as it was last written
+  var search = { index: [], items: [], active: -1, typed: '', addresses: null, asked: 0, cache: {}, marker: null, place: null };
 
   // ------------------------------------------------------------------ small helpers
 
@@ -65,22 +60,36 @@
     });
   }
 
-  function missing(v) { return v === null || v === undefined || isNaN(v); }
+  function each(selector, fn, within) { Array.prototype.forEach.call((within || document).querySelectorAll(selector), fn); }
 
-  // "+2.7", "−0.3", "0.0": a difference, with a real minus sign.
+  var missing = C.missing;
+
+  // A text of the script in the language of the page; `values` fill its {gaps}.
+  function t(key, values) { return C.text(TEXTS, state.lang, key, values); }
+
+  // "+2.7", "−0.3", "0.0": a difference, with a real minus sign; German has a decimal comma.
   function signed(v, digits) {
-    if (missing(v)) return 'no value';
-    var text = Math.abs(v).toFixed(digits === undefined ? 1 : digits);
-    if (parseFloat(text) === 0) return text;
-    return (v < 0 ? MINUS : '+') + text;
+    var text = C.signed(v, digits, state.lang);
+    return text === null ? t('noValue') : text;
   }
 
   function plain(v, digits) {
-    if (missing(v)) return 'no value';
-    return (v < 0 ? MINUS : '') + Math.abs(v).toFixed(digits === undefined ? 1 : digits);
+    var text = C.plain(v, digits, state.lang);
+    return text === null ? t('noValue') : text;
   }
 
-  function percent(share) { return missing(share) ? 'no value' : Math.round(share * 100) + ' %'; }
+  function percent(share) { return missing(share) ? t('noValue') : Math.round(share * 100) + ' %'; }
+
+  // Names that come with the data in English: the two cities, the sealed sites, the scenarios.
+  function named(group, key, fallback) {
+    var names = TEXTS[state.lang].names;
+    return names && names[group] && names[group][key] || fallback || key;
+  }
+
+  function placeName(name) { return named('places', name); }
+  function siteName(p) { return p.kind === 'sealed' ? named('sites', p.name) : p.name; }
+  function scenarioTitle(s) { return named('scenarios', s.id, s.title); }
+  function sensorName(p) { return t('sensor.name', { city: placeName(p.city), name: p.name }); }
 
   function getJSON(file) {
     return fetch(DATA + file).then(function (r) {
@@ -115,7 +124,7 @@
   function tint(selector, amountOf) {
     var found = [], most = 0;
     Array.prototype.forEach.call(document.querySelectorAll(selector), function (el) {
-      var v = parseFloat((el.querySelector('.card-value') || el).textContent.replace(MINUS, '-'));
+      var v = C.shownNumber((el.querySelector('.card-value') || el).textContent);
       if (isNaN(v)) return;
       var amount = Math.max(0, amountOf(v));
       most = Math.max(most, amount);
@@ -146,8 +155,17 @@
     else map.flyToBounds(bounds, Object.assign({ duration: 1.1 }, options));
   }
 
+  // How far down the colour scale reaches over the top of the map.
+  function legendBottom() { var card = $('map-legend'); return card.hidden ? 0 : card.offsetTop + card.offsetHeight; }
+
+  // Popups open below the card and above the credits, not under them. The card grows when its line of text
+  // needs two: whatever writes that line and then opens a popup calls this in between.
+  function keepClear() {
+    L.Popup.mergeOptions({ autoPanPaddingTopLeft: [10, legendBottom() + 12], autoPanPaddingBottomRight: [10, 44] });
+  }
+
   // Room for the colour scale, which lies over the top of the map, and for the credits at its bottom.
-  function underLegend() { return { paddingTopLeft: [0, $('map-legend').offsetHeight + 18], paddingBottomRight: [0, 30] }; }
+  function underLegend() { return { paddingTopLeft: [0, legendBottom() + 10], paddingBottomRight: [0, 30] }; }
 
   // ------------------------------------------------------------------ the colour scale
 
@@ -156,16 +174,16 @@
   function scale() {
     var s = state.scenario, config = RASTERS[state.raster];
     if (s && state.mode === 'change') {
-      return { kind: 'change', title: 'Scenario: predicted change in °C', domain: meta.change_domain[s.model] };
+      return { kind: 'change', title: t('scale.change'), domain: meta.change_domain[s.model] };
     }
     if (config) {
       return {
         kind: config.kind, domain: meta.rasters[config.files[0]].domain,
-        title: config.title + (config.kind === 'air' ? AIR_REFERENCE[state.city] : '')
+        title: t('scale.' + state.raster + (config.perCity ? '.' + state.city : '')) // against stations in Vienna, sensors in Zurich
       };
     }
     if ($('show-stations').checked) {
-      return { kind: 'air', title: 'Stations: air in °C against their mean', domain: meta.stations.domain };
+      return { kind: 'air', title: t('scale.stations'), domain: meta.stations.domain };
     }
     return null;
   }
@@ -181,16 +199,16 @@
   function bandText(domain, band) {
     var n = bandCount(domain), step = (domain[1] - domain[0]) / n, low = domain[0] + band * step;
     var digits = step % 1 ? 1 : 0;
-    if (band === 0) return 'below ' + signed(low + step, digits) + ' °C'; // the ends also hold what lies beyond them
-    if (band === n - 1) return 'above ' + signed(low, digits) + ' °C';
-    return signed(low, digits) + ' to ' + signed(low + step, digits) + ' °C';
+    if (band === 0) return t('band.below', { v: signed(low + step, digits) }); // the ends also hold what lies beyond them
+    if (band === n - 1) return t('band.above', { v: signed(low, digits) });
+    return t('band.between', { a: signed(low, digits), b: signed(low + step, digits) });
   }
 
   // What the card says while no value is being read: what is picked, or what can be done.
   function idleText() {
     var sc = scale();
-    if (sc && state.band !== null) return 'Only ' + bandText(sc.domain, state.band) + ' is in colour.';
-    return 'Pick a place or a range.';
+    if (sc && state.band !== null) return t('band.only', { range: bandText(sc.domain, state.band) });
+    return t('idle');
   }
 
   // For screen readers: said once, when something was done. What the pointer passes over is not read out.
@@ -214,17 +232,17 @@
     $('readout').textContent = idleText();
   }
 
-  function renderLegend() {
+  // `again`: the scale is the same, but its words have to be written anew (another language).
+  function renderLegend(again) {
     var sc = scale();
     $('map-legend').hidden = !sc;
     if (!sc) { state.band = null; scaleKey = ''; return; }
     $('legend-title').textContent = sc.title;
-    // popups open below the card and above the credits, not under them
-    L.Popup.mergeOptions({ autoPanPaddingTopLeft: [10, $('map-legend').offsetHeight + 20], autoPanPaddingBottomRight: [10, 44] });
+    keepClear();
     var key = sc.kind + sc.domain.join();
-    if (key === scaleKey) return;
+    if (key === scaleKey && !again) return;
+    if (key !== scaleKey) state.band = null; // on another scale the picked range would mean something else
     scaleKey = key;
-    state.band = null; // on another scale the picked range would mean something else
     var max = sc.domain[1];
     drawLegend('legend-ramp', 'legend-ticks', 'diverging', sc.domain, sc.domain[0], max, 3,
       function (v) { return signed(v, max % 1 ? 1 : 0); });
@@ -232,13 +250,13 @@
     // which end is the cool one must not hang on telling blue from red
     var ticks = $('legend-ticks'), last = ticks.children.length - 1;
     Array.prototype.forEach.call(ticks.children, function (tick, k) { tick.style.left = k / last * 100 + '%'; });
-    ticks.insertAdjacentHTML('beforeend', '<span class="ml-word" style="left:' + 50 / last + '%">cooler</span>' +
-      '<span class="ml-word" style="left:' + (100 - 50 / last) + '%">warmer</span>');
+    ticks.insertAdjacentHTML('beforeend', '<span class="ml-word" style="left:' + 50 / last + '%">' + esc(t('cooler')) + '</span>' +
+      '<span class="ml-word" style="left:' + (100 - 50 / last) + '%">' + esc(t('warmer')) + '</span>');
     var html = '';
     for (var i = 0; i < bandCount(sc.domain); i++) {
       var text = bandText(sc.domain, i);
-      html += '<button type="button" data-band="' + i + '" aria-pressed="false" title="' + text +
-        '" aria-label="Only ' + text + '"></button>';
+      html += '<button type="button" data-band="' + i + '" aria-pressed="false" title="' + esc(text) +
+        '" aria-label="' + esc(t('band.label', { range: text })) + '"></button>';
     }
     $('legend-bands').innerHTML = html;
     showBand();
@@ -250,7 +268,7 @@
     paintRaster();
     styleCells();
     setWindow(state.window);
-    announce(state.band === null ? 'All ranges are shown again.' : idleText());
+    announce(state.band === null ? t('band.all') : idleText());
   }
 
   // ------------------------------------------------------------------ reading a map layer
@@ -269,8 +287,24 @@
       ctx.drawImage(image, 0, 0);
       samplers[key] = { ready: true, ctx: ctx, width: canvas.width, height: canvas.height };
       if (state.band !== null) paintRaster(); // a range was picked before the layer could be read
+      whenReadable();
     };
+    image.onerror = function () { samplers[key].failed = true; whenReadable(); };
     image.src = DATA + meta.rasters[key].file;
+  }
+
+  // Runs `fn` once the layer in view can be read (at once if it can, or if there is none); without `fn`,
+  // looks whether what waits can run now.
+  function whenReadable(fn) {
+    if (fn) waiting.push(fn);
+    var config = RASTERS[state.raster];
+    var pending = config && config.files.some(function (key) {
+      return !samplers[key] || !(samplers[key].ready || samplers[key].failed);
+    });
+    if (pending) return;
+    var run = waiting;
+    waiting = [];
+    run.forEach(function (f) { f(); });
   }
 
   function rgbKey(r, g, b) { return (r << 16) | (g << 8) | b; }
@@ -314,10 +348,24 @@
 
   function readoutText(hit) {
     if (!hit) return '';
-    if (hit.value === null) return NO_VALUE[hit.key];
-    var size = plain(Math.abs(hit.value)) + ' °C';
-    if (parseFloat(size) === 0) return 'The same as ' + REFERENCE[hit.key];
-    return (hit.atLimit ? 'At least ' : '') + size + (hit.value < 0 ? ' cooler than ' : ' warmer than ') + REFERENCE[hit.key];
+    if (hit.value === null) return t('none.' + hit.key);
+    var size = plain(Math.abs(hit.value)) + ' °C', ref = t('ref.' + hit.key);
+    if (C.shownNumber(size) === 0) return t('read.same', { ref: ref });
+    var text = t(hit.value < 0 ? 'read.cooler' : 'read.warmer', { size: size, ref: ref });
+    return hit.atLimit ? t('read.atLeast', { text: text }) : text;
+  }
+
+  // Reads the layer at a point as a click does: into the card, onto the scale, into a popup, and aloud.
+  // False where the layer has nothing to say.
+  function readAt(latlng, say) {
+    var hit = sample(latlng), text = readoutText(hit);
+    if (!text) return false;
+    $('readout').textContent = text;
+    announce(say ? t(say, { text: text }) : text);
+    setMarker(hit.value);
+    keepClear();
+    L.popup({ maxWidth: 260 }).setLatLng(latlng).setContent('<p>' + esc(text) + '</p>').openOn(map);
+    return true;
   }
 
   // ------------------------------------------------------------------ the map layer (image overlays)
@@ -378,7 +426,7 @@
     if (config) {
       config.files.forEach(function (file) {
         var r = meta.rasters[file];
-        var overlay = L.imageOverlay(DATA + r.file, r.bounds, { pane: 'raster', alt: config.name }).addTo(map);
+        var overlay = L.imageOverlay(DATA + r.file, r.bounds, { pane: 'raster', alt: t('raster.' + key) }).addTo(map);
         overlay.shown = DATA + r.file;
         overlays.push(overlay);
         loadSampler(file);
@@ -408,6 +456,7 @@
     setWindow(state.window);
     paintRaster();
     styleCells();
+    rereadFound();
     writeAddress();
   }
 
@@ -439,24 +488,45 @@
     pressOnly($('cities'), 'data-view', nearest);
     if (nearest === state.city) return;
     state.city = nearest;
-    $('map').setAttribute('aria-label', 'Map of ' + nearest.charAt(0).toUpperCase() + nearest.slice(1) + ' with the result layers');
+    labelMap();
     renderLegend(); // the air layer is measured against stations in Vienna and against sensors in Zurich
+  }
+
+  function labelMap() { $('map').setAttribute('aria-label', t('map.label', { city: t('city.' + state.city) })); }
+
+  // A city picked by its button, by a link in a text or in the search.
+  function showCity(view) {
+    if (view === 'zurich') chooseRaster('air_night'); // Zurich has the night air layer only
+    goTo(cities[view], underLegend());
   }
 
   // ------------------------------------------------------------------ the values as tables
 
-  // A table whose first column is a button that shows the row's place on the map.
-  function fillTable(id, heads, rows) {
-    $(id).innerHTML = '<table><thead><tr>' +
-      heads.map(function (h) { return '<th scope="col">' + h + '</th>'; }).join('') + '</tr></thead><tbody>' +
+  // A table whose first column is a button that shows the row's place on the map. It takes its name from the
+  // line that opens it; a head such as "ha" is read out in full.
+  function fillTable(id, title, heads, rows) {
+    tables[id] = rows;
+    $(id).innerHTML = '<table aria-labelledby="' + title + '"><thead><tr>' +
+      heads.map(function (h) {
+        var long = t('th.' + h + '.long');
+        return '<th scope="col"' + (long === 'th.' + h + '.long' ? '' : ' aria-label="' + esc(long) + '"') + '>' + esc(t('th.' + h)) + '</th>';
+      }).join('') + '</tr></thead><tbody>' +
       rows.map(function (row, i) {
-        return '<tr><th scope="row"><button class="link" type="button" data-row="' + i + '">' + esc(row.cells[0]) +
-          '</button></th>' + row.cells.slice(1).map(function (c) { return '<td>' + esc(c) + '</td>'; }).join('') + '</tr>';
+        var cells = row.cells();
+        return '<tr><th scope="row"><button class="link" type="button" data-row="' + i + '">' + esc(cells[0]) +
+          '</button></th>' + cells.slice(1).map(function (c) { return '<td>' + esc(c) + '</td>'; }).join('') + '</tr>';
       }).join('') + '</tbody></table>';
-    $(id).addEventListener('click', function (event) {
-      var i = event.target.getAttribute('data-row');
-      if (i !== null) showOnMap(rows[i].layer, rows[i].toggle);
-    });
+  }
+
+  // The three tables, in the language of the page.
+  function renderTables() {
+    fillTable('table-sites', 'sum-sites', ['place', 'kind', 'ha', 'c'], siteRows);
+    fillTable('table-stations', 'sum-stations', ['station', 'night', 'evening', 'day'], stationRows);
+    fillTable('table-sensors', 'sum-sensors', ['sensor', 'measured', 'model'], sensorRows);
+    tint('#table-sites td:nth-child(3)', Math.log); // 1 to 370 ha: in equal steps all but three parks would look alike
+    tint('#table-sites td:nth-child(4)', cooling);
+    tint('#table-stations td', cooling);
+    tint('#table-sensors td', cooling);
   }
 
   function showOnMap(layer, toggle) {
@@ -465,7 +535,7 @@
     if (layer.getBounds) map.fitBounds(layer.getBounds().pad(0.8), { animate: false, maxZoom: 16 });
     else map.setView(layer.getLatLng(), Math.max(map.getZoom(), 13), { animate: false });
     layer.openPopup();
-    announce('Shown on the map, with its numbers in a popup.');
+    announce(t('shown'));
   }
 
   function clearReading() {
@@ -485,23 +555,27 @@
 
   function sitePopup(p) {
     var sealed = p.kind === 'sealed';
-    var kind = sealed ? 'Sealed reference site (' + esc(p.size_class) + ')' : 'Park, ' + SIZE_LABEL[p.size_class];
-    return '<h4>' + esc(p.name) + '</h4>' +
-      '<p class="dim">' + kind + ' · ' + plain(p.area_ha) + ' ha</p>' +
-      '<p><span class="big">' + signed(p.delta_c) + ' °C</span> ' +
-      (sealed ? 'against the mean of the eleven sealed sites' : 'against the sealed sites') + '</p>' +
+    var kind = sealed ? t('site.sealed', { kind: t('kind.' + p.size_class) }) : t('site.park', { size: t('size.' + p.size_class) });
+    return '<h4>' + esc(siteName(p)) + '</h4>' +
+      '<p class="dim">' + esc(kind) + ' · ' + plain(p.area_ha) + ' ha</p>' +
+      '<p><span class="big">' + signed(p.delta_c) + ' °C</span> ' + esc(t(sealed ? 'site.againstMean' : 'site.against')) + '</p>' +
       '<table>' +
-      '<tr><th>Middle half of the scenes</th><td>' + signed(p.q25_c) + ' to ' + signed(p.q75_c) + ' °C</td></tr>' +
-      '<tr><th>Scenes</th><td>' + p.scenes + '</td></tr>' +
-      '<tr><th>Median surface temperature</th><td>' + plain(p.surface_c) + ' °C</td></tr>' +
-      '<tr><th>NDVI (Sentinel-2, summer)</th><td>' + plain(p.ndvi, 2) + '</td></tr>' +
-      '<tr><th>Within 100 m of water</th><td>' + (p.near_water ? 'yes' : 'no') + '</td></tr>' +
+      '<tr><th>' + esc(t('site.middle')) + '</th><td>' + t('range', { a: signed(p.q25_c), b: signed(p.q75_c) }) + ' °C</td></tr>' +
+      '<tr><th>' + esc(t('site.scenes')) + '</th><td>' + p.scenes + '</td></tr>' +
+      '<tr><th>' + esc(t('site.median')) + '</th><td>' + plain(p.surface_c) + ' °C</td></tr>' +
+      '<tr><th>' + esc(t('site.ndvi')) + '</th><td>' + plain(p.ndvi, 2) + '</td></tr>' +
+      '<tr><th>' + esc(t('site.water')) + '</th><td>' + t(p.near_water ? 'yes' : 'no') + '</td></tr>' +
       '</table>' +
-      '<p class="dim">Surface temperature, late morning, summers 2013–2026.</p>';
+      '<p class="dim">' + esc(t('site.when')) + '</p>';
+  }
+
+  // What kind of place a row of the table is: "small park, by water", "sealed, industry".
+  function siteKind(p) {
+    if (p.kind === 'sealed') return t('row.sealed', { kind: t('kind.' + p.size_class) });
+    return t('row.park.' + p.size_class) + (p.near_water ? t('row.water') : '');
   }
 
   function addSites(collection) {
-    var rows = [];
     collection.features.sort(function (a, b) { return b.properties.area_ha - a.properties.area_ha; });
     // A light casing sets a park apart from the layer under it without help from its colour:
     // to someone who cannot tell red from green, a green park on a red district is one patch.
@@ -514,20 +588,24 @@
       pane: 'sites', style: siteStyle, bubblingMouseEvents: false,
       onEachFeature: function (feature, layer) {
         var p = feature.properties;
-        layer.bindTooltip(esc(p.name) + ': ' + signed(p.delta_c) + ' °C', { sticky: true, direction: 'top' });
-        layer.bindPopup(sitePopup(p), { maxWidth: 300 });
+        layer.bindTooltip(function () { return esc(siteName(p)) + ': ' + signed(p.delta_c) + ' °C'; }, { sticky: true, direction: 'top' });
+        layer.bindPopup(function () { return sitePopup(p); }, { maxWidth: 300 });
         layer.on('mouseover', function () { layer.setStyle({ weight: 3 }); clearReading(); });
         layer.on('mouseout', function () { shapes.resetStyle(layer); });
-        rows.push({
+        siteRows.push({
           delta: p.delta_c, layer: layer, toggle: 'show-sites',
-          cells: [p.name, p.kind === 'sealed' ? 'sealed, ' + p.size_class : p.size_class + ' park' +
-            (p.near_water ? ', by water' : ''), plain(p.area_ha), signed(p.delta_c)]
+          cells: function () { return [siteName(p), siteKind(p), plain(p.area_ha), signed(p.delta_c)]; }
         });
+        var sealed = p.kind === 'sealed';
+        search.index.push(C.entry(sealed ? [p.name, TEXTS.de.names.sites[p.name] || p.name] : [p.name], {
+          name: function () { return siteName(p); },
+          detail: function () { return sealed ? t('search.kind.sealed') : t('site.park', { size: t('size.' + p.size_class) }); },
+          pick: function () { showOnMap(layer, 'show-sites'); }
+        }));
       }
     });
     layers.sites = L.layerGroup([casing, shapes]).addTo(map);
-    rows.sort(function (a, b) { return a.delta - b.delta; });
-    fillTable('table-sites', ['Place', 'Kind', 'ha', '°C'], rows);
+    siteRows.sort(function (a, b) { return a.delta - b.delta; });
   }
 
   // ------------------------------------------------------------------ stations and sensors
@@ -539,36 +617,36 @@
   function stationPopup(p) {
     function row(window, extra) {
       var v = p[window + '_dev_c'];
-      return '<tr><th>' + WINDOW_LABEL[window] + '</th><td>' + (missing(v) ? 'not in the group' : signed(v) + ' °C') +
+      return '<tr><th>' + esc(t('window.' + window)) + '</th><td>' + (missing(v) ? esc(t('station.notInGroup')) : signed(v) + ' °C') +
         '</td><td class="dim wrap">' + extra + '</td></tr>';
     }
     function night(window) {
       var model = p[window + '_model_c'];
-      return 'middle half ' + signed(p[window + '_q25_c']) + ' to ' + signed(p[window + '_q75_c']) + ', ' +
-        p[window + '_nights'] + ' nights' + (missing(model) ? '' : '; model ' + signed(model));
+      return esc(t('station.night', { a: signed(p[window + '_q25_c']), b: signed(p[window + '_q75_c']), n: p[window + '_nights'] }) +
+        (missing(model) ? '' : t('station.model', { v: signed(model) })));
     }
     return '<h4>' + esc(p.name) + '</h4>' +
-      '<p class="dim">' + p.altitude_m + ' m · within 300 m: ' + percent(p.green_300m) + ' green, ' +
-      percent(p.built_300m) + ' built-up</p>' +
-      '<p>Air at 2 m against the mean of the six stations below 300 m:</p>' +
+      '<p class="dim">' + esc(t('station.where', { alt: p.altitude_m, green: percent(p.green_300m), built: percent(p.built_300m) })) + '</p>' +
+      '<p>' + esc(t('station.intro')) + '</p>' +
       '<table>' + row('night', night('night')) + row('evening', night('evening')) + row('day', '') + '</table>' +
-      (missing(p.day_gap_c) ? '' : '<p>By day, medians over ' + p.day_scenes + ' overpasses: air ' + plain(p.day_air_c) +
-        ' °C, surface within 300 m ' + plain(p.day_surface_c) + ' °C, surface minus air <strong>' +
-        signed(p.day_gap_c) + ' °C</strong>.</p>') +
-      (p.in_reference ? '' : '<p class="dim">At 450 m this station is not part of the reference group.</p>') +
-      '<p class="dim">Nights: hot, calm and clear, summers 2013–2026.</p>';
+      (missing(p.day_gap_c) ? '' : '<p>' + t('station.day', { // the text has its own mark-up; its values are numbers
+        n: p.day_scenes, air: plain(p.day_air_c), surface: plain(p.day_surface_c), gap: signed(p.day_gap_c)
+      }) + '</p>') +
+      (p.in_reference ? '' : '<p class="dim">' + esc(t('station.high')) + '</p>') +
+      '<p class="dim">' + esc(t('station.when')) + '</p>';
   }
 
   function sensorText(p) {
-    if (state.window === 'day') return esc(p.city) + ' sensor ' + esc(p.name) + ': no daytime value';
+    var sensor = sensorName(p);
+    if (state.window === 'day') return esc(t('sensor.noDay', { sensor: sensor }));
     var v = p[state.window + '_dev_c'], m = p[state.window + '_model_c'];
-    if (missing(v)) return esc(p.city) + ' sensor ' + esc(p.name) + ': too few nights';
-    return esc(p.city) + ' sensor ' + esc(p.name) + ' (' + p.altitude_m + ' m): measured ' + signed(v) + ' °C, model ' +
-      signed(m) + ' °C ' + (p.held_out ? '(held out)' : '(trained on Zurich)') + ', against the network mean';
+    if (missing(v)) return esc(t('sensor.few', { sensor: sensor }));
+    return esc(t('sensor.text', {
+      sensor: sensor, alt: p.altitude_m, v: signed(v), m: signed(m), how: t(p.held_out ? 'sensor.heldOut' : 'sensor.transfer')
+    }));
   }
 
   function addStations(stations, sensors) {
-    var stationRows = [], sensorRows = [];
     layers.stations = L.layerGroup().addTo(map);
     sensors.features.forEach(function (f) {
       var p = f.properties, at = [f.geometry.coordinates[1], f.geometry.coordinates[0]];
@@ -582,8 +660,16 @@
       layers.stations.addLayer(dot).addLayer(hit);
       stationMarkers.push(dot);
       sensorRows.push({
-        cells: [p.city + ' ' + p.name, signed(p.night_dev_c), signed(p.night_model_c)], layer: hit, toggle: 'show-stations'
+        layer: hit, toggle: 'show-stations',
+        cells: function () {
+          return [t('sensor.row', { city: placeName(p.city), name: p.name }), signed(p.night_dev_c), signed(p.night_model_c)];
+        }
       });
+      search.index.push(C.entry([p.name, 'Sensor ' + p.name], {
+        name: function () { return t('search.sensor', { name: p.name }); },
+        detail: function () { return t('search.kind.sensor', { city: placeName(p.city) }); },
+        pick: function () { showOnMap(hit, 'show-stations'); }
+      }));
     });
     stations.features.forEach(function (f) {
       var p = f.properties, at = [f.geometry.coordinates[1], f.geometry.coordinates[0]];
@@ -599,11 +685,15 @@
       marker.addTo(layers.stations);
       stationMarkers.push(marker);
       stationRows.push({
-        cells: [p.name, signed(p.night_dev_c), signed(p.evening_dev_c), signed(p.day_dev_c)], layer: marker, toggle: 'show-stations'
+        layer: marker, toggle: 'show-stations',
+        cells: function () { return [p.name, signed(p.night_dev_c), signed(p.evening_dev_c), signed(p.day_dev_c)]; }
       });
+      search.index.push(C.entry([p.name], {
+        name: function () { return p.name; },
+        detail: function () { return t('search.kind.station'); },
+        pick: function () { showOnMap(marker, 'show-stations'); }
+      }));
     });
-    fillTable('table-stations', ['Station', 'Night', 'Evening', 'Day'], stationRows);
-    fillTable('table-sensors', ['Sensor', 'Measured', 'Model'], sensorRows);
   }
 
   function setWindow(window) {
@@ -625,7 +715,7 @@
       marker.setRadius(named ? 9 : 6.5); // seen from afar, the full-size dots would cover the city they stand in
       marker.halo.setRadius(named ? 11.5 : 8.5);
       var v = marker.properties[state.window + '_dev_c'];
-      var value = missing(v) ? (named ? '' : 'no value') : signed(v);
+      var value = missing(v) ? (named ? '' : t('noValue')) : signed(v);
       marker.setTooltipContent(named ? esc(marker.properties.name) + (value ? ' ' + value : '') : value);
     });
   }
@@ -636,22 +726,28 @@
     return signed(part.change_c) + ' °C';
   }
 
-  function range(part) { return signed(part.low_c) + ' to ' + signed(part.high_c); }
+  function range(part) { return t('range', { a: signed(part.low_c), b: signed(part.high_c) }); }
 
+  // The cards of the scenarios, in the language of the page.
   function buildCards() {
+    $('cards-surface').innerHTML = '';
+    $('cards-air').innerHTML = '';
     meta.scenarios.forEach(function (s) {
       var card = document.createElement('button');
       card.type = 'button';
       card.className = 'card';
       card.setAttribute('data-scenario', s.id);
-      card.setAttribute('aria-pressed', 'false');
-      card.innerHTML = '<span class="card-title">' + esc(s.title) + '</span>' +
+      card.setAttribute('aria-pressed', String(state.scenario === s));
+      card.innerHTML = '<span class="card-title">' + esc(scenarioTitle(s)) + '</span>' +
         '<span class="card-value">' + scenarioValue(s.inside) + '</span>' +
-        '<span class="card-detail">' + plain(s.area_ha) + ' ha · band ' + range(s.inside) + ' · around it ' +
-        scenarioValue(s.around) + '</span>';
+        '<span class="card-detail">' + esc(t('card.detail', {
+          ha: plain(s.area_ha), low: signed(s.inside.low_c), high: signed(s.inside.high_c), around: scenarioValue(s.around)
+        })) + '</span>';
       card.addEventListener('click', function () { selectScenario(state.scenario === s ? null : s); });
       $('cards-' + s.model).appendChild(card);
     });
+    tint('#cards-surface .card', cooling); // surface and air are two quantities: each list has its own largest
+    tint('#cards-air .card', cooling);
   }
 
   // One outline per distinct area; several scenarios can share it (tree park and lawn on the same car park).
@@ -674,13 +770,15 @@
         style: { color: SCENARIO, weight: 2.5, dashArray: '7 5', fillColor: SCENARIO, fillOpacity: showsCells ? 0 : 0.12 }
       });
       if (!showsCells) {
-        outline.bindTooltip('Scenario site: ' + esc(here.map(function (s) { return s.title; }).join(' / ')), { sticky: true, direction: 'top' });
+        outline.bindTooltip(function () {
+          return esc(t('outline.tip', { titles: here.map(scenarioTitle).join(' / ') }));
+        }, { sticky: true, direction: 'top' });
         outline.bindPopup(function () {
-          var kind = here[0].model === 'surface' ? 'Surface by day' : 'Air at night';
-          return '<h4>Scenario site, ' + esc(here[0].place) + '</h4><p class="dim">' + kind + ' · ' + plain(here[0].area_ha) + ' ha</p>' +
+          return '<h4>' + esc(t('outline.title', { place: placeName(here[0].place) })) + '</h4><p class="dim">' +
+            esc(t('model.' + here[0].model)) + ' · ' + plain(here[0].area_ha) + ' ha</p>' +
             here.map(function (s) {
-              return '<p><strong>' + esc(s.title) + ':</strong> ' + scenarioValue(s.inside) + ' (' + range(s.inside) + ')' +
-                '<button class="link" type="button" data-pick="' + s.id + '">Show the cells before and after</button></p>';
+              return '<p><strong>' + esc(scenarioTitle(s)) + ':</strong> ' + scenarioValue(s.inside) + ' (' + range(s.inside) + ')' +
+                '<button class="link" type="button" data-pick="' + s.id + '">' + esc(t('outline.show')) + '</button></p>';
             }).join('');
         }, { maxWidth: 300 });
       }
@@ -694,10 +792,10 @@
   }
 
   function cellText(cell) {
-    return 'Before ' + signed(cell[2], 2) + ' °C, after ' + signed(cell[2] + cell[3], 2) + ' °C<br>change ' +
-      signed(cell[3], 2) + ' °C (band ' + signed(cell[4], 2) + ' to ' + signed(cell[5], 2) + ')' +
-      (cell[6] ? '<br>inside the changed area' : '') +
-      (cell[7] ? '<br>beyond what the model was trained on' : '');
+    return t('cell.text', { // the text has its own line break; its values are numbers
+      before: signed(cell[2], 2), after: signed(cell[2] + cell[3], 2), change: signed(cell[3], 2),
+      low: signed(cell[4], 2), high: signed(cell[5], 2)
+    }) + (cell[6] ? '<br>' + esc(t('cell.inside')) : '') + (cell[7] ? '<br>' + esc(t('cell.beyond')) : '');
   }
 
   function styleCells() {
@@ -730,11 +828,19 @@
     layers.cells.addTo(map);
     styleCells();
     goTo(layers.cells.getBounds(), { padding: [24, 24] });
-    $('scenario-note').innerHTML = '<strong>' + esc(s.title) + '</strong>, ' + esc(s.place) + ', ' + plain(s.area_ha) +
-      ' ha. Inside: ' + scenarioValue(s.inside) + ' (' + range(s.inside) + '). Within 500 m around: ' +
-      scenarioValue(s.around) + '. ' + table.cells.length + ' cells of ' + s.cell_m + ' m; hover or tap one for its numbers.' +
-      (s.cells_outside_training_range ? ' In ' + s.cells_outside_training_range +
-        ' of them a feature lies beyond what the model was trained on.' : '');
+    noteScenario();
+  }
+
+  // The line under the scenario's buttons: what is shown, loading, or that it could not be loaded.
+  function noteScenario() {
+    var s = state.scenario, note = $('scenario-note');
+    if (!s) return;
+    if (s.failed) { note.textContent = t('scenario.failed'); return; }
+    if (!cellCache[s.id]) { note.textContent = t('scenario.loading'); return; }
+    note.innerHTML = t('scenario.note', { // the text has its own mark-up; the names are escaped here
+      title: esc(scenarioTitle(s)), place: esc(placeName(s.place)), ha: plain(s.area_ha), inside: scenarioValue(s.inside),
+      range: range(s.inside), around: scenarioValue(s.around), cells: cellCache[s.id].cells.length, m: s.cell_m
+    }) + (s.cells_outside_training_range ? esc(t('scenario.beyond', { n: s.cells_outside_training_range })) : '');
   }
 
   function selectScenario(s) {
@@ -749,21 +855,28 @@
     drawOutlines();
     if (!s) { refresh(); return; }
     setRaster(s.model === 'surface' ? 'surface_model' : 'air_night');
-    $('scenario-note').textContent = 'Loading the cells …';
+    s.failed = false;
+    noteScenario();
     $('scenario-legend').scrollIntoView({ block: 'nearest' });
     if (cellCache[s.id]) return showCells(s, cellCache[s.id]);
     getJSON(s.cells_file).then(function (table) {
       cellCache[s.id] = table;
       showCells(s, table);
-    }).catch(function () { $('scenario-note').textContent = 'The cells of this scenario could not be loaded. Pick it again to retry.'; });
+    }).catch(function () { s.failed = true; noteScenario(); });
   }
 
   // ------------------------------------------------------------------ the address: layer, scenario and view, to pass on
 
+  // English is the page as it comes and is not written into the address: links from before still say the same.
   function writeAddress() {
-    if (!started) return;
+    var language = state.lang === 'en' ? '' : 'lang=' + state.lang;
+    if (!started) { // no map yet: only the language can be kept
+      if (language || /(^#|&)lang=/.test(location.hash)) history.replaceState(null, '', language ? '#' + language : location.pathname + location.search);
+      return;
+    }
     var centre = map.getCenter();
-    history.replaceState(null, '', '#layer=' + state.raster + (state.scenario ? '&scenario=' + state.scenario.id : '') +
+    history.replaceState(null, '', '#' + (language ? language + '&' : '') + 'layer=' + state.raster +
+      (state.scenario ? '&scenario=' + state.scenario.id : '') +
       '&at=' + map.getZoom() + '/' + centre.lat.toFixed(4) + '/' + centre.lng.toFixed(4));
   }
 
@@ -777,8 +890,9 @@
     var view = (found.at || '').split('/').map(Number);
     var known = found.layer === 'none' || Object.prototype.hasOwnProperty.call(RASTERS, found.layer);
     return {
+      lang: LANGUAGES.indexOf(found.lang) >= 0 ? found.lang : null,
       layer: known ? found.layer : null,
-      scenario: meta.scenarios.filter(function (s) { return s.id === found.scenario; })[0] || null,
+      scenario: meta && meta.scenarios.filter(function (s) { return s.id === found.scenario; })[0] || null,
       view: view.length === 3 && view.every(isFinite) && Math.abs(view[1]) <= 85 && Math.abs(view[2]) <= 180 ? view : null
     };
   }
@@ -793,10 +907,12 @@
 
   // ------------------------------------------------------------------ wiring
 
+  // The words on the handle say what a press does; a state read out with them ("Back to the map, expanded")
+  // would say the opposite.
   function setSheet(open) {
+    if (open && !$('app').classList.contains('sheet-open')) map.closePopup(); // on the little map left over it would lie under the scale
     $('app').classList.toggle('sheet-open', open);
-    $('sheet-toggle').setAttribute('aria-expanded', String(open));
-    $('sheet-toggle-text').textContent = open ? 'Back to the map' : 'More layers and results';
+    $('sheet-toggle-text').textContent = t(open ? 'sheet.close' : 'sheet.open');
     map.invalidateSize();
   }
 
@@ -818,13 +934,7 @@
 
     map = L.map('map', { minZoom: 8, maxZoom: 18, zoomSnap: 0.25 });
     map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-    }).addTo(map);
-    map.attributionControl.addAttribution('<span class="attr-long">Data: USGS Landsat, Stadt Wien – data.wien.gv.at, ' +
-      'GeoSphere Austria, Stadt Zürich, ESA, Copernicus. </span><a href="#h-sources"><span class="attr-long">All sources and licences</span>' +
-      '<span class="attr-short">Sources</span></a>');
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
     L.control.scale({ imperial: false }).addTo(map);
     [['mask', 340], ['raster', 350], ['cells', 405], ['sites', 410], ['outlines', 420], ['points', 430]].forEach(function (pane) {
       map.createPane(pane[0]).style.zIndex = pane[1];
@@ -832,29 +942,39 @@
     map.fitBounds(L.latLngBounds(meta.rasters.surface_observed.bounds));
 
     addLimits(parts[1]);
+    Object.keys(cities).forEach(function (view) { // before the parks: a city's own name comes first in the search
+      search.index.push(C.entry([TEXTS.en.ui['city.' + view], TEXTS.de.ui['city.' + view]], {
+        name: function () { return t('city.' + view); },
+        detail: function () { return t('search.kind.city'); },
+        pick: function () { showCity(view); }
+      }));
+    });
     addSites(parts[2]);
     addStations(parts[3], parts[4]);
-    buildCards();
+    meta.scenarios.forEach(function (s) {
+      search.index.push(C.entry([s.title, TEXTS.de.names.scenarios[s.id] || s.title], {
+        name: function () { return scenarioTitle(s); },
+        detail: function () { return t('search.kind.scenario', { place: placeName(s.place) }) + ' · ' + t('model.' + s.model); },
+        pick: function () { setSheet(false); selectScenario(s); }
+      }));
+    });
     drawOutlines();
-    drawLegend('sites-ramp', 'sites-ticks', meta.sites.ramp, meta.sites.domain, meta.sites.domain[1], meta.sites.domain[0], 5,
-      function (v) { return v === 0 ? '0' : signed(v, Math.abs(v) % 1 ? 1 : 0); });
+    writeMap();
     tint('.tile', cooling);
-    tint('#cards-surface .card', cooling); // surface and air are two quantities: each list has its own largest
-    tint('#cards-air .card', cooling);
-    tint('#table-sites td:nth-child(3)', Math.log); // 1 to 370 ha: in equal steps all but three parks would look alike
-    tint('#table-sites td:nth-child(4)', cooling);
-    tint('#table-stations td', cooling);
-    tint('#table-sensors td', cooling);
 
     var address = readAddress();
     follow(address);
     if (!address.view && !address.scenario) map.fitBounds(cities.vienna, Object.assign({ animate: false }, underLegend()));
     started = true;
     markCity();
+    labelMap();
     $('load-error').hidden = true;
-    window.addEventListener('hashchange', function () {
-      var asked = readAddress();
-      if (asked.layer) follow(asked); // anything else is a link to a part of the panel
+    writeAddress();
+    ['table-sites', 'table-stations', 'table-sensors'].forEach(function (id) {
+      $(id).addEventListener('click', function (event) {
+        var i = event.target.getAttribute('data-row');
+        if (i !== null) showOnMap(tables[id][i].layer, tables[id][i].toggle);
+      });
     });
 
     Array.prototype.forEach.call(document.querySelectorAll('input[name="raster"]'), function (radio) {
@@ -887,23 +1007,20 @@
     });
     document.addEventListener('click', function (event) {
       var view = event.target.getAttribute && event.target.getAttribute('data-view');
-      if (view && cities[view]) {
-        if (view === 'zurich') chooseRaster('air_night'); // Zurich has the night air layer only
-        goTo(cities[view], underLegend());
-      }
+      if (view && cities[view]) showCity(view);
       var pick = event.target.getAttribute && event.target.getAttribute('data-pick');
       if (pick) selectScenario(meta.scenarios.filter(function (s) { return s.id === pick; })[0]);
     });
 
     map.on('zoomend', function () { updateCrisp(); labelStations(); });
     map.on('moveend', function () { writeAddress(); markCity(); });
-    map.on('click', function (event) {
-      var hit = sample(event.latlng), text = readoutText(hit);
-      if (!text) return;
-      $('readout').textContent = text;
-      announce(text);
-      setMarker(hit.value);
-      L.popup({ maxWidth: 260 }).setLatLng(event.latlng).setContent('<p>' + esc(text) + '</p>').openOn(map);
+    map.on('click', function (event) { readAt(event.latlng); });
+    // Without a pointer: with the map in focus the arrow keys move it, and Enter reads the value at its middle,
+    // where a cross stands as long as the keyboard is on the map.
+    map.getContainer().addEventListener('keydown', function (event) {
+      if (event.key !== 'Enter' || event.target !== map.getContainer()) return;
+      event.preventDefault();
+      if (!readAt(map.getCenter(), 'read.centre')) announce(t(RASTERS[state.raster] ? 'read.nothing' : 'read.noLayer'));
     });
     var pending = null, queued = false;
     map.on('mousemove', function (event) {
@@ -919,18 +1036,330 @@
     });
     map.on('mouseout', clearReading);
     // on a phone a popup needs the map's full height: the sheet goes back down
-    map.on('popupopen', function () { if ($('app').classList.contains('sheet-open')) setSheet(false); });
+    map.on('popupopen', function (event) {
+      if ($('app').classList.contains('sheet-open')) setSheet(false);
+      var close = event.popup.getElement().querySelector('.leaflet-popup-close-button');
+      if (close) close.setAttribute('aria-label', t('popup.close'));
+    });
+    wireSearch();
 
     $('sheet-toggle').addEventListener('click', function () { setSheet(!$('app').classList.contains('sheet-open')); });
     window.addEventListener('resize', function () { map.invalidateSize(); });
   }
 
+  // ------------------------------------------------------------------ the language of the page
+
+  // index.html is the English page. What it says is kept, so that the page can go back to it.
+  function rememberEnglish() {
+    each('[data-i18n]', function (el) { english.page[el.getAttribute('data-i18n')] = el.innerHTML; });
+    ['aria-label', 'placeholder'].forEach(function (name) {
+      each('[data-i18n-' + name + ']', function (el) {
+        english.attributes.push({ el: el, name: name, key: el.getAttribute('data-i18n-' + name), text: el.getAttribute(name) });
+      });
+    });
+    each('[data-n]', function (el) { if (!el.closest('[data-i18n]')) english.numbers.push({ el: el, text: el.textContent }); });
+    english.description = document.querySelector('meta[name="description"]').getAttribute('content');
+  }
+
+  // The texts of index.html in the language of the page. A German text has no numbers of the results in it:
+  // each <span data-n> takes the number of the English text it stands for, written the German way.
+  function writePage() {
+    var other = state.lang === 'en' ? null : TEXTS[state.lang];
+    each('[data-i18n]', function (el) {
+      var key = el.getAttribute('data-i18n'), source = english.page[key];
+      if (!other || other.page[key] === undefined) { el.innerHTML = source; return; }
+      var numbers = {}, holder = document.createElement('div');
+      holder.innerHTML = source;
+      each('[data-n]', function (n) { numbers[n.getAttribute('data-n')] = n.textContent; }, holder);
+      el.innerHTML = other.page[key];
+      each('[data-n]', function (n) { n.textContent = C.pageNumber(numbers[n.getAttribute('data-n')] || '', state.lang); }, el);
+    });
+    english.attributes.forEach(function (a) {
+      a.el.setAttribute(a.name, other && other.attributes[a.key] !== undefined ? other.attributes[a.key] : a.text);
+    });
+    english.numbers.forEach(function (n) { n.el.textContent = C.pageNumber(n.text, state.lang); });
+    document.documentElement.lang = state.lang;
+    document.title = document.querySelector('h1').textContent;
+    document.querySelector('meta[name="description"]').setAttribute('content', other ? t('doc.description') : english.description);
+    pressOnly($('lang'), 'data-lang', state.lang);
+    if (failure !== null) $('load-error').textContent = t('error.load', { message: failure });
+  }
+
+  // What the script writes on and around the map, in the language of the page.
+  function writeMap() {
+    map.closePopup();
+    renderTables();
+    buildCards();
+    drawLegend('sites-ramp', 'sites-ticks', meta.sites.ramp, meta.sites.domain, meta.sites.domain[1], meta.sites.domain[0], 5,
+      function (v) { return v === 0 ? '0' : signed(v, Math.abs(v) % 1 ? 1 : 0); });
+    renderLegend(true);
+    setWindow(state.window);
+    noteScenario();
+    labelMap();
+    $('sheet-toggle-text').textContent = t($('app').classList.contains('sheet-open') ? 'sheet.close' : 'sheet.open');
+    overlays.forEach(function (o) { if (o.getElement()) o.getElement().alt = t('raster.' + state.raster); });
+    if (credit) map.attributionControl.removeAttribution(credit);
+    credit = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' + esc(t('attr.contributors')) +
+      '. <span class="attr-long">' + esc(t('attr.data')) + '</span><a href="#h-sources"><span class="attr-long">' +
+      esc(t('attr.all')) + '</span><span class="attr-short">' + esc(t('attr.short')) + '</span></a>';
+    map.attributionControl.addAttribution(credit);
+    [['in', 'zoom.in'], ['out', 'zoom.out']].forEach(function (button) {
+      var el = map.getContainer().querySelector('.leaflet-control-zoom-' + button[0]);
+      el.title = t(button[1]);
+      el.setAttribute('aria-label', t(button[1]));
+    });
+    if (search.marker) nameFound();
+    listPlaces();
+  }
+
+  function setLanguage(lang) {
+    if (lang === state.lang) return;
+    state.lang = lang;
+    writePage();
+    if (started) { writeMap(); tint('.tile', cooling); }
+    writeAddress();
+  }
+
+  // ------------------------------------------------------------------ the place search
+
+  function searchInput() { return $('search-input'); }
+
+  // On a narrow map the search is a button that opens into the field; on a wide one the field always stands there.
+  function openSearch(open) {
+    $('search').classList.toggle('open', open);
+    $('search-open').setAttribute('aria-expanded', String(open));
+    if (open) searchInput().focus();
+    else { showList(false); if ($('search').contains(document.activeElement) && $('search-open').offsetParent) $('search-open').focus(); }
+  }
+
+  function showList(open) {
+    $('search-drop').hidden = !open;
+    searchInput().setAttribute('aria-expanded', String(open));
+    if (!open) searchInput().removeAttribute('aria-activedescendant');
+  }
+
+  function activate(i) {
+    search.active = i;
+    each('#search-list li', function (li, k) {
+      li.setAttribute('aria-selected', String(k === i));
+      if (k === i) li.scrollIntoView({ block: 'nearest' });
+    });
+    if (i >= 0) searchInput().setAttribute('aria-activedescendant', 'search-option-' + i);
+    else searchInput().removeAttribute('aria-activedescendant');
+  }
+
+  // The city an address is looked for in: the one that was typed, or else the one the map shows.
+  function addressCity(typed) { return C.cityNamed(typed) || state.city; }
+
+  // The list under the field: the page's own places that fit what was typed, then the addresses that were
+  // asked for, or the line that asks for them. Nothing is sent anywhere by typing.
+  function listPlaces(status) {
+    var typed = searchInput().value.trim(), a = search.addresses, items = [];
+    $('search-clear').hidden = !searchInput().value;
+    C.rank(search.index, typed, 6).forEach(function (e) {
+      items.push({ name: e.data.name(), detail: e.data.detail(), run: function () { pickPlace(e.data.name(), e.data.pick); } });
+    });
+    var own = items.length, asked = a && a.typed === typed;
+    if (asked) {
+      a.places.forEach(function (place) {
+        items.push({ name: place.name, detail: place.detail, run: function () { pickPlace(place.name, function () { showFound(place); }); } });
+      });
+    }
+    var next = !GEOCODER || C.fold(typed).length < 3 ? null : !asked ? addressCity(typed) : a.left[0];
+    if (next && !(asked && a.busy)) {
+      items.push({
+        name: t('search.address', { typed: typed, city: t('city.' + next) }), detail: t('search.sends'), action: true,
+        run: function () { findAddresses(typed, next); }
+      });
+    }
+    if (!status && asked && a.busy) status = t('search.searching');
+    if (!status && C.fold(typed).length >= 2 && !own && !asked) status = t('search.noneLocal');
+    search.items = items;
+    $('search-list').innerHTML = items.map(function (item, i) {
+      return '<li role="option" id="search-option-' + i + '" data-option="' + i + '" aria-selected="false"' +
+        (item.action ? ' class="so-action"' : '') + '><span class="so-name">' + esc(item.name) + '</span>' +
+        (item.detail ? '<span class="so-detail">' + esc(item.detail) + '</span>' : '') + '</li>';
+    }).join('');
+    $('search-list').hidden = !items.length;
+    $('search-status').hidden = !status;
+    $('search-status').textContent = status || '';
+    $('search-credit').hidden = !(asked && a.places.length);
+    var open = (items.length > 0 || !!status) && document.activeElement === searchInput();
+    showList(open);
+    activate(items.length ? 0 : -1);
+    return status;
+  }
+
+  // An address search, started by the reader. One city at a time; if the first has nothing, the other follows.
+  function findAddresses(typed, city) {
+    var a = search.addresses && search.addresses.typed === typed ? search.addresses : null;
+    if (!a) {
+      var inText = C.cityNamed(typed); // "… Zürich" is looked for in Zurich only
+      a = search.addresses = {
+        typed: typed, places: [], tried: [],
+        left: inText ? [inText] : [city].concat(Object.keys(cities).filter(function (c) { return c !== city; }))
+      };
+    }
+    a.left = a.left.filter(function (c) { return c !== city; });
+    a.tried.push(city);
+    a.busy = true;
+    listPlaces();
+    announce(t('search.searching'));
+    var key = city + '|' + state.lang + '|' + C.fold(typed);
+    function done(error, places) {
+      if (search.addresses !== a) return; // something else was typed meanwhile
+      a.busy = false;
+      if (error) { a.left = []; announce(listPlaces(t('search.failed'))); return; }
+      search.cache[key] = places;
+      a.places = a.places.concat(places);
+      if (!a.places.length && a.left.length) return findAddresses(typed, a.left[0]);
+      var none = a.places.length ? '' : t('search.none', { typed: typed, city: a.tried.map(function (c) { return t('city.' + c); }).join(', ') });
+      listPlaces(none);
+      announce(none || t('search.count', { n: search.items.length }));
+    }
+    if (search.cache[key]) return done(null, search.cache[key]);
+    var box = cities[city], stop = window.AbortController ? new AbortController() : null;
+    search.space(function () {
+      var timer = setTimeout(function () { if (stop) stop.abort(); }, GEOCODER.patience);
+      fetch(C.geocodeUrl(GEOCODER.url, typed, [[box.getSouth(), box.getWest()], [box.getNorth(), box.getEast()]], state.lang),
+        { signal: stop ? stop.signal : undefined, headers: { Accept: 'application/json' } })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (answer) { clearTimeout(timer); done(null, C.geocodePlaces(answer)); })
+        .catch(function (error) { clearTimeout(timer); done(error); });
+    });
+  }
+
+  function pickPlace(name, show) {
+    searchInput().value = name;
+    $('search-clear').hidden = false;
+    showList(false);
+    setSheet(false);
+    openSearch(false);
+    show();
+  }
+
+  function forgetFound() {
+    if (search.marker) map.removeLayer(search.marker);
+    search.marker = search.place = null;
+  }
+
+  function nameFound() {
+    var el = search.marker.getElement(), name = t('search.marker', { name: search.place.name });
+    if (el) { el.title = name; el.setAttribute('aria-label', name); }
+  }
+
+  function foundText() {
+    return readoutText(sample(search.marker.getLatLng())) || t(RASTERS[state.raster] ? 'read.nothing' : 'read.noLayer');
+  }
+
+  // An address that was found: a pin on the map, and under it what a click there would have read.
+  function showFound(place) {
+    forgetFound();
+    map.closePopup();
+    var at = L.latLng(place.lat, place.lon);
+    if (cities.zurich.contains(at) && RASTERS[state.raster] && !RASTERS[state.raster].perCity) chooseRaster('air_night'); // as the Zurich button does
+    search.place = place;
+    search.marker = L.marker(at, {
+      icon: L.divIcon({
+        className: 'found', iconSize: [44, 44], iconAnchor: [22, 42], popupAnchor: [0, -36],
+        html: '<svg viewBox="0 0 28 38" width="28" height="38" aria-hidden="true"><path d="M14 1.5C7.1 1.5 1.5 7 1.5 13.8c0 9 12.5 22.2 12.5 22.2s12.5-13.2 12.5-22.2C26.5 7 20.9 1.5 14 1.5z"/><circle cx="14" cy="14" r="4.5"/></svg>'
+      })
+    }).addTo(map);
+    nameFound();
+    search.marker.bindPopup(function () {
+      return '<h4>' + esc(place.name) + '</h4>' + (place.detail ? '<p class="dim">' + esc(place.detail) + '</p>' : '') +
+        '<p>' + esc(foundText()) + '</p>';
+    }, { maxWidth: 280 });
+    map.setView(at, Math.max(map.getZoom(), 15), { animate: false });
+    whenReadable(function () {
+      if (search.place !== place) return;
+      readFound(true);
+      keepClear();
+      search.marker.openPopup();
+    });
+  }
+
+  // The value under the found place, in the card and on the scale as after a click.
+  function readFound(say) {
+    var hit = sample(search.marker.getLatLng()), text = foundText();
+    $('readout').textContent = text;
+    setMarker(hit ? hit.value : null);
+    if (say) announce(t('search.found', { name: search.place.name, text: text }));
+  }
+
+  // Another layer, or another language: the open popup of the found place says the new value.
+  function rereadFound() {
+    if (!search.marker || !search.marker.isPopupOpen()) return;
+    whenReadable(function () {
+      if (!search.marker || !search.marker.isPopupOpen()) return;
+      search.marker.getPopup().update();
+      readFound(false);
+    });
+  }
+
+  function wireSearch() {
+    var input = searchInput(), list = $('search-list');
+    search.space = C.spaced(GEOCODER ? GEOCODER.gap : 0);
+    input.addEventListener('input', function () { listPlaces(); });
+    input.addEventListener('focus', function () { listPlaces(); });
+    input.addEventListener('keydown', function (event) {
+      var n = search.items.length, open = !$('search-drop').hidden;
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        if (!open) { listPlaces(); return; }
+        if (n) activate((search.active + (event.key === 'ArrowDown' ? 1 : n - 1)) % n);
+      } else if (event.key === 'Enter') {
+        event.preventDefault();
+        if (!open) listPlaces();
+        else if (search.items[search.active]) search.items[search.active].run();
+      } else if (event.key === 'Escape') {
+        if (open) showList(false);
+        else if ($('search').classList.contains('open')) openSearch(false);
+        else if (input.value) { input.value = ''; listPlaces(); }
+      }
+    });
+    $('search').addEventListener('submit', function (event) { event.preventDefault(); });
+    $('search').addEventListener('focusout', function (event) {
+      if (!$('search').contains(event.relatedTarget)) showList(false);
+    });
+    list.addEventListener('mousedown', function (event) { event.preventDefault(); }); // the field keeps the focus
+    list.addEventListener('click', function (event) {
+      var li = event.target.closest('li');
+      if (li) search.items[Number(li.getAttribute('data-option'))].run();
+    });
+    $('search-clear').addEventListener('click', function () {
+      input.value = '';
+      search.addresses = null;
+      forgetFound();
+      map.closePopup();
+      clearReading();
+      input.focus();
+      listPlaces();
+    });
+    $('search-open').addEventListener('click', function () { openSearch(!$('search').classList.contains('open')); });
+    $('skip-search').addEventListener('click', function (event) { event.preventDefault(); openSearch(true); });
+  }
+
+  // ------------------------------------------------------------------ the start
+
+  rememberEnglish();
+  state.lang = readAddress().lang || 'en';
+  writePage();
+  $('lang').addEventListener('click', function (event) {
+    var lang = event.target.getAttribute('data-lang');
+    if (lang) setLanguage(lang);
+  });
+  window.addEventListener('hashchange', function () {
+    var asked = readAddress();
+    if (asked.lang || asked.layer) setLanguage(asked.lang || 'en'); // an address of the map without a language is English
+    if (started && asked.layer) follow(asked); // anything else is a link to a part of the panel
+  });
+
   getJSON('meta.json').then(function (m) {
     return Promise.all([m, getJSON(m.boundary.file), getJSON(m.sites.file), getJSON(m.stations.file), getJSON(m.sensors.file)]);
   }).then(start).catch(function (error) {
-    var box = $('load-error');
-    box.hidden = false;
-    box.textContent = 'The map could not be loaded. Reload the page to try again. (' + error.message +
-      '. For developers: the page must be served, not opened as a file: python -m http.server --directory site)';
+    failure = error.message;
+    $('load-error').hidden = false;
+    $('load-error').textContent = t('error.load', { message: failure });
   });
 })();

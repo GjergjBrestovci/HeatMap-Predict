@@ -1,0 +1,308 @@
+"""The page in site/: its two languages and its place search. No network, no browser.
+
+The German texts are checked against the English page they stand for: the same keys, the same gaps, the same
+numbers. The parts of the script that need no page (site/core.js) are run with Node where it is installed.
+"""
+
+import json
+import re
+import shutil
+import subprocess
+from collections import Counter
+from html.parser import HTMLParser
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+SITE = ROOT / "site"
+VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+SERVICE = "nominatim.openstreetmap.org"
+
+
+def _read(name):
+    return (SITE / name).read_text(encoding="utf-8")
+
+
+def _texts():
+    source = _read("texts.js")
+    return json.loads(source[source.index("window.HEAT_TEXTS = ") + len("window.HEAT_TEXTS = "):].rstrip().rstrip(";"))
+
+
+class _Page(HTMLParser):
+    """The English page: for every element with a data-i18n key its text (without the result numbers, which
+    stand in <span data-n>) and the keys of those numbers; and the attributes that have a key."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.stack = []  # (tag, key of the text it opens, is a result number)
+        self.texts, self.numbers, self.attributes = {}, {}, {}
+        self.loose_numbers = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        for name, value in attrs.items():
+            if name.startswith("data-i18n-"):
+                self.attributes[value] = attrs[name[len("data-i18n-"):]]
+        key = attrs.get("data-i18n")
+        inside = next((k for _, k, _ in reversed(self.stack) if k), None)
+        if key:
+            assert inside is None, f"{key} stands inside {inside}"
+            assert key not in self.texts, f"{key} is used twice"
+            self.texts[key], self.numbers[key] = "", []
+        if "data-n" in attrs:
+            if key or inside:
+                self.numbers[key or inside].append(attrs["data-n"])
+            else:
+                self.loose_numbers.append(attrs["data-n"])
+        if tag not in VOID:
+            self.stack.append((tag, key, "data-n" in attrs))
+
+    def handle_endtag(self, tag):
+        while self.stack and self.stack.pop()[0] != tag:
+            pass
+
+    def handle_data(self, data):
+        if any(number for _, _, number in self.stack):
+            return
+        inside = next((k for _, k, _ in reversed(self.stack) if k), None)
+        if inside:
+            self.texts[inside] += data
+
+
+def _page():
+    page = _Page()
+    page.feed(_read("index.html"))
+    return page
+
+
+def _plain(html):
+    """A German text of the page without its mark-up."""
+    return re.sub(r"<[^>]+>", "", html)
+
+
+def _numbers(text, german):
+    """Every number written in a text, as numbers: "02–04 h" and "2–4 Uhr" are the same two."""
+    text = re.sub(r"\{\w+\}", " ", text)  # gaps that the script fills
+    text = re.sub(r"(?<=\d),(?=\d)", "." if german else "", text)  # a decimal comma, or the comma of 1,569
+    return Counter(float(n) for n in re.findall(r"\d+(?:\.\d+)?", text))
+
+
+# ---------------------------------------------------------------------------- the two languages
+
+
+def test_script_texts_have_both_languages_and_the_same_gaps():
+    texts = _texts()
+    english, german = texts["en"]["ui"], texts["de"]["ui"]
+    assert set(english) == set(german)
+    for key in english:
+        assert english[key].strip() and german[key].strip(), key
+        assert set(re.findall(r"\{(\w+)\}", english[key])) == set(re.findall(r"\{(\w+)\}", german[key])), key
+        assert re.findall(r"<[^>]+>", english[key]) == re.findall(r"<[^>]+>", german[key]), key  # same mark-up
+
+
+def test_every_text_the_script_asks_for_exists_and_none_is_left_over():
+    texts, script = _texts()["en"]["ui"], _read("app.js")
+    asked = set(re.findall(r"\bt\('([\w.]+)'", script))
+    families = {k for k in asked if k.endswith(".")}  # built from data: t('kind.' + p.size_class)
+    assert asked - families <= set(texts), sorted(asked - families - set(texts))
+    named = set(re.findall(r"'([\w.]+)'", script))  # also keys handed on: readAt(…, 'read.centre'), t(open ? 'a' : 'b')
+    families |= {"th."}
+    unused = [k for k in texts if k not in named and not any(k.startswith(f) for f in families)]
+    assert not unused, unused
+    meta = json.loads(_read("data/meta.json"))
+    sites = json.loads(_read("data/sites.geojson"))["features"]
+    needed = {f"raster.{k}" for k in ("surface_observed", "surface_model", "air_night")}
+    needed |= {f"none.{k}" for k in meta["rasters"]} | {f"ref.{k}" for k in meta["rasters"]}
+    needed |= {"scale.surface_observed", "scale.surface_model", "scale.air_night.vienna", "scale.air_night.zurich"}
+    needed |= {f"model.{s['model']}" for s in meta["scenarios"]}
+    for f in sites:
+        p = f["properties"]
+        needed |= {f"kind.{p['size_class']}"} if p["kind"] == "sealed" else {f"size.{p['size_class']}", f"row.park.{p['size_class']}"}
+    needed |= {f"window.{w}" for w in ("night", "evening", "day")} | {"city.vienna", "city.zurich"}
+    assert needed <= set(texts), sorted(needed - set(texts))
+    heads = re.findall(r"fillTable\('[\w-]+', '[\w-]+', \[([^\]]+)\]", script)  # the heads of the three tables
+    assert len(heads) == 3
+    for row in heads:
+        assert {f"th.{h}" for h in re.findall(r"'(\w+)'", row)} <= set(texts)
+
+
+def test_german_page_has_a_text_for_every_key_of_the_english_page():
+    page, german = _page(), _texts()["de"]
+    assert set(page.texts) == set(german["page"])
+    assert set(page.attributes) == set(german["attributes"])
+    assert all(text.strip() for text in german["page"].values()) and all(german["attributes"].values())
+
+
+def test_german_page_takes_the_result_numbers_from_the_english_page():
+    # A German text holds no result: where the English has <span data-n="key">0.67</span> it has the empty
+    # span, which the page fills from the English one. So the test of the numbers against results/ covers both.
+    page, german = _page(), _texts()["de"]["page"]
+    html = _read("index.html")
+    assert sum(len(v) for v in page.numbers.values()) + len(page.loose_numbers) == html.count("data-n=") > 30
+    assert page.loose_numbers == ["park_small", "park_medium", "park_large"]  # the three tiles, with no text around them
+    for key, html in german.items():
+        spans = re.findall(r'<span data-n="([^"]+)">([^<]*)</span>', html)
+        assert all(text == "" for _, text in spans), key
+        assert sorted(k for k, _ in spans) == sorted(page.numbers[key]), key
+        assert html.count("data-n=") == len(spans), key
+
+
+def test_german_texts_write_the_same_numbers_with_a_decimal_comma():
+    page, texts = _page(), _texts()
+    pairs = [(key, page.texts[key], _plain(html)) for key, html in texts["de"]["page"].items()]
+    pairs += [(key, texts["en"]["ui"][key], _plain(text)) for key, text in texts["de"]["ui"].items()]
+    scenarios = {s["id"]: s["title"] for s in json.loads(_read("data/meta.json"))["scenarios"]}
+    pairs += [(key, scenarios[key], text) for key, text in texts["de"]["names"]["scenarios"].items()]
+    for key, english, german in pairs:
+        assert _numbers(english, german=False) == _numbers(german, german=True), (key, english, german)
+        points = re.sub(r"(BY|CC0) \d\.0", "", german)  # the versions of the licences keep their point
+        assert not re.search(r"\d\.\d", points), (key, german)
+
+
+def test_names_that_come_with_the_data_have_a_german_form():
+    names = _texts()["de"]["names"]
+    sites = [f["properties"] for f in json.loads(_read("data/sites.geojson"))["features"]]
+    assert set(names["sites"]) == {p["name"] for p in sites if p["kind"] == "sealed"} and len(names["sites"]) == 11
+    meta = json.loads(_read("data/meta.json"))
+    assert set(names["scenarios"]) == {s["id"] for s in meta["scenarios"]}
+    sensors = json.loads(_read("data/sensors.geojson"))["features"]
+    places = {s["place"] for s in meta["scenarios"]} | {f["properties"]["city"] for f in sensors}
+    assert places <= set(names["places"])
+
+
+def test_page_loads_its_scripts_in_order_and_keeps_what_the_script_fills():
+    html, script = _read("index.html"), _read("app.js")
+    order = re.findall(r'<script src="([^"]+)"></script>', html)
+    assert order == ["vendor/leaflet/leaflet.js", "core.js", "texts.js", "app.js"]
+    assert {"de", "en"} == set(re.findall(r'data-lang="(\w+)"', html))
+    for name in re.findall(r"\['aria-label', '(\w+)'\]", script):
+        assert f"data-i18n-{name}=" in html
+    # the language is part of the address, and English is the page without it
+    assert "'lang=' + state.lang" in script and "state.lang === 'en' ? ''" in script
+
+
+# ---------------------------------------------------------------------------- the place search
+
+
+def test_typed_text_goes_to_the_address_service_only_when_asked_and_the_page_says_so():
+    script, html, texts = _read("app.js"), _read("index.html"), _texts()
+    assert script.count("fetch(") == 2  # the page's own data, and the address search
+    assert script.count("GEOCODER.url") == 1 and f"https://{SERVICE}/search" in script
+    typing = re.search(r"input\.addEventListener\('input', function \(\) \{([^}]*)\}\);", script).group(1)
+    assert typing.strip() == "listPlaces();"  # typing only lists; findAddresses is started by a line of the list
+    lister = script[script.index("function listPlaces("):script.index("function findAddresses(")]
+    assert "fetch(" not in lister and lister.count("findAddresses(") == 1 and "run: function () { findAddresses" in lister
+    for lang in ("en", "de"):
+        assert SERVICE in texts[lang]["ui"]["search.sends"]
+    page = _page()
+    assert SERVICE in page.texts["sources.search"] and SERVICE in _plain(texts["de"]["page"]["sources.search"])
+    for credit in (html[html.index('id="search-credit"'):html.index("</p>", html.index('id="search-credit"'))],
+                   texts["de"]["page"]["search.credit"]):
+        assert "Nominatim" in credit and "openstreetmap.org/copyright" in credit
+    assert "operations.osmfoundation.org/policies/nominatim" in html
+
+
+def test_search_field_is_a_labelled_combobox():
+    html = _read("index.html")
+    field = re.search(r'<input id="search-input"[^>]+>', html).group(0)
+    for part in ('role="combobox"', 'aria-controls="search-list"', 'aria-expanded="false"', 'aria-autocomplete="list"'):
+        assert part in field
+    assert '<label class="sr-only" for="search-input"' in html and 'id="search-list" role="listbox"' in html
+    assert re.search(r'<form[^>]+id="search"[^>]+role="search"', html)
+    for button in ("search-open", "search-clear"):
+        assert "aria-label=" in re.search(rf'<button[^>]+id="{button}"[^>]+>', html).group(0)
+
+
+NODE = shutil.which("node")
+CORE = r"""
+const C = require(process.argv[1]);
+const sites = JSON.parse(require('fs').readFileSync(process.argv[2], 'utf8')).features.map(f => f.properties.name);
+const entries = sites.map(name => C.entry([name], name));
+const names = typed => C.rank(entries, typed, 6).map(e => e.data);
+const answer = [
+  { lat: '48.2130337', lon: '16.3809742', name: 'StewART', display_name: 'StewART, 1, Praterstraße, Leopoldstadt, Wien, 1020, Österreich',
+    address: { house_number: '1', road: 'Praterstraße', suburb: 'Leopoldstadt', city_district: 'Leopoldstadt', city: 'Wien', postcode: '1020' } },
+  { lat: '48.2129', lon: '16.3811', name: '', display_name: '1, Praterstraße, Leopoldstadt, Wien, 1020, Österreich',
+    address: { house_number: '1', road: 'Praterstraße', city_district: 'Leopoldstadt', city: 'Wien', postcode: '1020' } },
+  { lat: '48.2167', lon: '16.3958', name: 'Praterstern', display_name: 'Praterstern, Leopoldstadt, Wien, 1020, Österreich' },
+  { lat: 'x', lon: '16.4', name: 'No point' }, { lat: '95', lon: '16.4', name: 'Off the map' }, { lat: '48.2', lon: '16.4' }
+];
+let clock = 0; const waits = [], ran = [];
+const space = C.spaced(1100, () => clock, (fn, ms) => { ran.push(ms); });
+waits.push(space(() => {})); clock = 300; waits.push(space(() => {})); waits.push(space(() => {})); clock = 5000; waits.push(space(() => {}));
+const texts = { en: { ui: { a: 'A {n}', b: 'only English' } }, de: { ui: { a: 'Ä {n}' } } };
+console.log(JSON.stringify({
+  signed: [C.signed(2.74, 1, 'en'), C.signed(-0.3, 1, 'de'), C.signed(0.04, 1, 'de'), C.signed(-2.671, 2, 'de'), C.signed(null, 1, 'de')],
+  plain: [C.plain(373.52, 1, 'de'), C.plain(-1.5, 1, 'en'), C.plain(0.67, 2, 'de'), C.plain(NaN, 1, 'en')],
+  page: ['0.67', '1,569', '−3.1', '+3.0', '55'].map(n => [C.pageNumber(n, 'en'), C.pageNumber(n, 'de')]),
+  shown: ['−3,1 °C', '+2.7', '0,0', '373,5', 'kein Wert'].map(C.shownNumber),
+  fold: [C.fold('Türkenschanzpark'), C.fold('Türkenschanzpark', true), C.fold('Kongreßpark'), C.fold('Alfred-Böhm-Park'), C.fold(' Westgürtel (road) ')],
+  rank: { tuerken: names('tuerkenschanz'), turken: names('Turkenschanz'), kongress: names('kongresspark'), boehm: names('alfred böhm'),
+          schoen: names('schön'), words: names('park schönbrunn'), prater: names('prater'), one: names('p'), none: names('xyzzy'), six: names('park').length },
+  city: ['Bahnhofstrasse 1, Zürich', 'zuerich hb', 'Stephansplatz Wien', 'Vienna opera', 'Wiener Platz', 'Praterstern'].map(C.cityNamed),
+  url: C.geocodeUrl('https://example.org/search', 'Praterstraße 1 & 2', [[48.1179, 16.18183], [48.32267, 16.57745]], 'de'),
+  places: C.geocodePlaces(answer), nothing: [C.geocodePlaces(null), C.geocodePlaces({ error: 'x' }), C.geocodePlaces('<html>')],
+  waits: waits, later: ran,
+  text: [C.text(texts, 'de', 'a', { n: 3 }), C.text(texts, 'de', 'b'), C.text(texts, 'de', 'c'), C.fill('{a} and {b}', { a: 1 })]
+}));
+"""
+
+
+@pytest.fixture(scope="module")
+def core():
+    if not NODE:
+        pytest.skip("Node is not installed")
+    run = subprocess.run([NODE, "-e", CORE, str(SITE / "core.js"), str(SITE / "data" / "sites.geojson")],
+                         capture_output=True, text=True, timeout=60)
+    assert run.returncode == 0, run.stderr
+    return json.loads(run.stdout)
+
+
+def test_numbers_are_written_as_each_language_writes_them(core):
+    assert core["signed"] == ["+2.7", "−0,3", "0,0", "−2,67", None]
+    assert core["plain"] == ["373,5", "−1.5", "0,67", None]
+    assert core["page"] == [["0.67", "0,67"], ["1,569", "1.569"], ["−3.1", "−3,1"], ["+3.0", "+3,0"], ["55", "55"]]
+    assert core["shown"][:4] == [-3.1, 2.7, 0.0, 373.5] and core["shown"][4] is None  # NaN: no number to shade by
+
+
+def test_texts_fall_back_to_english_and_then_to_their_key(core):
+    assert core["text"] == ["Ä 3", "only English", "c", "1 and {b}"]
+
+
+def test_names_are_matched_without_accents_and_with_umlauts_spelled_out(core):
+    assert core["fold"] == ["turkenschanzpark", "tuerkenschanzpark", "kongresspark", "alfred bohm park", "westgurtel road"]
+    rank = core["rank"]
+    assert rank["tuerken"] == rank["turken"] == ["Türkenschanzpark"]
+    assert rank["kongress"] == ["Kongreßpark"] and rank["boehm"] == ["Alfred-Böhm-Park"]
+    assert rank["schoen"][0] == "Schönbrunn" and "Schlosspark Schönbrunn" in rank["schoen"]
+    assert rank["words"] == ["Schlosspark Schönbrunn"]  # every typed word has to fit
+    assert rank["prater"][0] == "Prater"  # the name itself before names that only hold it
+    assert rank["one"] == [] and rank["none"] == [] and rank["six"] == 6  # two letters at least; six lines at most
+
+
+def test_a_city_in_the_typed_text_is_recognised(core):
+    assert core["city"] == ["zurich", "zurich", "vienna", "vienna", None, None]
+
+
+def test_address_question_is_bounded_to_the_city_and_asks_in_the_page_language(core):
+    url = core["url"]
+    assert url.startswith("https://example.org/search?format=jsonv2&")
+    assert "&bounded=1&" in url and "&viewbox=16.18183,48.32267,16.57745,48.1179&" in url  # west, north, east, south
+    assert "&accept-language=de&" in url and "&limit=6&" in url
+    assert url.endswith("&q=Praterstra%C3%9Fe%201%20%26%202")
+    assert "email" not in url and "key" not in url  # nothing about the reader or the project goes with it
+
+
+def test_answers_of_the_address_service_become_places(core):
+    places = core["places"]
+    assert [p["name"] for p in places] == ["Praterstraße 1", "StewART", "Praterstern"]  # the address before the café at it
+    assert places[0]["detail"] == "Leopoldstadt, 1020 Wien" and places[1]["detail"] == "Praterstraße 1, Leopoldstadt, 1020 Wien"
+    assert places[2]["detail"] == "Leopoldstadt, Wien, 1020" and places[1]["lat"] == 48.2130337 and places[1]["lon"] == 16.3809742
+    assert core["nothing"] == [[], [], []]  # an error page or anything else is not a place
+
+
+def test_calls_to_the_address_service_are_at_least_a_second_apart(core):
+    # at 0 ms, twice at 300 ms, once at 5000 ms: the second waits 800 ms, the third 1900 ms, the last not at all
+    assert core["waits"] == [0, 800, 1900, 0] and core["later"] == [800, 1900]
+    assert int(re.search(r"gap: (\d+)", _read("app.js")).group(1)) >= 1000
