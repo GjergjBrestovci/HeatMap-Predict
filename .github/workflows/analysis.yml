@@ -11,7 +11,7 @@ on:
       step:
         description: Which analysis to run
         type: choice
-        options: [multi-scene, stations, night-stations, warming-split, model, scenario, air-model, air-scenario, site]
+        options: [multi-scene, stations, night-stations, warming-split, model, scenario, what-if, air-model, air-scenario, site]
         default: multi-scene
       years:
         description: "First and last summer, e.g. 2013-2026; for warming-split 1981-2026"
@@ -29,7 +29,7 @@ on:
 
 permissions:
   contents: read
-  actions: read  # air-model and site: download the model artifacts of earlier runs
+  actions: read  # air-model, what-if and site: download the model artifacts of earlier runs
 
 concurrency:
   group: analysis-${{ inputs.step }}-${{ inputs.years }}
@@ -103,6 +103,26 @@ jobs:
         env:
           FILES: ${{ inputs.scenarios }}
         run: python -m uhi.scenario $FILES
+
+      # Every car park of Vienna over 1 ha as a tree park and as a lawn, and the 95 parks of the
+      # study built over and as a car park, through the scenario tool: about 150 sites, two runs
+      # each, about half an hour. Needs the fitted model: from the cache, or the model-bundle
+      # artifact of the last model run.
+      - name: What if
+        if: inputs.step == 'what-if'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PYTHONUNBUFFERED: "1"
+        run: |
+          if [ ! -f data/cache/model/bundle.joblib ]; then
+            run_id=$(gh api "repos/$REPO/actions/artifacts?name=model-bundle&per_page=20" \
+              --jq '[.artifacts[] | select(.expired == false)][0].workflow_run.id')
+            echo "model-bundle from run $run_id"
+            gh run download "$run_id" --repo "$REPO" --name model-bundle --dir data/cache/model
+          fi
+          sha256sum data/cache/model/bundle.joblib data/cache/model/layers.npz
+          python -m uhi.what_if
 
       # Night-time air model. Downloads: street-sensor data (about 140 MB raw, only summers
       # kept), OSM for Zurich and Winterthur through Overpass (about 150 MB raw, slow when the
