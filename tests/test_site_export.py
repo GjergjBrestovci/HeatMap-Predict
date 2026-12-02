@@ -457,6 +457,14 @@ def test_exported_what_if_is_the_committed_results():
     assert largest["changes"][0]["cover"] == "trees" and largest["changes"][0]["inside"]["change_c"] == example["inside"]["change_c"]
 
 
+def test_committed_surface_model_rests_on_the_city_not_on_numerical_dust():
+    stats = json.loads((RESULTS / "model" / "stats.json").read_text(encoding="utf-8"))
+    assert stats["splits"]["splits"] > 10000 and stats["splits"]["beside_zero_below_a_millionth"] == 0
+    assert len(stats["features_sha256"]) == 64
+    assert set(stats["layers"]["sha256"]) == {"cover", "height", "canopy", "ndvi", "elevation"}
+    assert stats["layers"]["fetched"]["land_cover_and_heights"][1] >= "2026-12-02"  # the day the city's map was fetched
+
+
 def _panel_numbers():
     """What every number in the page's side panel must be, from the result files."""
     load = lambda *parts: json.loads(RESULTS.joinpath(*parts).read_text(encoding="utf-8"))

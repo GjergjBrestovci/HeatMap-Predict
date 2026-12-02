@@ -150,10 +150,10 @@ the mean change inside the site with its band, today's value, the cells around),
 
 | Sites | Change | Smallest | Median | Largest | Whole band on one side of zero |
 |---|---|---|---|---|---|
-| 57 car parks, 1.0 to 5.9 ha | park with trees (`trees`) | +0.2 °C | −1.4 °C | −3.7 °C | 45 of 57 |
-| | lawn (`lawn`) | +0.6 °C | −1.0 °C | −2.8 °C | 35 of 57 |
-| 95 parks, 1.0 to 374 ha | built over (`housing`) | −0.4 °C | +1.3 °C | +6.8 °C | 68 of 95 |
-| | car park (`car_park`) | +0.2 °C | +2.0 °C | +8.5 °C | 93 of 95 |
+| 57 car parks, 1.0 to 5.9 ha | park with trees (`trees`) | +0.2 °C | −1.4 °C | −3.5 °C | 46 of 57 |
+| | lawn (`lawn`) | +0.5 °C | −0.9 °C | −2.8 °C | 33 of 57 |
+| 95 parks, 1.0 to 374 ha | built over (`housing`) | −0.3 °C | +1.4 °C | +6.8 °C | 75 of 95 |
+| | car park (`car_park`) | +0.2 °C | +2.0 °C | +8.4 °C | 89 of 95 |
 
 Predicted change of the late-morning summer surface temperature, mean of the 90 m cells whose
 centre lies inside the site. It is not air temperature.
@@ -171,19 +171,22 @@ centre lies inside the site. It is not air temperature.
 - **Every change is one call of `uhi.scenario.run`**, as a GeoJSON file given to
   `python -m uhi.scenario` would be; the unchanged city's features are computed once for all
   304 runs. Four rows were checked against that tool run on its own from the outline in
-  `sites.geojson`: Parkplatz Favoriten 1 as trees (−2.5459 °C, band −3.3457 to −1.7461),
-  Parkplatz Donaustadt 10 as lawn (+0.5196, −0.2005 to +1.2398) and Volksgarten built over
-  (+1.2866, +0.3947 to +2.1786) are the same to four decimals; the Prater as a car park differs
-  by 0.0002 °C, because the outline file rounds its corners to 0.1 m.
+  `sites.geojson`: Parkplatz Favoriten 1 as trees (−2.4174 °C, band −3.1535 to −1.6814),
+  Parkplatz Donaustadt 10 as lawn (+0.4113, −0.2963 to +1.1189) and Volksgarten built over
+  (+1.6203, +0.7784 to +2.4621) are the same to four decimals; the Prater as a car park differs
+  by 0.0003 °C, because the outline file rounds its corners to 0.1 m.
 - **Limits.** The model compares places; it does not forecast. A car park here is often one to
-  three cells: for 12 of the 57 the tree park cannot be told from no change. Where Vienna
-  really built on green land since 2014 the surface warmed by 0.6 °C on average and the model
-  said 1.0 °C for those places, so the direction of "built over" is safer than its size. A
+  three cells: for 11 of the 57 the tree park cannot be told from no change, and such a site
+  can move by several tenths of a degree with a small change of the model (when the model was
+  fitted again on exact features, 28 of the 302 changes moved by more than 0.2 °C, one by
+  0.55 °C). Read its band, not its second digit. Where Vienna really built on green land since
+  2014 the surface warmed by 0.6 °C on average and the model said 0.9 °C for those places, so
+  the direction of "built over" is safer than its size. A
   whole park as one car park is beyond anything the model was trained on (the Prater: 617 of
   1,647 cells have a feature outside the training range).
 
 ```bash
-gh workflow run analysis.yml -f step=what-if -f years=2013-2026   # about 12 minutes
+gh workflow run analysis.yml -f step=what-if -f years=2013-2026   # about 17 minutes
 gh run download --name results-what-if --dir /tmp/what-if && cp /tmp/what-if/what_if/* results/what_if/
 python -m uhi.site_export --only what-if    # the page's files; stops if the cells do not give the table
 ```
@@ -779,7 +782,7 @@ groups; each cell is predicted by a model trained on the other four groups.
 
 | Model | Test cells | R² | Mean absolute error |
 |---|---|---:|---:|
-| Gradient boosting | all held-out cells (45,865) | 0.961 | 0.64 °C |
+| Gradient boosting | all held-out cells (45,865) | 0.960 | 0.64 °C |
 | Gradient boosting | at least 500 m from any training block (18,309) | 0.958 | 0.67 °C |
 | Linear (ridge) | all held-out cells | 0.933 | 0.82 °C |
 | Linear (ridge) | at least 500 m from any training block | 0.930 | 0.84 °C |
@@ -790,7 +793,7 @@ second row is the honest score and the error the scenario tool uses.
 
 **Check 2: parks.** For the 60 parks of the first part that hold at least three cells, the
 prediction by models that did not see them follows the observed value closely: r = 0.97,
-mean error 0.44 °C, slope 0.95. The model knows which parks are cooler than others.
+mean error 0.43 °C, slope 0.96. The model knows which parks are cooler than others.
 
 **Check 3: land that was really built over.** 251 ha were green in the 2012 and 2014 land-use
 maps and sealed in 2022 and 2024 (148 cells). A reduced model, with only the features that
@@ -798,10 +801,10 @@ exist for both dates, is trained on 2013–2016 and asked for 2019–2026:
 
 | | Observed change | Predicted, with NDVI | Predicted, without NDVI |
 |---|---:|---:|---:|
-| Built-over cells (148) | +0.59 °C | +0.96 °C | +0.51 °C |
-| Unchanged cells (42,697) | +0.05 °C | −0.08 °C | +0.03 °C |
+| Built-over cells (148) | +0.59 °C | +0.90 °C | +0.46 °C |
+| Unchanged cells (42,697) | +0.05 °C | −0.07 °C | +0.03 °C |
 
-The average is right in sign and size; cell by cell it is weak (r = 0.43 with NDVI, 0.20
+The average is right in sign and size; cell by cell it is weak (r = 0.36 with NDVI, 0.13
 without; mean error 0.9 °C). "With NDVI" knows how green the place is afterwards, which a
 planner does not. This is a sanity check on a small sample with a weaker model, not a
 validation of the scenario tool.
@@ -830,10 +833,10 @@ polygon, with the band in brackets:
 
 | Scenario | Area | Predicted change inside | Cells around (within 500 m) |
 |---|---:|---:|---:|
-| Car park → park with trees | 5.9 ha | **−2.7 °C** (−3.6 to −1.7) | −0.1 °C |
-| Car park → lawn | 5.9 ha | **−1.6 °C** (−2.4 to −0.7) | −0.1 °C |
+| Car park → park with trees | 5.9 ha | **−2.8 °C** (−3.8 to −1.9) | −0.1 °C |
+| Car park → lawn | 5.9 ha | **−1.6 °C** (−2.4 to −0.8) | −0.1 °C |
 | 1 ha of that car park → pocket park with trees | 1.0 ha | **−0.7 °C** (−1.5 to +0.1) | −0.0 °C |
-| Field → built over | 205 ha | **−0.3 °C** (−1.1 to +0.5) | −0.1 °C |
+| Field → built over | 205 ha | **−0.4 °C** (−1.3 to +0.4) | −0.1 °C |
 
 - The tree park agrees with the first part of this project, where parks of 3–30 ha away from
   water were 3.9 °C cooler than sealed sites.
@@ -907,14 +910,50 @@ features of a cell that lie beyond anything in today's Vienna; treat such cells 
    forest, field, water and unmapped; building height; NDVI; each for the cell and as the
    mean within 150 m and 500 m. Tree crowns for the cell and 150 m. Elevation and distance
    to water. No coordinates and no district, so the model cannot learn where a cell is.
+   The means within a radius are exact: every value is rounded to a millionth and whole
+   numbers are added up with running sums along the rows of the disc, then divided once.
+   Whole numbers are exact in 64-bit floats, so a share of zero is zero, a part of the city
+   gives the same numbers as the whole city, and the feature table has the same fingerprint
+   on every machine (`features_sha256` in `stats.json`).
 4. **Models:** ridge regression as baseline, gradient boosting
    (`HistGradientBoostingRegressor`) as the model; five-fold cross-validation over 2 km
    blocks. The five boosting models together are the scenario tool.
 
+**Fitted again on 2 December 2026.** Until then the means within 150 m and 500 m came from a
+Fourier transform. Where a share is zero (no rail, field, water or forest nearby) that leaves
+numbers of about 1e-17, half of them negative, in a pattern that depends on the size of the
+array and the library. The trees split on it: 11,564 of the model's 60,000 splits sat on
+such dust. The numbers published before were the fitted model's own and repeated exactly,
+but only with the same code on the whole city, and part of every prediction hung on noise.
+With exact means no split sits on dust (1,085 sit at exactly zero: "any rail nearby, or
+none"). Old against new:
+
+| | before | now |
+|---|---|---|
+| Error on blocks away from training, R² | 0.669 °C, 0.958 | 0.668 °C, 0.958 |
+| Error on all held-out cells, R² | 0.641 °C, 0.961 | 0.643 °C, 0.960 |
+| Prediction per cell in the city | | median shift 0.06 °C, 99 % within 0.36 °C, worst 0.96 °C |
+| Car park → park with trees | −2.67 °C (−3.61 to −1.74) | −2.83 °C (−3.81 to −1.85) |
+| Car park → lawn | −1.56 °C (−2.39 to −0.72) | −1.61 °C (−2.43 to −0.79) |
+| Pocket park | −0.74 °C (−1.53 to +0.05) | −0.71 °C (−1.47 to +0.06) |
+| Field → built over | −0.30 °C (−1.13 to +0.54) | −0.43 °C (−1.29 to +0.44) |
+| Real conversions, predicted | +0.51 to +0.96 °C | +0.46 to +0.90 °C |
+| What-if table, 302 changes with a number | | 91 moved by more than 0.1 °C, 28 by more than 0.2 °C, the largest by 0.55 °C |
+
+The comparison also contains a little newer city data: the run fetched the city's map
+again, and 106 of 7.5 million land-cover pixels, 20 building heights and 128 tree-crown
+pixels differ from the copy of 27 November. `stats.json` now records a fingerprint of every
+layer and the day it was fetched (`layers`), so that a later run can tell a changed model
+from a changed map. The night-air model uses the same means; it is linear, its maps moved by
+at most 0.000003 °C, and its results were left as they were.
+
 Run it with `gh workflow run analysis.yml -f step=model -f years=2013-2026`, then
 `gh run download --name results-model --dir results`. The first run fetches the
 Flächenmehrzweckkarte (about 2 million polygons, 2–3 GB) and keeps only rasters; it took
-13 minutes, later runs about 3. Outputs in `results/model/`:
+13 minutes, later runs about 3. With `-f trial=true` the fitted model is kept apart
+(artifact `model-bundle-trial`, cache not saved) and `-f step=what-if -f trial=true` runs
+with that one: a new fit can be compared before it replaces the stored model. Outputs in
+`results/model/`:
 
 | File | Content |
 |---|---|
@@ -1151,7 +1190,7 @@ scripted downloads.
 - **Only hot, calm, clear nights,** evening and the hours after 2 am. No daytime, and no felt
   temperature: humidity, wind and radiation (UTCI, mean radiant temperature) are not modelled.
 - **Air mixes.** The same change of cover moves the air less, and over a wider area, than the
-  surface: −0.7 °C for a 1.7 ha tree park at night, against −2.7 °C at the surface by day
+  surface: −0.7 °C for a 1.7 ha tree park at night, against −2.8 °C at the surface by day
   for a 5.9 ha car park in Vienna.
 - **Differences between places, not changes over time.** The model has learned that green
   places are cooler at night than sealed ones; it assumes that a place made green becomes like
