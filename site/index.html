@@ -10,253 +10,288 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<a class="skip" href="#map-legend">Skip to the colour scale of the map</a>
-<a class="skip" href="#h-table">Skip to the values as tables</a>
+<a class="skip" href="#search" id="skip-search" data-i18n="skip.search">Skip to the place search</a>
+<a class="skip" href="#map-legend" data-i18n="skip.scale">Skip to the colour scale of the map</a>
+<a class="skip" href="#h-table" data-i18n="skip.tables">Skip to the values as tables</a>
 <div class="app" id="app">
-  <aside class="panel" id="panel" aria-label="Layers and results">
-    <button class="sheet-toggle" id="sheet-toggle" type="button" aria-expanded="false">
+  <aside class="panel" id="panel" aria-label="Layers and results" data-i18n-aria-label="panel.label">
+    <button class="sheet-toggle" id="sheet-toggle" type="button" aria-controls="panel-scroll">
       <span class="sheet-grip" aria-hidden="true"></span><span id="sheet-toggle-text">More layers and results</span>
     </button>
     <div class="panel-scroll" id="panel-scroll">
     <header>
-      <h1>Heat in Vienna: results map</h1>
-      <p class="lede">What the <a href="https://github.com/GjergjBrestovci/HeatMap-Predict">HeatMap-Predict</a> project
+      <div class="head">
+        <h1 data-i18n="title">Heat in Vienna: results map</h1>
+        <div class="segmented lang" id="lang" role="group" aria-label="Sprache / Language">
+          <button type="button" data-lang="de" lang="de" aria-pressed="false" aria-label="Deutsch">DE</button>
+          <button type="button" data-lang="en" lang="en" aria-pressed="true" aria-label="English">EN</button>
+        </div>
+      </div>
+      <p class="lede" data-i18n="lede">What the <a href="https://github.com/GjergjBrestovci/HeatMap-Predict">HeatMap-Predict</a> project
         measured and modelled: the surface by day, the air at night, parks against sealed ground, and what a change
         of layout would do. <a href="https://gjergjbrestovci.github.io/HeatMap-Predict/report.pdf">Read the report (PDF)</a>.</p>
-      <div class="segmented" id="cities" role="group" aria-label="City on the map">
-        <button type="button" data-view="vienna" aria-pressed="true">Vienna</button>
-        <button type="button" data-view="zurich" aria-pressed="false">Zurich</button>
+      <div class="segmented" id="cities" role="group" aria-label="City on the map" data-i18n-aria-label="cities.label">
+        <button type="button" data-view="vienna" aria-pressed="true" data-i18n="city.vienna">Vienna</button>
+        <button type="button" data-view="zurich" aria-pressed="false" data-i18n="city.zurich">Zurich</button>
       </div>
-      <p class="key">Zurich has the night air layer only; picking it switches to that layer.</p>
+      <p class="key" data-i18n="cities.note">Zurich has the night air layer only; picking it switches to that layer.</p>
     </header>
 
     <section aria-labelledby="h-layers">
-      <h2 id="h-layers">Map layer</h2>
+      <h2 id="h-layers" data-i18n="layers.title">Map layer</h2>
       <div class="layers" role="radiogroup" aria-labelledby="h-layers">
-        <label><input type="radio" name="raster" value="surface_observed" checked><span>Surface by day <small>measured</small></span></label>
-        <label><input type="radio" name="raster" value="surface_model"><span>Surface by day <small>model</small></span></label>
-        <label><input type="radio" name="raster" value="air_night"><span>Air at night <small>model</small></span></label>
-        <label><input type="radio" name="raster" value="none"><span>No layer <small>base map only</small></span></label>
+        <label><input type="radio" name="raster" value="surface_observed" checked><span data-i18n="layers.observed">Surface by day <small>measured</small></span></label>
+        <label><input type="radio" name="raster" value="surface_model"><span data-i18n="layers.model">Surface by day <small>model</small></span></label>
+        <label><input type="radio" name="raster" value="air_night"><span data-i18n="layers.air">Air at night <small>model</small></span></label>
+        <label><input type="radio" name="raster" value="none"><span data-i18n="layers.none">No layer <small>base map only</small></span></label>
       </div>
-      <label class="slider">Opacity
+      <label class="slider"><span data-i18n="layers.opacity">Opacity</span>
         <input type="range" id="opacity" min="20" max="100" value="80" step="5">
       </label>
-      <p class="note">The layers are coloured inside the city boundaries only: nothing was evaluated outside them.
+      <p class="note" data-i18n="layers.note">The layers are coloured inside the city boundaries only: nothing was evaluated outside them.
         Point at the map, or tap it, to read a value. Pick a part of the colour scale on the map to see where that
-        range occurs.</p>
+        range occurs. The search on the map finds an address, a park or a station.</p>
 
       <div class="about" data-for="surface_observed">
-        <p><strong>What it is.</strong> Landsat 8/9 surface temperature minus the city mean of the same scene,
+        <p data-i18n="about.surface_observed.what"><strong>What it is.</strong> Landsat 8/9 surface temperature minus the city mean of the same scene,
           as the median over the <span data-n="model_scenes">55</span> clear summer scenes of 2019–2026, on 90 m cells.
           Late morning, about 11:40 in Vienna (09:40 UTC).</p>
-        <p><strong>Limits.</strong> This is the ground, not the air, and not the night. One thermal measurement is
+        <p data-i18n="about.surface_observed.limits"><strong>Limits.</strong> This is the ground, not the air, and not the night. One thermal measurement is
           100 m wide. The blank patches (about 10 % of the city, mostly industry) never have a temperature in the
           Landsat product.</p>
       </div>
       <div class="about" data-for="surface_model" hidden>
-        <p><strong>What it is.</strong> The same quantity, predicted from the layout of the city (land cover,
+        <p data-i18n="about.surface_model.what"><strong>What it is.</strong> The same quantity, predicted from the layout of the city (land cover,
           building height, greenness, elevation, distance to water). Every 2 km block is predicted by a model that
-          was not trained on it. Held-out error: <span data-n="model_mae">0.67</span> °C, R² <span data-n="model_r2">0.96</span>.</p>
-        <p><strong>Limits.</strong> The model has learned differences between places, not changes over time. It is
+          was not trained on it. Error on those blocks: <span data-n="model_mae">0.67</span> °C, R² <span data-n="model_r2">0.96</span>.</p>
+        <p data-i18n="about.surface_model.limits"><strong>Limits.</strong> The model has learned differences between places, not changes over time. It is
           shown only where the satellite has a temperature to compare with.</p>
       </div>
       <div class="about" data-for="air_night" hidden>
-        <p><strong>What it is.</strong> Air temperature at 02–04 h on hot, calm, clear nights, from a model trained
+        <p data-i18n="about.air_night.what"><strong>What it is.</strong> Air temperature at 02–04 h on hot, calm, clear nights, from a model trained
           on about 90 street sensors in <button class="link" type="button" data-view="zurich">Zurich</button>.
           In Vienna it is shown against the mean of the six weather stations below 300 m, in Zurich against the
           mean of the sensor network. The dots are what the stations measured, on the same colour scale.</p>
-        <p><strong>Limits.</strong> Vienna is a bonus: the model has never seen a sensor there, and the check rests
+        <p data-i18n="about.air_night.limits"><strong>Limits.</strong> Vienna is a bonus: the model has never seen a sensor there, and the check rests
           on six stations (r = <span data-n="air_vienna_r">0.72</span>). In another city the model overstated the
           contrasts twofold. Read it for where it is warmer, less for by how much.</p>
       </div>
 
-      <h3>On top</h3>
+      <h3 data-i18n="top.title">On top</h3>
       <div class="choices">
-        <label><input type="checkbox" id="show-sites" checked> Parks and sealed sites</label>
-        <label><input type="checkbox" id="show-stations" checked> Weather stations and street sensors</label>
-        <label><input type="checkbox" id="show-scenarios" checked> Scenario sites</label>
+        <label><input type="checkbox" id="show-sites" checked> <span data-i18n="top.sites">Parks and sealed sites</span></label>
+        <label><input type="checkbox" id="show-stations" checked> <span data-i18n="top.stations">Weather stations and street sensors</span></label>
+        <label><input type="checkbox" id="show-scenarios" checked> <span data-i18n="top.scenarios">Scenario sites</span></label>
       </div>
 
       <div class="legend" id="sites-legend">
-        <p class="legend-title">Parks: surface temperature against the sealed sites (°C, median over the scenes).
+        <p class="legend-title" data-i18n="sites.legend">Parks: surface temperature against the sealed sites (°C, median over the scenes).
           Darker green is cooler.</p>
         <canvas class="ramp" id="sites-ramp" width="255" height="1" aria-hidden="true"></canvas>
         <div class="ticks" id="sites-ticks"></div>
-        <p class="key"><span class="swatch swatch-sealed" aria-hidden="true"></span> Sealed reference site (11): rail, road,
-          dense housing, industry, logistics, retail</p>
+        <p class="key"><span class="swatch swatch-sealed" aria-hidden="true"></span> <span data-i18n="sites.sealed">Sealed reference site (11): rail, road,
+          dense housing, industry, logistics, retail</span></p>
       </div>
 
       <div class="legend" id="stations-legend">
-        <p class="legend-title">Stations: air against the group mean (°C)</p>
-        <div class="segmented" role="group" aria-label="Time of day for the stations">
-          <button type="button" data-window="night" aria-pressed="true">Night 02–04 h</button>
-          <button type="button" data-window="evening" aria-pressed="false">Evening 20–22 h</button>
-          <button type="button" data-window="day" aria-pressed="false">Day 11:40</button>
+        <p class="legend-title" data-i18n="stations.legend">Stations: air against the group mean (°C)</p>
+        <div class="segmented" role="group" aria-label="Time of day for the stations" data-i18n-aria-label="stations.window">
+          <button type="button" data-window="night" aria-pressed="true" data-i18n="window.night">Night 02–04 h</button>
+          <button type="button" data-window="evening" aria-pressed="false" data-i18n="window.evening">Evening 20–22 h</button>
+          <button type="button" data-window="day" aria-pressed="false" data-i18n="window.day">Day 11:40</button>
         </div>
-        <p class="key">Large dots: Vienna's seven weather stations, each with its number. Small dots: street sensors
-          in Zurich and Winterthur (night and evening only). The dots take the colours of the scale on the air layer.
+        <p class="key" data-i18n="stations.key">Large dots: Vienna's seven weather stations, each with its number. Small dots: street sensors
+          in Zurich and Winterthur (night and evening only); a sensor's number is in its popup and in the table
+          further down. The dots take the colours of the scale on the air layer.
           On the surface layers they stay white: there the colours stand for the ground, not the air. A dot with
           a dashed rim has no value at that time of day.</p>
       </div>
     </section>
 
     <section aria-labelledby="h-scenarios">
-      <h2 id="h-scenarios">Example scenarios</h2>
-      <p>Chosen by rule: the largest car park and the largest field. Pick one to see the cells before and after.
-        The number is the mean change inside the area, with its band in brackets. The more a change cools, the
+      <h2 id="h-scenarios" data-i18n="scenarios.title">Example scenarios</h2>
+      <p data-i18n="scenarios.intro">Chosen by rule: the largest car park and the largest field. Pick one to see the cells before and after.
+        The number is the mean change inside the area; its band stands below it. The more a change cools, the
         deeper the blue of its card.</p>
-      <h3>Surface by day, Vienna</h3>
+      <h3 data-i18n="scenarios.surface">Surface by day, Vienna</h3>
       <div class="cards" id="cards-surface"></div>
-      <h3>Air at night, Zurich</h3>
+      <h3 data-i18n="scenarios.air">Air at night, Zurich</h3>
       <div class="cards" id="cards-air"></div>
-      <p class="note">The field lies just outside Zurich's city boundary, in the area the model was run for. Its
+      <p class="note" data-i18n="scenarios.field">The field lies just outside Zurich's city boundary, in the area the model was run for. Its
         cells, and the sensor dots of Winterthur, are the only colour the map shows outside the two cities.</p>
       <div class="legend" id="scenario-legend" hidden>
-        <div class="segmented" role="group" aria-label="What the cells show">
-          <button type="button" data-mode="before" aria-pressed="false">Before</button>
-          <button type="button" data-mode="after" aria-pressed="true">After</button>
-          <button type="button" data-mode="change" aria-pressed="false">Change</button>
+        <div class="segmented" role="group" aria-label="What the cells show" data-i18n-aria-label="cells.label">
+          <button type="button" data-mode="before" aria-pressed="false" data-i18n="cells.before">Before</button>
+          <button type="button" data-mode="after" aria-pressed="true" data-i18n="cells.after">After</button>
+          <button type="button" data-mode="change" aria-pressed="false" data-i18n="cells.change">Change</button>
         </div>
         <p class="key" id="scenario-note"></p>
-        <button class="link" type="button" id="scenario-clear">Remove the cells from the map</button>
+        <button class="link" type="button" id="scenario-clear" data-i18n="cells.remove">Remove the cells from the map</button>
       </div>
-      <p class="note">The band combines how much the fold models disagree with the model's typical error
+      <p class="note" data-i18n="scenarios.band">The band combines how far apart the models trained on different parts of the city lie with the model's typical error
         (surface <span data-n="model_mae">0.67</span> °C, night air <span data-n="air_band">0.75</span> °C).
         It is not a confidence interval.</p>
     </section>
 
     <section aria-labelledby="h-table">
-      <h2 id="h-table" tabindex="-1">The values as tables</h2>
-      <p>Everything the map shows by colour, as numbers. Pick a name to find the place on the map.</p>
+      <h2 id="h-table" tabindex="-1" data-i18n="tables.title">The values as tables</h2>
+      <p data-i18n="tables.intro">Everything the map shows by colour, as numbers. Pick a name to find the place on the map.</p>
       <details>
-        <summary>Parks and sealed sites</summary>
-        <p class="key">Surface temperature against the sealed sites, median over the scenes; the coolest first.
+        <summary id="sum-sites" data-i18n="tables.sites">Parks and sealed sites</summary>
+        <p class="key" data-i18n="tables.sites.key">Surface temperature against the sealed sites, median over the scenes; the coolest first.
           The blue behind a number is deeper for a larger area and for more cooling.</p>
         <div id="table-sites"></div>
       </details>
       <details>
-        <summary>Weather stations, Vienna</summary>
-        <p class="key">Air at 2 m against the mean of the six stations below 300 m, in °C. The blue behind a
+        <summary id="sum-stations" data-i18n="tables.stations">Weather stations, Vienna</summary>
+        <p class="key" data-i18n="tables.stations.key">Air at 2 m against the mean of the six stations below 300 m, in °C. The blue behind a
           number is deeper the cooler the air.</p>
         <div id="table-stations"></div>
       </details>
       <details>
-        <summary>Street sensors, Zurich and Winterthur</summary>
-        <p class="key">Night air (02–04 h) against the mean of the sensor network, in °C: what the sensor measured
+        <summary id="sum-sensors" data-i18n="tables.sensors">Street sensors, Zurich and Winterthur</summary>
+        <p class="key" data-i18n="tables.sensors.key">Night air (02–04 h) against the mean of the sensor network, in °C: what the sensor measured
           and what the model said. The blue behind a number is deeper the cooler the air.</p>
         <div id="table-sensors"></div>
       </details>
     </section>
 
     <section aria-labelledby="h-numbers">
-      <h2 id="h-numbers">Headline numbers</h2>
+      <h2 id="h-numbers" data-i18n="numbers.title">Headline numbers</h2>
 
       <div class="group">
-      <h3>Parks against sealed ground</h3>
-      <p class="sub">Surface, late morning, <span data-n="park_scenes">59</span> summer scenes 2013–2026,
+      <h3 data-i18n="numbers.parks">Parks against sealed ground</h3>
+      <p class="sub" data-i18n="numbers.parks.sub">Surface, late morning, <span data-n="park_scenes">59</span> summer scenes 2013–2026,
         <span data-n="parks">95</span> parks, parks away from water:</p>
       <div class="tiles">
-        <div class="tile"><span class="tile-value"><span data-n="park_small">−3.1</span> °C</span><span class="tile-label">small parks, 1–3 ha</span></div>
-        <div class="tile"><span class="tile-value"><span data-n="park_medium">−3.9</span> °C</span><span class="tile-label">medium, 3–30 ha</span></div>
-        <div class="tile"><span class="tile-value"><span data-n="park_large">−5.7</span> °C</span><span class="tile-label">large, ≥ 30 ha (Augarten only)</span></div>
+        <div class="tile"><span class="tile-value"><span data-n="park_small">−3.1</span> °C</span><span class="tile-label" data-i18n="numbers.small">small parks, <span class="nb">1–3 ha</span></span></div>
+        <div class="tile"><span class="tile-value"><span data-n="park_medium">−3.9</span> °C</span><span class="tile-label" data-i18n="numbers.medium">medium, <span class="nb">3–30 ha</span></span></div>
+        <div class="tile"><span class="tile-value"><span data-n="park_large">−5.7</span> °C</span><span class="tile-label" data-i18n="numbers.large">large, <span class="nb">≥ 30 ha</span> (Augarten only)</span></div>
       </div>
       <ul>
-        <li>Water cools more than vegetation: the <span data-n="parks_near_water">31</span> parks within 100 m of
+        <li data-i18n="numbers.water">Water cools more than vegetation: the <span data-n="parks_near_water">31</span> parks within 100 m of
           water are <span data-n="park_near_water">−7.0</span> °C, almost regardless of size.</li>
-        <li>Greener is cooler: about <span data-n="park_ndvi_slope">1.2</span> °C per 0.1 NDVI among the parks away
+        <li data-i18n="numbers.ndvi">Greener is cooler: about <span data-n="park_ndvi_slope">1.2</span> °C per 0.1 NDVI among the parks away
           from water (r = <span data-n="park_ndvi_r">−0.66</span>).</li>
       </ul>
       </div>
 
       <div class="group">
-      <h3>Surface against air, by day</h3>
+      <h3 data-i18n="numbers.gap">Surface against air, by day</h3>
       <ul>
-        <li>At the overpass the surface is <span data-n="gap_median">9.8</span> °C hotter than the air at 2 m
+        <li data-i18n="numbers.gap.median">At the overpass the surface is <span data-n="gap_median">9.8</span> °C hotter than the air at 2 m
           (median of <span data-n="gap_pairs">485</span> station readings).</li>
-        <li>Places with a hotter surface are not measurably warmer in the air: between the six stations below
+        <li data-i18n="numbers.gap.slope">Places with a hotter surface are not measurably warmer in the air: between the six stations below
           300 m the slope is <span data-n="air_per_surface">0.00</span> °C of air per °C of surface.</li>
       </ul>
       </div>
 
       <div class="group">
-      <h3>Air at night, weather stations</h3>
+      <h3 data-i18n="numbers.night">Air at night, weather stations</h3>
       <ul>
-        <li>On hot, calm, clear nights the six stations span <span data-n="night_range">6.2</span> °C at 02–04 h.
+        <li data-i18n="numbers.night.range">On hot, calm, clear nights the six stations span <span data-n="night_range">6.2</span> °C at 02–04 h.
           At the daytime overpass they span <span data-n="day_range">0.6</span> °C.</li>
-        <li>Innere Stadt is <span data-n="night_innere_stadt">+3.0</span> °C warmer than the mean of the six,
+        <li data-i18n="numbers.night.ends">Innere Stadt is <span data-n="night_innere_stadt">+3.0</span> °C warmer than the mean of the six,
           Mariabrunn <span data-n="night_mariabrunn">−3.3</span> °C cooler.</li>
-        <li>More green around a station goes with cooler night air. Six stations: suggestive, not proven.</li>
+        <li data-i18n="numbers.night.green">More green around a station goes with cooler night air. Six stations: suggestive, not proven.</li>
       </ul>
       </div>
 
       <div class="group">
-      <h3>Warming since 1981</h3>
+      <h3 data-i18n="numbers.warming">Warming since 1981</h3>
       <ul>
-        <li>Summers at Hohe Warte warmed by <span data-n="warming_urban">3.1</span> °C from 1981 to 2025.
+        <li data-i18n="numbers.warming.air">Summers at Hohe Warte warmed by <span data-n="warming_urban">3.1</span> °C from 1981 to 2025.
           <span data-n="warming_regional">2.9</span> °C of that also happened in three towns 40–65 km away;
           <span data-n="warming_extra">0.18</span> °C is extra in Vienna.</li>
-        <li><span data-n="converted_ha">1,569</span> ha of the city changed from green to sealed. That land became
+        <li data-i18n="numbers.warming.land"><span data-n="converted_ha">1,569</span> ha of the city changed from green to sealed. That land became
           <span data-n="converted_farmland">0.5</span> °C warmer at the surface than land that stayed farmland.</li>
       </ul>
       </div>
 
       <div class="group">
-      <h3>The two models</h3>
+      <h3 data-i18n="numbers.models">The two models</h3>
       <ul>
-        <li>Surface by day: places the model has not seen are predicted to within <span data-n="model_mae">0.67</span> °C.</li>
-        <li>Air at night, Zurich: held-out sensors to within <span data-n="air_mae">0.63</span> °C
+        <li data-i18n="numbers.models.surface">Surface by day: places the model has not seen are predicted to within <span data-n="model_mae">0.67</span> °C.</li>
+        <li data-i18n="numbers.models.air">Air at night, Zurich: sensors left out of the training to within <span data-n="air_mae">0.63</span> °C
           (R² <span data-n="air_r2">0.65</span>); elevation alone explains little.</li>
-        <li>A car park turned into a park with trees: <span data-n="scenario_surface_tree_park">−2.7</span> °C at the
+        <li data-i18n="numbers.models.park">A car park turned into a park with trees: <span data-n="scenario_surface_tree_park">−2.7</span> °C at the
           surface by day (5.9 ha, Vienna), <span data-n="scenario_air_tree_park">−0.7</span> °C in the night air
           (1.7 ha, Zurich).</li>
       </ul>
       </div>
     </section>
 
+    <section aria-labelledby="h-words">
+      <h2 id="h-words" data-i18n="words.title">Words used here</h2>
+      <dl class="words">
+        <dt data-i18n="words.sealed.t">Sealed</dt>
+        <dd data-i18n="words.sealed.d">Ground under asphalt, concrete or buildings, where no water seeps in.</dd>
+        <dt data-i18n="words.median.t">Median</dt>
+        <dd data-i18n="words.median.d">The middle value: half of the values lie above it, half below.</dd>
+        <dt data-i18n="words.scene.t">Scene, overpass</dt>
+        <dd data-i18n="words.scene.d">One pass of the Landsat satellite over the city, and the picture it takes.</dd>
+        <dt data-i18n="words.ndvi.t">NDVI</dt>
+        <dd data-i18n="words.ndvi.d">A satellite measure of how green the ground is: the higher, the more and the denser the plants.</dd>
+        <dt data-i18n="words.cell.t">Cell</dt>
+        <dd data-i18n="words.cell.d">One square of a model's grid: 90 m for the surface, 30 m for the air.</dd>
+        <dt data-i18n="words.heldout.t">Held out</dt>
+        <dd data-i18n="words.heldout.d">Left out while a model was trained and used to test it afterwards.</dd>
+        <dt data-i18n="words.r.t">r and R²</dt>
+        <dd data-i18n="words.r.d">How well two rows of numbers go together. With r, 1 means exactly and 0 not at all; R² is the share of
+          the differences between places that a model explains.</dd>
+        <dt data-i18n="words.band.t">Band</dt>
+        <dd data-i18n="words.band.d">The range around a scenario's number in which the model's answer may as well lie.</dd>
+      </dl>
+    </section>
+
     <section aria-labelledby="h-limits">
-      <h2 id="h-limits">Limits</h2>
+      <h2 id="h-limits" data-i18n="limits.title">Limits</h2>
       <ul class="groups">
-        <li><strong>Surface is not air.</strong> A park that is 4 °C cooler on the ground is not 4 °C cooler to a
+        <li data-i18n="limits.surface"><strong>Surface is not air.</strong> A park that is 4 °C cooler on the ground is not 4 °C cooler to a
           person. By day the stations show no link between the two.</li>
-        <li><strong>One time of day each.</strong> The surface layers are late morning on clear summer days; the air
+        <li data-i18n="limits.time"><strong>One time of day each.</strong> The surface layers are late morning on clear summer days; the air
           layer is 02–04 h on hot, calm, clear nights. Nothing here is a daily mean or felt temperature.</li>
-        <li><strong>Small parks are blurred.</strong> A 1 ha park is one 100 m measurement that also sees the
+        <li data-i18n="limits.small"><strong>Small parks are blurred.</strong> A 1 ha park is one 100 m measurement that also sees the
           streets around it, so its cooling is a lower bound. Parks under 1 ha are left out.</li>
-        <li><strong>Few stations.</strong> Seven weather stations on open grass cannot say what a street canyon or
+        <li data-i18n="limits.stations"><strong>Few stations.</strong> Seven weather stations on open grass cannot say what a street canyon or
           a pocket park does.</li>
-        <li><strong>The night air model comes from one Swiss city.</strong> Its ranking of places carries over
+        <li data-i18n="limits.swiss"><strong>The night air model comes from one Swiss city.</strong> Its ranking of places carries over
           better than the size of the contrasts.</li>
-        <li><strong>Scenarios compare places, not time.</strong> The models assume that a place made green becomes
+        <li data-i18n="limits.scenarios"><strong>Scenarios compare places, not time.</strong> The models assume that a place made green becomes
           like the places that are green; a new park is not that green for years. Changes under about 1 ha are
           smaller than the band, and for building on fields the sign cannot be trusted.</li>
       </ul>
     </section>
 
     <section class="credits" aria-labelledby="h-sources">
-      <h2 id="h-sources">Data and licences</h2>
+      <h2 id="h-sources" data-i18n="sources.title">Data and licences</h2>
       <ul class="sources">
-        <li><strong>Base map:</strong> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, ODbL.</li>
-        <li><strong>Surface temperature:</strong> Landsat 8/9 Collection 2 Level-2, U.S. Geological Survey, public
+        <li data-i18n="sources.base"><strong>Base map:</strong> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, ODbL.</li>
+        <li data-i18n="sources.surface"><strong>Surface temperature:</strong> Landsat 8/9 Collection 2 Level-2, U.S. Geological Survey, public
           domain; read through the Microsoft Planetary Computer.</li>
-        <li><strong>Greenness (NDVI):</strong> contains modified Copernicus Sentinel data 2022–2026 (Sentinel-2 L2A),
+        <li data-i18n="sources.ndvi"><strong>Greenness (NDVI):</strong> contains modified Copernicus Sentinel data 2022–2026 (Sentinel-2 L2A),
           free and open.</li>
-        <li><strong>Parks, land use, base map of surfaces and buildings, trees, city boundary:</strong>
+        <li data-i18n="sources.vienna"><strong>Parks, land use, base map of surfaces and buildings, trees, city boundary:</strong>
           Datenquelle: Stadt Wien – <a href="https://data.wien.gv.at">data.wien.gv.at</a>, CC BY 4.0
           (Öffentlich zugängliche Grünflächen, Realnutzungskartierung, Flächenmehrzweckkarte, Baumkataster).</li>
-        <li><strong>Vienna weather stations and climate series:</strong> © GeoSphere Austria, CC BY 4.0
+        <li data-i18n="sources.geosphere"><strong>Vienna weather stations and climate series:</strong> © GeoSphere Austria, CC BY 4.0
           (klima-v2, SPARTACUS). Homogenised series: HISTALP (Auer et al. 2007), for non-commercial research.</li>
-        <li><strong>Zurich street sensors and city boundary:</strong> Stadt Zürich (sensors: Umwelt- und
+        <li data-i18n="sources.zurich"><strong>Zurich street sensors and city boundary:</strong> Stadt Zürich (sensors: Umwelt- und
           Gesundheitsschutz, meteoblue; boundary: Stadtkreise), CC0 1.0. <strong>Winterthur:</strong> Stadt
           Winterthur, open use.</li>
-        <li><strong>Weather for choosing the nights in Zurich:</strong> © MeteoSwiss, CC BY 4.0.</li>
-        <li><strong>Land cover outside Vienna's own map:</strong> © ESA WorldCover project 2021 / contains modified
+        <li data-i18n="sources.meteoswiss"><strong>Weather for choosing the nights in Zurich:</strong> © MeteoSwiss, CC BY 4.0.</li>
+        <li data-i18n="sources.cover"><strong>Land cover outside Vienna's own map:</strong> © ESA WorldCover project 2021 / contains modified
           Copernicus Sentinel data (2021), CC BY 4.0; buildings and roads in Zurich © OpenStreetMap contributors, ODbL.</li>
-        <li><strong>Elevation:</strong> Copernicus DEM GLO-30, © DLR e.V. 2010–2014 and © Airbus Defence and Space
+        <li data-i18n="sources.elevation"><strong>Elevation:</strong> Copernicus DEM GLO-30, © DLR e.V. 2010–2014 and © Airbus Defence and Space
           GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA.</li>
-        <li><strong>Built-up surface and building height:</strong> GHSL, © European Union (JRC), CC BY 4.0.</li>
-        <li><strong>Map library:</strong> Leaflet, BSD 2-Clause.</li>
+        <li data-i18n="sources.ghsl"><strong>Built-up surface and building height:</strong> GHSL, © European Union (JRC), CC BY 4.0.</li>
+        <li data-i18n="sources.leaflet"><strong>Map library:</strong> Leaflet, BSD 2-Clause.</li>
+      <li data-i18n="sources.search"><strong>Address search:</strong> Nominatim, the search service of the OpenStreetMap Foundation
+          (<a href="https://operations.osmfoundation.org/policies/nominatim/">usage policy</a>); data © OpenStreetMap
+          contributors, ODbL. What is typed into the search is sent to nominatim.openstreetmap.org only when an
+          address search is started. Parks, stations and sensors are found by the page itself.</li>
       </ul>
-      <p class="note">Full list with download routes:
+      <p class="note" data-i18n="sources.more">Full list with download routes:
         <a href="https://github.com/GjergjBrestovci/HeatMap-Predict/blob/main/docs/datasets.md">docs/datasets.md</a>.
         Methods and all numbers: the
         <a href="https://github.com/GjergjBrestovci/HeatMap-Predict#readme">README</a>.
@@ -266,26 +301,53 @@
     </div>
   </aside>
   <main class="map-wrap">
-    <section class="map-legend" id="map-legend" aria-label="Colour scale of the map" tabindex="-1" hidden>
+    <form class="search" id="search" role="search" aria-label="Place search" data-i18n-aria-label="search.label">
+      <button class="search-open" id="search-open" type="button" aria-expanded="false" aria-controls="search-field"
+        aria-label="Search for a place" data-i18n-aria-label="search.open">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+      </button>
+      <div class="search-field" id="search-field">
+        <svg class="search-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+        <label class="sr-only" for="search-input" data-i18n="search.find">Find a place</label>
+        <input id="search-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false"
+          aria-controls="search-list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"
+          maxlength="120" placeholder="Address, park, station …" data-i18n-placeholder="search.placeholder">
+        <button class="search-clear" id="search-clear" type="button" aria-label="Clear the search"
+          data-i18n-aria-label="search.clear" hidden>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="search-drop" id="search-drop" hidden>
+        <ul id="search-list" role="listbox" aria-label="Places found" data-i18n-aria-label="search.list"></ul>
+        <p class="search-status" id="search-status" hidden></p>
+        <p class="search-credit" id="search-credit" data-i18n="search.credit" hidden>Addresses:
+          <a href="https://nominatim.org">Nominatim</a>, ©
+          <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</p>
+      </div>
+    </form>
+    <section class="map-legend" id="map-legend" aria-label="Colour scale of the map" data-i18n-aria-label="legend.label" tabindex="-1" hidden>
       <p class="ml-title" id="legend-title"></p>
       <div class="ml-bar">
         <canvas class="ramp" id="legend-ramp" width="255" height="1" aria-hidden="true"></canvas>
-        <div class="ml-bands" id="legend-bands" role="group" aria-label="Show one temperature range only"></div>
+        <div class="ml-bands" id="legend-bands" role="group" aria-label="Show one temperature range only" data-i18n-aria-label="legend.bands"></div>
         <span class="ml-marker" id="legend-marker" hidden></span>
       </div>
       <div class="ticks" id="legend-ticks" aria-hidden="true"></div>
       <div class="ml-foot">
         <p class="readout" id="readout"></p>
-        <button class="link ml-all" type="button" id="legend-all" hidden>Show all</button>
+        <button class="link ml-all" type="button" id="legend-all" data-i18n="legend.all" hidden>Show all</button>
       </div>
     </section>
-    <div id="map" role="application" aria-label="Map of Vienna with the result layers"></div>
+    <div id="map" role="region" aria-label="Map of Vienna with the result layers"></div>
+    <span class="crosshair" aria-hidden="true"></span>
     <p class="sr-only" id="announce" aria-live="polite"></p>
-    <p class="load-error" id="load-error" role="status">Loading the map …</p>
-    <noscript><p class="load-error">This map needs JavaScript. The numbers are in the README of the project.</p></noscript>
+    <p class="load-error" id="load-error" role="status" data-i18n="loading">Loading the map …</p>
+    <noscript><p class="load-error">This map needs JavaScript. The numbers are in the README of the project. / Diese Karte braucht JavaScript. Die Zahlen stehen im README des Projekts.</p></noscript>
   </main>
 </div>
 <script src="vendor/leaflet/leaflet.js"></script>
+<script src="core.js"></script>
+<script src="texts.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

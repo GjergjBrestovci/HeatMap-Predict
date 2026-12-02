@@ -40,7 +40,8 @@ the Pages workflow puts a copy there when it publishes.
 ## Results map
 
 **<https://gjergjbrestovci.github.io/HeatMap-Predict/>** shows the results below on one
-interactive page (Leaflet on an OpenStreetMap base map, works on a phone):
+interactive page (Leaflet on an OpenStreetMap base map, works on a phone), in English and
+in German ([auf Deutsch](https://gjergjbrestovci.github.io/HeatMap-Predict/#lang=de)):
 
 ![The results map: surface temperature by day, parks, sealed sites and weather stations](docs/map/vienna_surface.jpg)
 
@@ -61,9 +62,36 @@ interactive page (Leaflet on an OpenStreetMap base map, works on a phone):
   after and the change with its band.
 - **Tables:** parks, sealed sites, stations and sensors as numbers, each row a button that
   finds the place on the map, for anyone who cannot point at a colour.
-- A side panel with what each layer is, the headline numbers, the limits, and the data
-  sources with their licences. The address of the page holds the layer, the scenario and the
-  view, so a view can be passed on as a link.
+- **Place search:** the field in the corner of the map (a button on a phone) finds the
+  page's own parks, sealed sites, stations, sensors and scenarios by name while typing, with
+  no network: "tuerkenschanz" and "Kongresspark" find Türkenschanzpark and Kongreßpark. An
+  address or any other place in Vienna or Zurich is looked up only when the reader picks
+  "Search addresses …" in the list. The map goes there, sets a pin and says what a click at
+  that point would: the value of the layer in view.
+- **German:** the DE/EN switch beside the title turns the whole page: panel, layer names,
+  scale, popups, tables, search and error texts, with a decimal comma (−3,1 °C). The choice is
+  part of the address (`#lang=de&layer=…`); an address without it is English.
+- A side panel with what each layer is, the headline numbers, the words used, the limits, and
+  the data sources with their licences. The address of the page holds the language, the layer,
+  the scenario and the view, so a view can be passed on as a link.
+
+**The address search uses the public Nominatim server of the OpenStreetMap Foundation**, under
+its [usage policy](https://operations.osmfoundation.org/policies/nominatim/). What that asks
+of this page, and how the page keeps to it:
+
+| The policy asks | The page |
+|---|---|
+| no search while typing (auto-complete is forbidden) | typing only searches the page's own names; a call is made when the reader picks the search line |
+| at most one request a second, one at a time | calls are queued 1.1 s apart; one city per call, the second city only if the first had nothing or the reader asks |
+| no repeated identical queries | answers are kept for the visit and reused |
+| a Referer that identifies the application | the browser sends the page's address; nothing else about the reader is added |
+| attribution | "Addresses: Nominatim, © OpenStreetMap contributors" under the answers, and a line in "Data and licences" |
+| be able to switch the service off or to another one | `GEOCODER` at the top of `site/app.js`: another `url`, or `null` for no address search |
+| no personal data | the page says before the call that the typed text goes to nominatim.openstreetmap.org |
+
+The limit of one request a second holds for all readers of the page together; with more than a
+handful of readers searching at once, the page needs its own geocoder or a paid one. If the
+service cannot be reached, the page says so and the search of its own places goes on working.
 
 Nothing on the page is told by colour alone: the cool and the warm end of the scale are
 named, every value can be read as a number and in words ("2.6 °C warmer than the city
@@ -71,9 +99,16 @@ average"), parks have a light casing, sealed sites a dashed outline, and a picke
 dark edge. That is for readers who cannot tell red from green: checked with a simulation of
 deuteranopia, protanopia and tritanopia. With no colour vision at all the cool and the warm
 end of the scale are the same grey; the words, the numbers and the tables still tell them apart. On a phone the map sits on
-top and the panel is a sheet below it; controls are 44 px high.
+top and the panel is a sheet below it; controls are 44 px high. Without a pointer: the first
+Tab stop leads to the search, and with the map in focus the arrow keys move it and Enter
+reads the value at its middle, where a cross stands.
 
-The page is plain HTML and JavaScript in `site/`, with no build step. Its data files in
+The page is plain HTML and JavaScript in `site/`, with no build step: `index.html` is the
+English page, `texts.js` holds the German of it and every text the script writes in both
+languages, `core.js` the parts that need no page (number formats, name matching, the address
+question), `app.js` the map. A German text has no result in it: where the English page has
+`<span data-n="…">0.67</span>` the German text has the empty span and takes the number from
+there, so there is one copy of every number and of every data file. Its data files in
 `site/data/` (1.7 MB) are written by `python -m uhi.site_export`, which reads the tables in
 `results/`, recomputes the maps the way the analysis steps do, and stops if they do not
 match the committed numbers. Nothing new is analysed there.
@@ -95,7 +130,11 @@ gh run download --name air-model-bundle --dir data/cache
 The fitted models are artifacts of the last `model` and `air-model` runs and expire after 90
 days; after that, run those two steps again first. `.github/workflows/pages.yml` publishes
 `site/` with GitHub Pages on every push to `main` that touches it. The tests check that the
-numbers in the side panel and the exported sites and scenarios are the ones in `results/`.
+numbers in the side panel and the exported sites and scenarios are the ones in `results/`
+(`tests/test_site_export.py`), that the German page has a text for every key of the English
+one with the same numbers and gaps, and, with Node, the number formats, the name matching and
+the address question (`tests/test_site_page.py`). The page itself was checked in a headless
+browser; that is not part of the test suite.
 
 ## Multi-scene analysis: parks vs sealed areas, summers 2013–2026
 
