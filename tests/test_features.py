@@ -212,3 +212,17 @@ def test_change_band_and_training_range():
     X = np.column_stack([np.linspace(0, 1, 101), np.linspace(10, 20, 101)])
     limits = ms.training_range(X)
     assert ms.outside_range(np.array([[0.5, 15.0], [1.5, 15.0], [-1.0, 30.0]]), limits).tolist() == [0, 1, 2]
+
+
+def test_splits_at_zero_are_told_from_splits_on_dust():
+    from sklearn.ensemble import HistGradientBoostingRegressor
+    rng = np.random.default_rng(4)
+    share = np.where(rng.random(3000) < 0.6, 0.0, rng.random(3000))  # a share that is zero in most places
+    other = rng.normal(size=3000)
+    y = (share > 0) * 2.0 + other + rng.normal(scale=0.1, size=3000)
+    clean = HistGradientBoostingRegressor(max_iter=20, random_state=0).fit(np.column_stack([share, other]), y)
+    found = ms.tiny_splits([clean])
+    assert found["splits"] > 100 and found["at_zero"] >= 1 and found["beside_zero_below_a_millionth"] == 0
+    dusty = np.where(share == 0, rng.normal(scale=1e-17, size=3000), share)  # what a Fourier transform leaves of zero
+    noisy = HistGradientBoostingRegressor(max_iter=20, random_state=0).fit(np.column_stack([dusty, other]), y)
+    assert ms.tiny_splits([noisy])["beside_zero_below_a_millionth"] >= 1
