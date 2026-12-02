@@ -145,19 +145,22 @@ def change_band(before: np.ndarray, after: np.ndarray, held_out_mae: float) -> t
 
 
 def tiny_splits(models: list, below: float = 1e-6) -> dict:
-    """How many splits of fitted boosting models sit at a threshold smaller than `below` in size.
+    """How many splits of fitted boosting models sit at zero, and how many just beside it.
 
-    A share or a mean that is zero should be exactly zero. A model with many splits this close
-    to zero is splitting on numerical dust in its features, not on the city.
+    A split at exactly zero asks a real question: is there any rail, water or forest
+    nearby, or none. A split at a threshold smaller than `below` that is not zero has no
+    such meaning: a share or a mean that is zero should be exactly zero, and a model with
+    such splits is splitting on numerical dust in its features, not on the city.
     """
-    splits = tiny = 0
+    splits = at_zero = dust = 0
     for model in models:
         for step in model._predictors:
             for tree in step:
-                inner = tree.nodes[tree.nodes["is_leaf"] == 0]
-                splits += len(inner)
-                tiny += int((np.abs(inner["num_threshold"]) < below).sum())
-    return {"splits": int(splits), "below_a_millionth": int(tiny)}
+                threshold = tree.nodes["num_threshold"][tree.nodes["is_leaf"] == 0]
+                splits += len(threshold)
+                at_zero += int((threshold == 0).sum())
+                dust += int(((threshold != 0) & (np.abs(threshold) < below)).sum())
+    return {"splits": int(splits), "at_zero": int(at_zero), "beside_zero_below_a_millionth": int(dust)}
 
 
 def training_range(X: np.ndarray) -> np.ndarray:
