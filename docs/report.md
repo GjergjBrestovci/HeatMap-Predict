@@ -223,9 +223,9 @@ model trained on other blocks.
   error; R² 0.96). Most of the map lies between −7.5 °C (forest, water) and +5.6 °C
   (dense city, industry).
 - For 60 parks of part 1, prediction and measurement agree closely (r = 0.97, mean error
-  0.44 °C).
+  0.43 °C).
 - On the 148 cells really built over between 2014 and 2022 the average is right (observed
-  +0.59 °C, predicted +0.51 to +0.96 °C), but cell by cell the link is weak (r = 0.20 to 0.43).
+  +0.59 °C, predicted +0.46 to +0.90 °C), but cell by cell the link is weak (r = 0.13 to 0.36).
 - It relies on greenness by far the most, then on forest and water nearby, then on
   buildings and their height.
 
@@ -253,10 +253,10 @@ gives the mean change inside the changed area, with the band in brackets.
 
 | Scenario | Surface by day (Vienna) | Air at night (Zurich) |
 |---|---:|---:|
-| Car park → park with trees | −2.7 °C (−3.6 to −1.7) | −0.7 °C (−1.5 to +0.1) |
-| Car park → lawn | −1.6 °C (−2.4 to −0.7) | −0.7 °C (−1.4 to +0.1) |
+| Car park → park with trees | −2.8 °C (−3.8 to −1.9) | −0.7 °C (−1.5 to +0.1) |
+| Car park → lawn | −1.6 °C (−2.4 to −0.8) | −0.7 °C (−1.4 to +0.1) |
 | 1 ha of the car park → pocket park with trees | −0.7 °C (−1.5 to +0.1) | −0.4 °C (−1.2 to +0.3) |
-| Field → built over | −0.3 °C (−1.1 to +0.5) | +1.2 °C (+0.4 to +2.0) |
+| Field → built over | −0.4 °C (−1.3 to +0.4) | +1.2 °C (+0.4 to +2.0) |
 
 The car park is 5.9 ha in Vienna and 1.7 ha in Zurich, the field 205 ha and 68 ha. The tree
 park at the surface agrees with part 1 (medium parks: −3.9 °C). The pocket park shows the
@@ -295,7 +295,7 @@ for the surface, and rows of housing 15 m high for the air.
 **What does not hold, or is not shown.**
 
 - A surface difference is not an air difference. By day the stations show no link at all.
-  "This car park becomes 2.7 °C cooler as a park" is a statement about the ground.
+  "This car park becomes 2.8 °C cooler as a park" is a statement about the ground.
 - That built-up surroundings make the night air warmer fits the data, but rests on six
   stations on open ground.
 - That the city's growth left the air unchanged is not shown: neither of the two city
@@ -339,3 +339,11 @@ for the surface, and rows of housing 15 m high for the air.
   Winterthur, Fachstelle Umwelt: city network, open use. © MeteoSwiss, CC BY 4.0.
 - © ESA WorldCover project 2021 / contains modified Copernicus Sentinel data (2021),
   CC BY 4.0. © OpenStreetMap contributors, ODbL.
+
+**Changed on 2 December 2026.** The surface model was fitted again after a fault in its
+input was found: where a share within 150 m or 500 m was zero, a Fourier transform left
+numerical dust instead of zero, and a fifth of the model's splits rested on that dust. The
+means are now exact sums. The earlier numbers were the fitted model's own; they moved a
+little: error on places not seen 0.67 → 0.67 °C, car park to tree park −2.7 → −2.8 °C, to
+lawn −1.6 → −1.6 °C, field built over −0.3 → −0.4 °C, conversions predicted +0.51 to +0.96 →
++0.46 to +0.90 °C. The air model changed by less than 0.00001 °C and was left as it was.
