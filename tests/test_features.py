@@ -214,6 +214,25 @@ def test_change_band_and_training_range():
     assert ms.outside_range(np.array([[0.5, 15.0], [1.5, 15.0], [-1.0, 30.0]]), limits).tolist() == [0, 1, 2]
 
 
+def test_layer_record_names_the_city_the_model_saw(tmp_path):
+    import os
+
+    from uhi import layout
+    layers = {"cover": np.arange(12, dtype="uint8").reshape(3, 4), "ndvi": np.linspace(0, 1, 12, dtype="float32").reshape(3, 4)}
+    (tmp_path / "layout").mkdir()
+    for name, when in (("fmzk_000.npz", 1795000000), ("fmzk_001.npz", 1796200000), ("baumkataster.csv", 1796300000)):
+        (tmp_path / "layout" / name).write_bytes(b"x")
+        os.utime(tmp_path / "layout" / name, (when, when))
+    record = layout.layer_record(tmp_path, layers)
+    assert record["fetched"] == {"land_cover_and_heights": ["2026-11-18", "2026-12-02"], "tree_register": "2026-12-03"}
+    assert set(record["sha256"]) == {"cover", "ndvi"} and all(len(h) == 64 for h in record["sha256"].values())
+    changed = dict(layers, cover=layers["cover"].copy())
+    changed["cover"][0, 0] = 9
+    again = layout.layer_record(tmp_path, changed)
+    assert again["sha256"]["cover"] != record["sha256"]["cover"] and again["sha256"]["ndvi"] == record["sha256"]["ndvi"]
+    assert layout.layer_record(tmp_path / "nothing", layers)["fetched"] == {"land_cover_and_heights": None, "tree_register": None}
+
+
 def test_splits_at_zero_are_told_from_splits_on_dust():
     from sklearn.ensemble import HistGradientBoostingRegressor
     rng = np.random.default_rng(4)
