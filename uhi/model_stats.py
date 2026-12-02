@@ -144,6 +144,22 @@ def change_band(before: np.ndarray, after: np.ndarray, held_out_mae: float) -> t
     return mean, mean - half, mean + half
 
 
+def tiny_splits(models: list, below: float = 1e-6) -> dict:
+    """How many splits of fitted boosting models sit at a threshold smaller than `below` in size.
+
+    A share or a mean that is zero should be exactly zero. A model with many splits this close
+    to zero is splitting on numerical dust in its features, not on the city.
+    """
+    splits = tiny = 0
+    for model in models:
+        for step in model._predictors:
+            for tree in step:
+                inner = tree.nodes[tree.nodes["is_leaf"] == 0]
+                splits += len(inner)
+                tiny += int((np.abs(inner["num_threshold"]) < below).sum())
+    return {"splits": int(splits), "below_a_millionth": int(tiny)}
+
+
 def training_range(X: np.ndarray) -> np.ndarray:
     """Per feature, the lowest and highest value in the training data: shape (2, features)."""
     return np.stack([np.nanmin(X, axis=0), np.nanmax(X, axis=0)])
