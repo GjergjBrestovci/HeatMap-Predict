@@ -45,7 +45,9 @@
   var english = { page: {}, attributes: [], numbers: [], description: '' }; // index.html as it came: the English of the page
   var failure = null;     // why the map could not be loaded, if it could not
   var tables = {};        // id of a table -> its rows, each with the place it shows
-  var siteRows = [], stationRows = [], sensorRows = [];
+  var siteRows = [], stationRows = [], sensorRows = [], carParkRows = [], parkRows = [];
+  // What if: the prepared sites (car parks, and the parks of the study), each with its changes as scenarios
+  var whatIf = { sites: [], scenarios: [], ofPark: {}, outlines: {}, hidden: null };
   var waiting = [];       // what waits for the map layer to be readable
   var credit = '';        // the line of sources in the corner of the map, as it was last written
   var search = { index: [], items: [], active: -1, typed: '', addresses: null, asked: 0, cache: {}, marker: null, place: null };
@@ -88,7 +90,18 @@
 
   function placeName(name) { return named('places', name); }
   function siteName(p) { return p.kind === 'sealed' ? named('sites', p.name) : p.name; }
-  function scenarioTitle(s) { return named('scenarios', s.id, s.title); }
+  function scenarioTitle(s) {
+    if (s.whatIf) return t('whatif.title', { site: siteLabel(s.whatIf), change: t('whatif.to.' + s.cover) });
+    return named('scenarios', s.id, s.title);
+  }
+
+  // A what-if site by name. The land-use map has no names for car parks: they go by district and rank by size.
+  function siteLabel(site) {
+    var p = site.p;
+    return p.kind === 'car_park' ? t('whatif.carpark', { district: p.district_name, n: p.number }) : p.name;
+  }
+
+  function allScenarios() { return meta.scenarios.concat(whatIf.scenarios); }
   function sensorName(p) { return t('sensor.name', { city: placeName(p.city), name: p.name }); }
 
   function getJSON(file) {
@@ -527,6 +540,9 @@
     tint('#table-sites td:nth-child(4)', cooling);
     tint('#table-stations td', cooling);
     tint('#table-sensors td', cooling);
+    fillTable('table-carparks', 'sum-carparks', ['carpark', 'ha', 'trees', 'lawn'], carParkRows);
+    fillTable('table-parks', 'sum-parks', ['park', 'ha', 'housing', 'ascarpark'], parkRows);
+    tint('#table-carparks td:nth-child(n+3)', cooling); // building over a park warms: blue stands for cooler, so that table has none
   }
 
   function showOnMap(layer, toggle) {
@@ -589,7 +605,11 @@
       onEachFeature: function (feature, layer) {
         var p = feature.properties;
         layer.bindTooltip(function () { return esc(siteName(p)) + ': ' + signed(p.delta_c) + ' °C'; }, { sticky: true, direction: 'top' });
-        layer.bindPopup(function () { return sitePopup(p); }, { maxWidth: 300 });
+        layer.bindPopup(function () {
+          var site = whatIf.ofPark[p.name];
+          return sitePopup(p) + (site ? '<h4 class="wi-head">' + esc(t('whatif.park')) + '</h4>' + whatIfBlock(site) : '');
+        }, { maxWidth: 300 });
+        if (whatIf.ofPark[p.name]) whatIf.ofPark[p.name].park = layer;
         layer.on('mouseover', function () { layer.setStyle({ weight: 3 }); clearReading(); });
         layer.on('mouseout', function () { shapes.resetStyle(layer); });
         siteRows.push({
@@ -605,6 +625,7 @@
       }
     });
     layers.sites = L.layerGroup([casing, shapes]).addTo(map);
+    layers.siteShapes = shapes;
     siteRows.sort(function (a, b) { return a.delta - b.delta; });
   }
 
@@ -755,12 +776,24 @@
     if (layers.outlines) map.removeLayer(layers.outlines);
     layers.outlines = L.layerGroup();
     var groups = {};
+    whatIf.outlines = {};
     meta.scenarios.forEach(function (s) {
+      // the example "largest car park" is one of the prepared car parks: on the map it is that site, drawn once
+      var twin = meta.what_if && s.model === meta.what_if.model && whatIf.sites.some(function (site) {
+        var b = site.scenarios[0].bounds, c = [(s.bounds[0][0] + s.bounds[1][0]) / 2, (s.bounds[0][1] + s.bounds[1][1]) / 2];
+        return site.p.kind === 'car_park' && Math.abs(site.p.area_ha - s.area_ha) < 0.1 &&
+          c[0] > b[0][0] && c[0] < b[1][0] && c[1] > b[0][1] && c[1] < b[1][1];
+      });
+      if (twin && state.scenario !== s) return;
       var key = s.model + JSON.stringify(s.bounds);
       (groups[key] = groups[key] || []).push(s);
     });
+    // every car park that was prepared; a park has its own shape, and gets an outline here only while its change is shown
+    whatIf.sites.forEach(function (site) {
+      if (site.p.kind === 'car_park' || (state.scenario && state.scenario.whatIf === site)) groups['site ' + site.p.site] = site.scenarios;
+    });
     Object.keys(groups).sort(function (a, b) { return groups[b][0].area_ha - groups[a][0].area_ha; }).forEach(function (key) {
-      var here = groups[key];
+      var here = groups[key], site = here[0].whatIf;
       var showsCells = state.scenario && state.scenario.model === here[0].model;
       // a light casing under the dashes keeps the outline readable on dark red and dark blue
       L.geoJSON(here[0].outline, { pane: 'outlines', interactive: false, style: { color: PAPER, weight: 4.5, opacity: 0.85, fill: false } })
@@ -769,7 +802,13 @@
         pane: 'outlines', interactive: !showsCells, bubblingMouseEvents: false,
         style: { color: SCENARIO, weight: 2.5, dashArray: '7 5', fillColor: SCENARIO, fillOpacity: showsCells ? 0 : 0.12 }
       });
-      if (!showsCells) {
+      if (!showsCells && site) {
+        outline.bindTooltip(function () { return esc(t('whatif.tip', { site: siteLabel(site) })); }, { sticky: true, direction: 'top' });
+        outline.bindPopup(function () {
+          return '<h4>' + esc(siteLabel(site)) + '</h4><p class="dim">' +
+            esc(t('whatif.kind.car_park', { ha: plain(site.p.area_ha), district: site.p.district_name })) + '</p>' + whatIfBlock(site);
+        }, { maxWidth: 300 });
+      } else if (!showsCells) {
         outline.bindTooltip(function () {
           return esc(t('outline.tip', { titles: here.map(scenarioTitle).join(' / ') }));
         }, { sticky: true, direction: 'top' });
@@ -777,14 +816,97 @@
           return '<h4>' + esc(t('outline.title', { place: placeName(here[0].place) })) + '</h4><p class="dim">' +
             esc(t('model.' + here[0].model)) + ' · ' + plain(here[0].area_ha) + ' ha</p>' +
             here.map(function (s) {
-              return '<p><strong>' + esc(scenarioTitle(s)) + ':</strong> ' + scenarioValue(s.inside) + ' (' + range(s.inside) + ')' +
-                '<button class="link" type="button" data-pick="' + s.id + '">' + esc(t('outline.show')) + '</button></p>';
+              return '<p><strong>' + esc(scenarioTitle(s)) + ':</strong> ' + scenarioValue(s.inside) + ' (' + range(s.inside) + ')</p>' +
+                '<button class="pick" type="button" data-pick="' + s.id + '">' + esc(t('outline.show')) + '</button>';
             }).join('');
         }, { maxWidth: 300 });
       }
+      if (site) whatIf.outlines[site.p.site] = outline;
       outline.addTo(layers.outlines);
     });
     if ($('show-scenarios').checked) layers.outlines.addTo(map);
+  }
+
+  // ------------------------------------------------------------------ what if: the prepared sites
+
+  // Each site of data/what_if.geojson with its changes; a change is a scenario like the examples, with its own cells.
+  function addWhatIf(collection) {
+    collection.features.forEach(function (f) {
+      var p = f.properties, b = L.geoJSON(f).getBounds(), site = { p: p, park: null };
+      site.scenarios = p.changes.map(function (c) {
+        return {
+          id: c.id, whatIf: site, cover: c.cover, model: meta.what_if.model, place: meta.what_if.place, area_ha: p.area_ha,
+          cells_file: c.cells_file, cell_m: meta.what_if.cell_m, outline: f.geometry,
+          bounds: [[b.getSouth(), b.getWest()], [b.getNorth(), b.getEast()]],
+          inside: c.inside || null, around: c.around || null, strongest: c.strongest_change_c,
+          cells_outside_training_range: c.cells_outside_training_range
+        };
+      });
+      whatIf.sites.push(site);
+      whatIf.scenarios = whatIf.scenarios.concat(site.scenarios);
+      if (p.kind === 'park') whatIf.ofPark[p.name] = site;
+    });
+  }
+
+  function changeOf(site, cover) {
+    var s = site.scenarios.filter(function (x) { return x.cover === cover; })[0];
+    return s && s.inside ? signed(s.inside.change_c) : t('noValue');
+  }
+
+  // After the parks and the car parks are on the map: their rows in the tables and their names in the search.
+  function listWhatIf() {
+    whatIf.sites.forEach(function (site) {
+      var p = site.p, car = p.kind === 'car_park';
+      (car ? carParkRows : parkRows).push({
+        show: function () { showWhatIfSite(site); },
+        cells: function () {
+          return [siteLabel(site), plain(p.area_ha)].concat(site.scenarios.map(function (s) { return changeOf(site, s.cover); }));
+        }
+      });
+      if (!car) return; // a park is in the search already, and its popup holds the choice
+      search.index.push(C.entry([p.name, TEXTS.en.ui['whatif.carpark'].replace('{district}', p.district_name).replace('{n}', p.number)], {
+        name: function () { return siteLabel(site); },
+        detail: function () { return t('search.kind.carpark', { ha: plain(p.area_ha) }); },
+        pick: function () { showWhatIfSite(site); }
+      }));
+    });
+  }
+
+  // What the model says about a site today and after each change, with a button per change that redraws the cells.
+  function whatIfBlock(site) {
+    var p = site.p, first = site.scenarios[0];
+    var html = p.kind === 'car_park' && p.building_share >= 0.4
+      ? '<p class="dim">' + esc(t('whatif.building', { share: percent(p.building_share) })) + '</p>' : '';
+    if (first.inside) html += '<p>' + esc(t('whatif.today', { before: signed(first.inside.before_c), n: first.inside.cells })) + '</p>';
+    site.scenarios.forEach(function (s) {
+      var name = t('whatif.to.' + s.cover), text;
+      name = name.charAt(0).toUpperCase() + name.slice(1);
+      if (s.inside) {
+        text = t('whatif.result', {
+          after: signed(s.inside.before_c + s.inside.change_c), change: signed(s.inside.change_c),
+          low: signed(s.inside.low_c), high: signed(s.inside.high_c)
+        }) + (s.inside.low_c < 0 && s.inside.high_c > 0 ? ' ' + t('whatif.zero') : '');
+      } else text = t('whatif.noInside', { strongest: signed(s.strongest) });
+      html += '<p><strong>' + esc(name) + ':</strong> ' + esc(text) + '</p>' +
+        '<button class="pick" type="button" data-pick="' + s.id + '">' + esc(t('outline.show')) + '</button>';
+    });
+    return html + '<p class="dim">' + esc(t('whatif.foot')) + '</p>';
+  }
+
+  // A site picked in a table or in the search: on the map, with its popup open.
+  function showWhatIfSite(site) {
+    if (state.scenario) selectScenario(null); // while cells are shown the sites do not take clicks
+    if (site.park) { showOnMap(site.park, 'show-sites'); return; }
+    if (!$('show-scenarios').checked) $('show-scenarios').click();
+    showOnMap(whatIf.outlines[site.p.site], 'show-scenarios');
+  }
+
+  // While a park's change is shown, the park's own shape would cover the cells: it leaves the map for that time.
+  function hidePark(layer) {
+    if (whatIf.hidden === layer) return;
+    if (whatIf.hidden) layers.siteShapes.addLayer(whatIf.hidden);
+    whatIf.hidden = layer;
+    if (layer) layers.siteShapes.removeLayer(layer);
   }
 
   function cellValue(cell, mode) {
@@ -837,9 +959,10 @@
     if (!s) return;
     if (s.failed) { note.textContent = t('scenario.failed'); return; }
     if (!cellCache[s.id]) { note.textContent = t('scenario.loading'); return; }
-    note.innerHTML = t('scenario.note', { // the text has its own mark-up; the names are escaped here
-      title: esc(scenarioTitle(s)), place: esc(placeName(s.place)), ha: plain(s.area_ha), inside: scenarioValue(s.inside),
-      range: range(s.inside), around: scenarioValue(s.around), cells: cellCache[s.id].cells.length, m: s.cell_m
+    note.innerHTML = t(s.inside ? 'scenario.note' : 'scenario.noteNone', { // the text has its own mark-up; the names are escaped here
+      title: esc(scenarioTitle(s)), place: esc(placeName(s.place)), ha: plain(s.area_ha),
+      inside: s.inside ? scenarioValue(s.inside) : '', range: s.inside ? range(s.inside) : '',
+      around: scenarioValue(s.around), cells: cellCache[s.id].cells.length, m: s.cell_m
     }) + (s.cells_outside_training_range ? esc(t('scenario.beyond', { n: s.cells_outside_training_range })) : '');
   }
 
@@ -852,6 +975,7 @@
     $('scenario-legend').hidden = !s;
     pressOnly($('scenario-legend'), 'data-mode', state.mode);
     map.closePopup();
+    hidePark(s && s.whatIf ? s.whatIf.park : null);
     drawOutlines();
     if (!s) { refresh(); return; }
     setRaster(s.model === 'surface' ? 'surface_model' : 'air_night');
@@ -892,7 +1016,7 @@
     return {
       lang: LANGUAGES.indexOf(found.lang) >= 0 ? found.lang : null,
       layer: known ? found.layer : null,
-      scenario: meta && meta.scenarios.filter(function (s) { return s.id === found.scenario; })[0] || null,
+      scenario: meta && allScenarios().filter(function (s) { return s.id === decodeURIComponent(found.scenario || ''); })[0] || null,
       view: view.length === 3 && view.every(isFinite) && Math.abs(view[1]) <= 85 && Math.abs(view[2]) <= 180 ? view : null
     };
   }
@@ -942,6 +1066,7 @@
     map.fitBounds(L.latLngBounds(meta.rasters.surface_observed.bounds));
 
     addLimits(parts[1]);
+    if (parts[5]) addWhatIf(parts[5]);
     Object.keys(cities).forEach(function (view) { // before the parks: a city's own name comes first in the search
       search.index.push(C.entry([TEXTS.en.ui['city.' + view], TEXTS.de.ui['city.' + view]], {
         name: function () { return t('city.' + view); },
@@ -951,6 +1076,7 @@
     });
     addSites(parts[2]);
     addStations(parts[3], parts[4]);
+    listWhatIf();
     meta.scenarios.forEach(function (s) {
       search.index.push(C.entry([s.title, TEXTS.de.names.scenarios[s.id] || s.title], {
         name: function () { return scenarioTitle(s); },
@@ -970,10 +1096,12 @@
     labelMap();
     $('load-error').hidden = true;
     writeAddress();
-    ['table-sites', 'table-stations', 'table-sensors'].forEach(function (id) {
+    ['table-sites', 'table-stations', 'table-sensors', 'table-carparks', 'table-parks'].forEach(function (id) {
       $(id).addEventListener('click', function (event) {
         var i = event.target.getAttribute('data-row');
-        if (i !== null) showOnMap(tables[id][i].layer, tables[id][i].toggle);
+        if (i === null) return;
+        var row = tables[id][i];
+        if (row.show) row.show(); else showOnMap(row.layer, row.toggle);
       });
     });
 
@@ -1009,7 +1137,7 @@
       var view = event.target.getAttribute && event.target.getAttribute('data-view');
       if (view && cities[view]) showCity(view);
       var pick = event.target.getAttribute && event.target.getAttribute('data-pick');
-      if (pick) selectScenario(meta.scenarios.filter(function (s) { return s.id === pick; })[0]);
+      if (pick) selectScenario(allScenarios().filter(function (s) { return s.id === pick; })[0]);
     });
 
     map.on('zoomend', function () { updateCrisp(); labelStations(); });
@@ -1356,7 +1484,8 @@
   });
 
   getJSON('meta.json').then(function (m) {
-    return Promise.all([m, getJSON(m.boundary.file), getJSON(m.sites.file), getJSON(m.stations.file), getJSON(m.sensors.file)]);
+    return Promise.all([m, getJSON(m.boundary.file), getJSON(m.sites.file), getJSON(m.stations.file), getJSON(m.sensors.file),
+      m.what_if ? getJSON(m.what_if.file) : null]);
   }).then(start).catch(function (error) {
     failure = error.message;
     $('load-error').hidden = false;

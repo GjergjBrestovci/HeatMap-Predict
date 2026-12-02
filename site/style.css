@@ -304,6 +304,14 @@ summary { padding: 8px 0; min-height: var(--tap); cursor: pointer; }
 .leaflet-popup-content td { padding: 1px 8px 1px 0; white-space: nowrap; vertical-align: top; }
 .leaflet-popup-content td.wrap { white-space: normal; padding-right: 0; }
 .leaflet-popup-content .link { color: #0d366b; display: block; margin-top: 4px; text-align: left; }
+/* A change that can be shown on the map: a button of its own, large enough for a finger */
+.leaflet-popup-content .pick {
+  display: block; width: 100%; min-height: var(--tap); margin: 4px 0 8px; padding: 4px 12px; text-align: left; font: inherit;
+  font-weight: 600; color: #0d366b; background: #fcfcfb; border: 1px solid #c3c2b7; border-radius: 8px; cursor: pointer;
+}
+.leaflet-popup-content .pick:hover { border-color: #52514e; }
+.leaflet-popup-content .pick:focus-visible { outline: 2px solid #0d366b; outline-offset: 2px; }
+.leaflet-popup-content .wi-head { margin-top: 8px; padding-top: 8px; border-top: 1px solid #e1e0d9; }
 .leaflet-interactive:focus-visible { outline: 3px solid #0d366b; }
 .leaflet-bar a { color: #0d366b; } /* white, as Leaflet makes them, with navy signs */
 .leaflet-container .leaflet-control-attribution { background: #fff; color: #0b0b0b; }

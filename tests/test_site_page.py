@@ -120,9 +120,12 @@ def test_every_text_the_script_asks_for_exists_and_none_is_left_over():
         p = f["properties"]
         needed |= {f"kind.{p['size_class']}"} if p["kind"] == "sealed" else {f"size.{p['size_class']}", f"row.park.{p['size_class']}"}
     needed |= {f"window.{w}" for w in ("night", "evening", "day")} | {"city.vienna", "city.zurich"}
+    for f in json.loads(_read("data/what_if.geojson"))["features"]:
+        needed |= {f"whatif.to.{change['cover']}" for change in f["properties"]["changes"]}
+        needed |= {"whatif.kind.car_park", "whatif.carpark"} if f["properties"]["kind"] == "car_park" else {"whatif.park"}
     assert needed <= set(texts), sorted(needed - set(texts))
     heads = re.findall(r"fillTable\('[\w-]+', '[\w-]+', \[([^\]]+)\]", script)  # the heads of the three tables
-    assert len(heads) == 3
+    assert len(heads) == 5
     for row in heads:
         assert {f"th.{h}" for h in re.findall(r"'(\w+)'", row)} <= set(texts)
 
@@ -180,6 +183,34 @@ def test_page_loads_its_scripts_in_order_and_keeps_what_the_script_fills():
         assert f"data-i18n-{name}=" in html
     # the language is part of the address, and English is the page without it
     assert "'lang=' + state.lang" in script and "state.lang === 'en' ? ''" in script
+
+
+# ---------------------------------------------------------------------------- what if
+
+
+def test_what_if_layer_is_on_the_page_with_its_choice_its_tables_and_its_limits():
+    html, script, texts = _read("index.html"), _read("app.js"), _texts()
+    meta = json.loads(_read("data/meta.json"))
+    assert meta["what_if"]["file"] == "what_if.geojson" and "m.what_if ? getJSON(m.what_if.file)" in script
+    # a change is picked with a real button, in a car park's popup and in a park's own popup
+    block = script[script.index("function whatIfBlock("):script.index("function showWhatIfSite(")]
+    assert '<button class="pick" type="button" data-pick="' in block and "whatif.zero" in block and "whatif.noInside" in block
+    assert "whatIfBlock(site)" in script[script.index("function addSites("):script.index("function pointColour(")]
+    assert "whatIfBlock(site)" in script[script.index("function drawOutlines("):script.index("function addWhatIf(")]
+    # a picked change is a scenario like the examples: the same cells before, after and as a change, and in the address
+    assert "allScenarios().filter(function (s) { return s.id === pick; })" in script
+    assert "allScenarios().filter(function (s) { return s.id === decodeURIComponent(found.scenario" in script
+    # the tables, the search, and the three limits in both languages
+    page = _page()
+    for key in ("tables.carparks", "tables.parks", "whatif.intro", "whatif.limit.what", "whatif.limit.small", "whatif.limit.built"):
+        assert page.texts[key].strip() and texts["de"]["page"][key].strip()
+    assert 'id="table-carparks"' in html and 'id="table-parks"' in html
+    assert "search.kind.carpark" in script[script.index("function listWhatIf("):script.index("function whatIfBlock(")]
+    for lang in ("en", "de"):
+        for cover in ("trees", "lawn", "housing", "car_park"):
+            assert texts[lang]["ui"][f"whatif.to.{cover}"]
+    css = _read("style.css")
+    assert re.search(r"\.leaflet-popup-content \.pick \{[^}]*min-height: var\(--tap\)", css)  # 44 px where the pointer is a finger
 
 
 # ---------------------------------------------------------------------------- the place search

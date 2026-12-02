@@ -243,6 +243,72 @@ def test_scenario_entry_holds_the_result_with_its_band():
     assert air["title"] != se.SCENARIO_TITLES["field_to_housing"]
 
 
+def _what_if_results(folder):
+    """A car park with two changes and a park with one, as `python -m uhi.what_if` writes them."""
+    folder.mkdir()
+    sites = gpd.GeoDataFrame(
+        {"site": ["car_park-7", "park-1"], "kind": ["car_park", "park"], "id": [7, 1], "name": ["Parkplatz Simmering 2", "Big Park"],
+         "district": [11, None], "number": [2, None], "area_ha": [3.24, 20.0]},
+        geometry=[box(X0, Y1 - 180, X0 + 180, Y1), box(X0 + 1000, Y1 - 400, X0 + 1500, Y1)], crs=data.CRS)
+    sites.to_crs("EPSG:4326").to_file(folder / "sites.geojson", driver="GeoJSON")
+    rows, cells = [], []
+    for site, kind, cover, inside, around in (("car_park-7", "car_park", "trees", [-2.0, -3.0], [-0.1]),
+                                              ("car_park-7", "car_park", "lawn", [], [-0.2, -0.4]),
+                                              ("park-1", "park", "housing", [4.0], [0.5, 0.7])):
+        for k, change in enumerate(inside + around):
+            cells.append({"site": site, "cover": cover, "row": 1, "col": k, "x": X0 + 45 + 90 * k, "y": Y1 - 45,
+                          "before_c": 4.0 + k, "change_c": change, "low_c": change - 0.9, "high_c": change + 0.9,
+                          "inside": k < len(inside), "features_outside_training": 0})
+        mean = lambda values: float(np.mean(values)) if values else np.nan
+        rows.append({"site": site, "kind": kind, "id": int(site.split("-")[1]), "name": sites.set_index("site").loc[site, "name"],
+                     "district": 11 if kind == "car_park" else np.nan, "number": 2 if kind == "car_park" else np.nan,
+                     "area_ha": 3.24 if kind == "car_park" else 20.0, "lon": 16.4, "lat": 48.2, "building_share": 0.5,
+                     "cover": cover, "cells_changed": len(inside) + len(around), "inside_cells": len(inside),
+                     "before_c": mean([4.0 + k for k in range(len(inside))]), "change_c": mean(inside),
+                     "low_c": mean(inside) - 0.9, "high_c": mean(inside) + 0.9, "around_cells": len(around),
+                     "around_change_c": mean(around), "around_low_c": mean(around) - 0.9, "around_high_c": mean(around) + 0.9,
+                     "strongest_change_c": min(inside + around), "cells_outside_training_range": 1})
+    pd.DataFrame(rows).to_csv(folder / "summary.csv", index=False)
+    pd.DataFrame(cells).to_csv(folder / "cells.csv", index=False)
+    return pd.DataFrame(rows)
+
+
+def test_what_if_sites_carry_their_changes_and_a_cell_file_each(tmp_path):
+    _what_if_results(tmp_path / "what_if")
+    entry = se.what_if_export(tmp_path, tmp_path / "site")
+    assert entry == {"file": "what_if.geojson", "cell_m": 90.0, "model": "surface", "place": "Vienna", "sites": 2, "changes": 3}
+    features = json.loads((tmp_path / "site" / "what_if.geojson").read_text(encoding="utf-8"))["features"]
+    car, park = (f["properties"] for f in features)
+    assert (car["site"], car["kind"], car["district_name"], car["number"], car["area_ha"]) == ("car_park-7", "car_park", "Simmering", 2, 3.24)
+    assert "district" not in park and park["name"] == "Big Park"
+    trees, lawn = car["changes"]
+    assert trees["id"] == "what_if_car_park-7_trees" and trees["cells"] == 3
+    assert trees["inside"] == {"cells": 2, "change_c": -2.5, "low_c": -3.4, "high_c": -1.6, "before_c": 4.5}
+    assert trees["around"] == {"cells": 1, "change_c": -0.1, "low_c": -1.0, "high_c": 0.8}
+    assert "inside" not in lawn and lawn["around"]["cells"] == 2 and lawn["strongest_change_c"] == -0.4  # no cell inside: no number
+    lon, lat = features[0]["geometry"]["coordinates"][0][0]
+    assert 16.0 < lon < 17.0 and 48.0 < lat < 48.5
+    table = json.loads((tmp_path / "site" / trees["cells_file"]).read_text(encoding="utf-8"))
+    assert len(table["cells"]) == 3 and [c[6] for c in table["cells"]] == [1, 1, 0] and table["cells"][0][3] == -2.0
+
+
+def test_what_if_stops_when_the_cells_do_not_give_the_table(tmp_path):
+    summary = _what_if_results(tmp_path / "what_if")
+    wrong = summary.copy()
+    wrong.loc[0, "change_c"] = -2.6  # not the mean of the cells inside
+    wrong.to_csv(tmp_path / "what_if" / "summary.csv", index=False)
+    with pytest.raises(SystemExit, match="not the one these results came from"):
+        se.what_if_export(tmp_path, tmp_path / "site")
+    wrong = summary.copy()
+    wrong.loc[2, "cells_changed"] = 9
+    wrong.to_csv(tmp_path / "what_if" / "summary.csv", index=False)
+    with pytest.raises(SystemExit, match="cells"):
+        se.what_if_export(tmp_path, tmp_path / "site")
+    summary[summary["site"] != "park-1"].to_csv(tmp_path / "what_if" / "summary.csv", index=False)
+    with pytest.raises(SystemExit, match="outlines"):
+        se.what_if_export(tmp_path, tmp_path / "site")
+
+
 # -------------------------------------------------------------------- recomputed maps
 
 
@@ -349,12 +415,56 @@ def test_exported_scenarios_are_the_committed_results():
         assert abs(np.mean(inside) - expect["inside"]["mean_change_c"]) < 0.001
 
 
+def test_exported_what_if_is_the_committed_results():
+    meta = _meta()["what_if"]
+    summary = pd.read_csv(RESULTS / "what_if" / "summary.csv")
+    stats = json.loads((RESULTS / "what_if" / "stats.json").read_text(encoding="utf-8"))
+    features = json.loads((SITE / "data" / meta["file"]).read_text(encoding="utf-8"))["features"]
+    assert meta["sites"] == len(features) == stats["sites"] == summary["site"].nunique()
+    assert meta["changes"] == len(summary) == stats["scenarios"]
+    kinds = pd.Series([f["properties"]["kind"] for f in features]).value_counts().to_dict()
+    assert kinds == {kind: entry["sites"] for kind, entry in stats["kinds"].items()}
+    parks = pd.read_csv(RESULTS / "multi_scene" / "site_summary.csv")
+    assert [f["properties"]["name"] for f in features if f["properties"]["kind"] == "park"] == parks.loc[parks["kind"] == "park", "site"].tolist()
+    rows = summary.set_index(["site", "cover"])
+    for f in features:
+        p = f["properties"]
+        assert [c["cover"] for c in p["changes"]] == summary.loc[summary["site"] == p["site"], "cover"].tolist()
+        for change in p["changes"]:
+            row = rows.loc[(p["site"], change["cover"])]
+            assert change["cells"] == row["cells_changed"] and change["cells_outside_training_range"] == row["cells_outside_training_range"]
+            if row["inside_cells"] == 0:
+                assert "inside" not in change and np.isnan(row["change_c"])
+                continue
+            for key, column in (("change_c", "change_c"), ("low_c", "low_c"), ("high_c", "high_c"), ("before_c", "before_c")):
+                assert abs(change["inside"][key] - row[column]) <= 0.00051, (p["site"], change["cover"], key)
+            assert abs(change["around"]["change_c"] - row["around_change_c"]) <= 0.00051
+    # the cell files: each one there, with the cells of the table (every file is opened, a tenth is averaged again)
+    for n, f in enumerate(features):
+        for change in f["properties"]["changes"]:
+            path = SITE / "data" / change["cells_file"]
+            assert path.exists(), path
+            if n % 10:
+                continue
+            table = json.loads(path.read_text(encoding="utf-8"))
+            assert len(table["cells"]) == change["cells"]
+            inside = [c[3] for c in table["cells"] if c[6]]
+            if inside:
+                assert abs(np.mean(inside) - change["inside"]["change_c"]) < 0.001
+    # the example scenario is among them, by another road: the largest car park as a park with trees
+    largest = max((f["properties"] for f in features if f["properties"]["kind"] == "car_park"), key=lambda p: p["area_ha"])
+    example = next(s for s in _meta()["scenarios"] if s["id"] == "surface_car_park_to_tree_park")
+    assert largest["changes"][0]["cover"] == "trees" and largest["changes"][0]["inside"]["change_c"] == example["inside"]["change_c"]
+
+
 def _panel_numbers():
     """What every number in the page's side panel must be, from the result files."""
     load = lambda *parts: json.loads(RESULTS.joinpath(*parts).read_text(encoding="utf-8"))
     parks, stations = load("multi_scene", "stats.json"), load("stations", "stats.json")
     nights, split = load("night_stations", "stats.json"), load("warming_split", "stats.json")
     model, air = load("model", "stats.json"), load("air_model", "stats.json")
+    what_if = load("what_if", "stats.json")["kinds"]
+    converted = model["check_conversions"]["with_ndvi"]["converted"]
     night = pd.read_csv(RESULTS / "night_stations" / "station_summary.csv")
     night = night[night["window"] == "night"].set_index("name")["median_dev_c"]
     held_out = model["cross_validation"]["boosting"]["away_from_training_blocks"]
@@ -381,6 +491,10 @@ def _panel_numbers():
         "converted_farmland": split["surface"]["converted_land"]["stable_farmland"]["effect"]["weighted_mean_c"],
         "scenario_surface_tree_park": model["scenarios"]["car_park_to_tree_park"]["inside"]["mean_change_c"],
         "scenario_air_tree_park": air["scenarios"]["car_park_to_tree_park"]["inside"]["mean_change_c"],
+        "whatif_car_parks": what_if["car_park"]["sites"], "whatif_parks": what_if["park"]["sites"],
+        # car parks whose band for the tree park reaches across zero, or that hold no cell at all
+        "whatif_trees_unclear": what_if["car_park"]["sites"] - what_if["car_park"]["covers"]["trees"]["band_excludes_zero"],
+        "conv_observed": converted["observed_mean_c"], "conv_predicted": converted["predicted_mean_c"],
     }
 
 
