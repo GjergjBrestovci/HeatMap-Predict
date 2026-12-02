@@ -141,6 +141,27 @@ one with the same numbers and gaps, and, with Node, the number formats, the name
 the address question (`tests/test_site_page.py`). The page itself was checked in a headless
 browser; that is not part of the test suite.
 
+## Files for the browser: the model and the city, exact
+
+`python -m uhi.browser_export` writes `site/data/model/`: `trees.bin.gz` (the five fitted tree
+models, 0.6 MB), `tiles/` (the city as the model sees it at 10 m, in 395 squares of 1.26 km,
+21.6 MB together, 54 kB a tile) and `model.json`, which describes both. The page does not use
+them yet; they are the ground for a what-if on a shape the reader draws.
+
+- **Exact, not coarse.** A tree model answers in steps: stored in 8 bits the layers would move
+  101 of 93,130 cells by more than 0.1 °C and the worst by 0.45 °C, and finer steps do not help
+  (greenness in 16 bits: still 0.28 °C in the worst cell). So the tiles hold land cover,
+  building height, tree crowns and greenness as they are; each tile is read back and compared
+  bit by bit before it is written. The numbers are in `results/browser_export/stats.json`.
+- **The same model.** The packed trees give the fitted models' predictions to 0.0000001 °C on
+  every cell. From the tiles and the packed trees alone, the "before" values of
+  `results/what_if/cells.csv` come out again to the table's four decimals; a test does that
+  for three sites on every run.
+- **The same bytes.** The same input gives byte-identical files (fixed compression, no time
+  stamps), so making them anew changes the repository only when the model or the city changed.
+- **For a reader:** the model and the nine largest tiles are 1.25 MB, fetched only when a
+  shape is drawn.
+
 ## What if: car parks as parks, parks built over
 
 `python -m uhi.what_if` runs the scenario tool of the surface model for 152 sites in Vienna,
