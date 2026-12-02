@@ -371,6 +371,7 @@ def main() -> None:
         # the feature table of every cell, as a fingerprint: the same layers must give it on any machine
         "features_sha256": hashlib.sha256(ft.matrix(features, names).tobytes()).hexdigest(),
         "splits": ms.tiny_splits(fit["models_boosting"]),
+        "layers": layout.layer_record(args.cache, layers),
         "cover_share_in_city": cover_share,
         "typical_ndvi": bundle["ndvi_of"],
         "housing_recipe": bundle["housing"],
