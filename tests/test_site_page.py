@@ -105,6 +105,7 @@ def test_every_text_the_script_asks_for_exists_and_none_is_left_over():
     texts, script = _texts()["en"]["ui"], _read("app.js")
     asked = set(re.findall(r"\bt\('([\w.]+)'", script))
     families = {k for k in asked if k.endswith(".")}  # built from data: t('kind.' + p.size_class)
+    families |= set(re.findall(r"'([\w.]+\.)' \+", script))  # and handed on: drawSay('draw.why.' + shape.reason)
     assert asked - families <= set(texts), sorted(asked - families - set(texts))
     named = set(re.findall(r"'([\w.]+)'", script))  # also keys handed on: readAt(…, 'read.centre'), t(open ? 'a' : 'b')
     families |= {"th."}
@@ -177,7 +178,7 @@ def test_names_that_come_with_the_data_have_a_german_form():
 def test_page_loads_its_scripts_in_order_and_keeps_what_the_script_fills():
     html, script = _read("index.html"), _read("app.js")
     order = re.findall(r'<script src="([^"]+)"></script>', html)
-    assert order == ["vendor/leaflet/leaflet.js", "core.js", "texts.js", "app.js"]
+    assert order == ["vendor/leaflet/leaflet.js", "core.js", "scenario.js", "texts.js", "app.js"]
     assert {"de", "en"} == set(re.findall(r'data-lang="(\w+)"', html))
     for name in re.findall(r"\['aria-label', '(\w+)'\]", script):
         assert f"data-i18n-{name}=" in html

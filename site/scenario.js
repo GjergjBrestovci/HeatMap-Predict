@@ -1,0 +1,631 @@
+/* The scenario tool of the surface model, in the browser: what would the late-morning summer surface
+   temperature do if a shape got a new cover? It follows uhi/scenario.py step by step and reads the files
+   that `python -m uhi.browser_export` writes (site/data/model): model.json, trees.bin.gz and the tiles.
+
+   Nothing here touches the page. `HeatScenario.engine(meta, trees, getTile)` takes model.json (parsed),
+   the trees (decompressed bytes) and a function that gives a tile's decompressed bytes (or null when the
+   tile was not written), and returns `run(shape, cover)`. app.js gives it fetch; tests/scenario_check.js
+   gives it the files on disk and holds its answers against the committed what-if results.
+
+   The numbers are those of uhi/scenario.py, step for step:
+   - the 10 m pixels whose centre lies in the shape get the new cover (as GDAL rasterizes);
+   - the 30 m pixels are means of 3 x 3 such pixels, added up in 64 bits and kept in 32;
+   - the means within 150 m and 500 m are sums of whole numbers (values in steps of 2^-20), so they come
+     out exactly as in Python, whatever the order of the additions;
+   - the distance to water is the distance to the nearest 30 m pixel that is at least half water, at most
+     2 km, in 30 m steps as SciPy's distance transform gives it;
+   - "built over" draws the covers with numpy's generator (PCG64, seeded with 0), number for number;
+   - the trees decide on 32-bit features as the fitted models do; a model's answer is its baseline plus
+     its leaves, added up in 64 bits.
+*/
+(function (root, factory) {
+  'use strict';
+  var api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.HeatScenario = api;
+})(this, function () {
+  'use strict';
+
+  var FINE = 3;                       // 10 m pixels per 30 m pixel, 30 m pixels per 90 m cell
+  var MEAN_STEP = Math.pow(2, -20);   // as uhi.features.MEAN_STEP
+  var MIN_CHANGE = 1e-4;              // a feature that moves less counts as untouched (uhi.scenario)
+  var DEFAULT_HEIGHT_M = 18;
+  var LEAF = 1, MISSING_LEFT = 2;
+  var f32 = Math.fround;
+
+  if (new Uint8Array(new Uint16Array([1]).buffer)[0] !== 1) throw new Error('This computer stores numbers big-endian; the files are little-endian.');
+
+  // ------------------------------------------------------------------ longitude and latitude to UTM 33N
+
+  // Transverse Mercator after Krüger, to the sixth power of the third flattening (as PROJ's etmerc):
+  // well below a millimetre from PROJ within the zone.
+  var utm33 = (function () {
+    var a = 6378137, f = 1 / 298.257223563, n = f / (2 - f), k0 = 0.9996, lon0 = 15 * Math.PI / 180;
+    var n2 = n * n, n3 = n2 * n, n4 = n3 * n, n5 = n4 * n, n6 = n5 * n;
+    var A = a / (1 + n) * (1 + n2 / 4 + n4 / 64 + n6 / 256);
+    var alpha = [
+      n / 2 - 2 / 3 * n2 + 5 / 16 * n3 + 41 / 180 * n4 - 127 / 288 * n5 + 7891 / 37800 * n6,
+      13 / 48 * n2 - 3 / 5 * n3 + 557 / 1440 * n4 + 281 / 630 * n5 - 1983433 / 1935360 * n6,
+      61 / 240 * n3 - 103 / 140 * n4 + 15061 / 26880 * n5 + 167603 / 181440 * n6,
+      49561 / 161280 * n4 - 179 / 168 * n5 + 6601661 / 7257600 * n6,
+      34729 / 80640 * n5 - 3418889 / 1995840 * n6,
+      212378941 / 319334400 * n6
+    ];
+    var e = 2 * Math.sqrt(n) / (1 + n);
+    return function (lon, lat) {
+      var phi = lat * Math.PI / 180, lam = lon * Math.PI / 180 - lon0, s = Math.sin(phi);
+      var t = Math.sinh(Math.atanh(s) - e * Math.atanh(e * s));
+      var xi1 = Math.atan2(t, Math.cos(lam)), eta1 = Math.atanh(Math.sin(lam) / Math.sqrt(1 + t * t));
+      var xi = xi1, eta = eta1;
+      for (var j = 1; j <= 6; j++) {
+        xi += alpha[j - 1] * Math.sin(2 * j * xi1) * Math.cosh(2 * j * eta1);
+        eta += alpha[j - 1] * Math.cos(2 * j * xi1) * Math.sinh(2 * j * eta1);
+      }
+      return [500000 + k0 * A * eta, k0 * A * xi];
+    };
+  })();
+
+  // A GeoJSON Polygon or MultiPolygon geometry (longitude, latitude) as a list of rings in UTM 33N.
+  function ringsOf(geometry) {
+    var polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
+    var rings = [];
+    polygons.forEach(function (polygon) {
+      polygon.forEach(function (ring) { rings.push(ring.map(function (p) { return utm33(p[0], p[1]); })); });
+    });
+    return rings;
+  }
+
+  // Area in hectares (outer rings count, holes are taken off: their sense of turning is the other one).
+  function areaHa(rings) {
+    var polygons = 0;
+    rings.forEach(function (ring) {
+      var s = 0;
+      for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) s += (ring[j][0] - ring[i][0]) * (ring[j][1] + ring[i][1]);
+      polygons += s / 2;
+    });
+    return Math.abs(polygons) / 1e4;
+  }
+
+  // UTM 33N back to longitude and latitude: Krüger's series to the third power for a start, then Newton steps
+  // on `utm33`, so that the two are each other's inverse to far below a millimetre.
+  function lonlat33(x, y) {
+    var a = 6378137, f = 1 / 298.257223563, n = f / (2 - f), k0 = 0.9996, e2 = f * (2 - f), e = Math.sqrt(e2);
+    var A = a / (1 + n) * (1 + n * n / 4 + Math.pow(n, 4) / 64);
+    var beta = [n / 2 - 2 / 3 * n * n + 37 / 96 * n * n * n, n * n / 48 + n * n * n / 15, 17 / 480 * n * n * n];
+    var xi = y / (k0 * A), eta = (x - 500000) / (k0 * A), xi1 = xi, eta1 = eta;
+    for (var j = 1; j <= 3; j++) {
+      xi1 -= beta[j - 1] * Math.sin(2 * j * xi) * Math.cosh(2 * j * eta);
+      eta1 -= beta[j - 1] * Math.cos(2 * j * xi) * Math.sinh(2 * j * eta);
+    }
+    var tau1 = Math.sin(xi1) / Math.sqrt(Math.sinh(eta1) * Math.sinh(eta1) + Math.cos(xi1) * Math.cos(xi1)), tau = tau1;
+    for (var k = 0; k < 5; k++) {  // conformal latitude back to latitude (Karney 2011)
+      var s = Math.sinh(e * Math.atanh(e * tau / Math.sqrt(1 + tau * tau)));
+      var ti = tau * Math.sqrt(1 + s * s) - s * Math.sqrt(1 + tau * tau);
+      tau += (tau1 - ti) / Math.sqrt(1 + ti * ti) * (1 + (1 - e2) * tau * tau) / ((1 - e2) * Math.sqrt(1 + tau * tau));
+    }
+    var lon = 15 + Math.atan2(Math.sinh(eta1), Math.cos(xi1)) * 180 / Math.PI, lat = Math.atan(tau) * 180 / Math.PI;
+    for (var step = 0; step < 3; step++) {
+      var p = utm33(lon, lat), h = 1e-6, px = utm33(lon + h, lat), py = utm33(lon, lat + h);
+      var a11 = (px[0] - p[0]) / h, a12 = (py[0] - p[0]) / h, a21 = (px[1] - p[1]) / h, a22 = (py[1] - p[1]) / h;
+      var dx = x - p[0], dy = y - p[1], det = a11 * a22 - a12 * a21;
+      lon += (a22 * dx - a12 * dy) / det; lat += (a11 * dy - a21 * dx) / det;
+    }
+    return [lon, lat];
+  }
+
+  // ------------------------------------------------------------------ a shape the reader draws
+
+  // 0.1 ha: ten pixels of 10 m. 400 ha: above the Prater, the largest prepared site. A corner may lie up to 50 m beyond
+  // the city's line: the page's boundary is simplified, and the tiles reach 1.3 km beyond the city.
+  var LIMITS = { min_ha: 0.1, max_ha: 400, city_margin_m: 50 };
+
+  function nearRing(ring, p, metres) {  // is the point p within `metres` of an edge of the ring (all in UTM)
+    for (var i = 0; i + 1 < ring.length; i++) {
+      var a = ring[i], b = ring[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], len = dx * dx + dy * dy;
+      var s = len ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len)) : 0;
+      var ex = a[0] + s * dx - p[0], ey = a[1] + s * dy - p[1];
+      if (ex * ex + ey * ey <= metres * metres) return true;
+    }
+    return false;
+  }
+  var cityCache = { ring: null, utm: null };
+
+  function insideRing(ring, x, y) {
+    var odd = false;
+    for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      var a = ring[i], b = ring[j];
+      if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) odd = !odd;
+    }
+    return odd;
+  }
+
+  function crosses(p, q, r, s) {  // do the segments pq and rs cross (touching ends do not count)
+    function side(a, b, c) { return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); }
+    var d1 = side(r, s, p), d2 = side(r, s, q), d3 = side(p, q, r), d4 = side(p, q, s);
+    return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
+  }
+
+  /* The corners a reader set ([lon, lat], in order, not closed) as a shape the engine takes, or why not:
+     `reason` is "corners" (fewer than three), "crossing" (edges cross each other), "outside" (a corner lies in
+     `city`, a ring of [lon, lat], nor within LIMITS.city_margin_m of it), "small" or "big" (see LIMITS). */
+  function drawnShape(corners, city, limits) {
+    limits = limits || LIMITS;
+    if (corners.length < 3) return { ok: false, reason: 'corners' };
+    var ring = corners.map(function (c) { return utm33(c[0], c[1]); });
+    ring.push(ring[0]);
+    var area = areaHa([ring]);
+    var n = ring.length - 1;
+    for (var i = 0; i < n; i++) {
+      for (var j = i + 2; j < n; j++) {
+        if (i === 0 && j === n - 1) continue;  // the first and the last edge share a corner
+        if (crosses(ring[i], ring[i + 1], ring[j], ring[j + 1])) return { ok: false, reason: 'crossing', area_ha: area };
+      }
+    }
+    if (city) {
+      if (cityCache.ring !== city) { cityCache.ring = city; cityCache.utm = city.map(function (c) { return utm33(c[0], c[1]); }); }
+      var away = corners.some(function (c, k) {
+        return !insideRing(city, c[0], c[1]) && !nearRing(cityCache.utm, ring[k], limits.city_margin_m);
+      });
+      if (away) return { ok: false, reason: 'outside', area_ha: area };
+    }
+    if (area < limits.min_ha) return { ok: false, reason: 'small', area_ha: area };
+    if (area > limits.max_ha) return { ok: false, reason: 'big', area_ha: area };
+    return { ok: true, rings: [ring], area_ha: area };
+  }
+
+  /* The cells of a result as the page draws them (uhi.site_export.cell_table): rows of [lon, lat, before,
+     change, low, high, inside, features outside the training range], and two half-edge vectors in degrees. */
+  function cellTable(cells, cellM) {
+    var out = { columns: ['lon', 'lat', 'before_c', 'change_c', 'low_c', 'high_c', 'inside', 'outside_training'],
+                cell_m: cellM, u: [0, 0], v: [0, 0], cells: [] };
+    if (!cells.length) return out;
+    var cx = 0, cy = 0;
+    cells.forEach(function (c) { cx += c.x / cells.length; cy += c.y / cells.length; });
+    var o = lonlat33(cx, cy), e = lonlat33(cx + cellM / 2, cy), nn = lonlat33(cx, cy + cellM / 2);
+    out.u = [e[0] - o[0], e[1] - o[1]];
+    out.v = [nn[0] - o[0], nn[1] - o[1]];
+    out.cells = cells.map(function (c) {
+      var p = lonlat33(c.x, c.y);
+      return [p[0], p[1], c.before_c, c.change_c, c.low_c, c.high_c, c.inside ? 1 : 0, c.features_outside_training];
+    });
+    return out;
+  }
+
+  // ------------------------------------------------------------------ the shape on a grid
+
+  // The pixels of a north-up grid whose centre lies in the rings, as GDAL fills polygons (rasterio's
+  // `rasterize`, which uhi.layout.polygon_mask uses): a scan line through the centres of each row, the
+  // crossings of all edges sorted, and the pixels from one crossing to the next filled.
+  // `grid` is {x0, y0, size, width, height}. Returns, row by row, [row, firstCol, endCol) stretches.
+  function scanRings(rings, grid) {
+    var edges = [], top = Infinity, bottom = -Infinity;
+    rings.forEach(function (ring) {
+      var px = ring.map(function (p) { return [(p[0] - grid.x0) / grid.size, (grid.y0 - p[1]) / grid.size]; });
+      for (var i = 0; i < px.length - 1; i++) {
+        var p = px[i], q = px[i + 1];
+        if (p[1] === q[1]) continue;
+        var lo = p[1] < q[1] ? p : q, hi = p[1] < q[1] ? q : p;
+        edges.push([lo[0], lo[1], hi[0], hi[1]]);
+        top = Math.min(top, lo[1]); bottom = Math.max(bottom, hi[1]);
+      }
+    });
+    var runs = [];
+    var first = Math.max(0, Math.floor(top)), last = Math.min(grid.height - 1, Math.ceil(bottom));
+    for (var row = first; row <= last; row++) {
+      var y = row + 0.5, xs = [];
+      for (var k = 0; k < edges.length; k++) {
+        var ed = edges[k];
+        if (y >= ed[1] && y < ed[3]) xs.push((y - ed[1]) * (ed[2] - ed[0]) / (ed[3] - ed[1]) + ed[0]);
+      }
+      xs.sort(function (u, v) { return u - v; });
+      for (var m = 0; m + 1 < xs.length; m += 2) {
+        var c0 = Math.max(0, Math.floor(xs[m] + 0.5)), c1 = Math.min(grid.width, Math.floor(xs[m + 1] + 0.5));
+        if (c1 > c0) runs.push([row, c0, c1]);
+      }
+    }
+    return runs;
+  }
+
+  // ------------------------------------------------------------------ numpy's generator, for "built over"
+
+  // PCG64 as numpy has it (step, then XSL-RR output), from the state numpy reaches when seeded with 0.
+  function pcg64(state, inc) {
+    var MULT = (BigInt('2549297995355413924') << BigInt(64)) + BigInt('4865540595714422341');
+    var MASK128 = (BigInt(1) << BigInt(128)) - BigInt(1), MASK64 = (BigInt(1) << BigInt(64)) - BigInt(1);
+    var s = BigInt(state), c = BigInt(inc), B64 = BigInt(64), B122 = BigInt(122), B11 = BigInt(11);
+    return function random() {  // Generator.random(): 53 bits of the next 64, as a number in [0, 1)
+      s = (s * MULT + c) & MASK128;
+      var x = ((s >> B64) ^ s) & MASK64, r = s >> B122;
+      var out = ((x >> r) | (x << ((B64 - r) & BigInt(63)))) & MASK64;
+      return Number(out >> B11) * (1 / 9007199254740992);
+    };
+  }
+
+  // numpy's Generator.choice(len(p), size, p=p): the running sum of p, scaled to end at 1, searched
+  // from the right for each uniform number.
+  function choices(p, size, random) {
+    var total = p.reduce(function (s, v) { return s + v; }, 0), cdf = [], run = 0;
+    p.forEach(function (v) { run += v / total; cdf.push(run); });
+    var end = cdf[cdf.length - 1];
+    cdf = cdf.map(function (v) { return v / end; });
+    var out = new Uint8Array(size);
+    for (var i = 0; i < size; i++) {
+      var u = random(), lo = 0, hi = cdf.length;
+      while (lo < hi) { var mid = (lo + hi) >> 1; if (cdf[mid] <= u) lo = mid + 1; else hi = mid; }
+      out[i] = lo;
+    }
+    return out;
+  }
+
+  // ------------------------------------------------------------------ the trees
+
+  function forest(meta, bytes) {
+    var arrays = meta.trees.arrays, buffer = bytes.buffer, base = bytes.byteOffset;
+    function view(name) {
+      var spec = arrays[name], T = spec.type === 'f4' ? Float32Array : Uint8Array;
+      if (spec.type === 'f4' && (base + spec.offset) % 4) return new Float32Array(bytes.slice(spec.offset, spec.offset + 4 * spec.length).buffer);
+      return new T(buffer, base + spec.offset, spec.length);
+    }
+    var nodes = view('tree_nodes'), feature = view('feature'), flags = view('flags'), left = view('left'),
+        right = view('right'), threshold = view('threshold'), value = view('value');
+    var starts = new Int32Array(nodes.length), at = 0;
+    for (var t = 0; t < nodes.length; t++) { starts[t] = at; at += nodes[t]; }
+    // Every model's prediction for one row of 32-bit features.
+    return function predict(x) {
+      var out = [], tree = 0;
+      meta.trees.models.forEach(function (model) {
+        var total = model.baseline;
+        for (var k = 0; k < model.trees; k++, tree++) {
+          var first = starts[tree], node = 0;
+          while (!(flags[first + node] & LEAF)) {
+            var i = first + node, v = x[feature[i]];
+            var goLeft = v !== v ? (flags[i] & MISSING_LEFT) !== 0 : v <= threshold[i];
+            node = goLeft ? left[i] : right[i];
+          }
+          total += value[first + node];
+        }
+        out.push(total);
+      });
+      return out;
+    };
+  }
+
+  // ------------------------------------------------------------------ the city around a shape
+
+  // The layers of a block of tiles, at 10 m, with the cells' elevation and distance to water.
+  // `present` is 0 for pixels beyond the grid or in a tile that was not written: they count as nothing.
+  function readTile(bytes, layers, side) {
+    var count = side * side, cells = side / 9, at = 0, out = {};
+    function plane(size, n) {
+      var raw = new Uint8Array(size * n);
+      for (var b = 0; b < size; b++) for (var i = 0; i < n; i++) raw[i * size + b] = bytes[at + b * n + i];
+      at += size * n;
+      return raw.buffer;
+    }
+    out.cover = bytes.subarray(0, count); at = count;
+    out.canopy = bytes.subarray(at, at + count); at += count;
+    out.height = new Uint16Array(plane(2, count));
+    out.ndvi = new Float32Array(plane(4, count));
+    out.elevation = new Float32Array(plane(4, cells * cells));
+    out.water_dist_m = new Float32Array(plane(4, cells * cells));
+    if (at !== bytes.length) throw new Error('A tile has ' + bytes.length + ' bytes, not ' + at + '.');
+    return out;
+  }
+
+  function engine(meta, treeBytes, getTile) {
+    var L = meta.layers, side = L.pixels, grid30 = meta.grid30, t30 = grid30.transform;
+    var H10 = L.grid10.height, W10 = L.grid10.width, H30 = grid30.height, W30 = grid30.width;
+    var CH = L.cells.height, CW = L.cells.width;
+    var x0 = t30[2], y0 = t30[5], cellM = t30[0] * FINE;
+    var codes = meta.covers.codes, fractions = meta.covers.fractions;
+    var canopyValues = L.canopy_values.map(f32);
+    var featureIndex = {};
+    meta.features.forEach(function (name, i) { featureIndex[name] = i; });
+    var predict = forest(meta, treeBytes);
+    var written = {};
+    L.tiles.forEach(function (rc) { written[rc[0] + '/' + rc[1]] = true; });
+    var cache = {};
+    var water = codes.indexOf('water'), building = codes.indexOf('building');
+    var quantities = fractions.concat(['height', 'canopy', 'ndvi']);
+    var radii = {};
+    quantities.forEach(function (q) { radii[q] = q === 'canopy' ? meta.canopy_radii_m : meta.radii_m; });
+    var discs = {};
+    meta.radii_m.forEach(function (r) { discs[r] = disc(r / t30[0]); });
+    var cap = meta.water_distance_cap_m, capPx = Math.ceil(cap / t30[0]);
+
+    function tile(r, c) {
+      var key = r + '/' + c;
+      if (!written[key]) return Promise.resolve(null);
+      if (!cache[key]) cache[key] = Promise.resolve(getTile(r, c)).then(function (bytes) { return bytes && readTile(bytes, L, side); });
+      return cache[key];
+    }
+
+    // The 10 m layers of the tiles rows r0..r1, cols c0..c1 (inclusive), as one block.
+    function block(r0, r1, c0, c1) {
+      var wanted = [];
+      for (var r = r0; r <= r1; r++) for (var c = c0; c <= c1; c++) wanted.push([r, c]);
+      return Promise.all(wanted.map(function (rc) { return tile(rc[0], rc[1]); })).then(function (tiles) {
+        var h = (r1 - r0 + 1) * side, w = (c1 - c0 + 1) * side, cs = side / 9, ch = h / 9, cw = w / 9;
+        var b = { row0: r0 * side, col0: c0 * side, h: h, w: w, cover: new Uint8Array(h * w), canopy: new Float32Array(h * w),
+                  height: new Float32Array(h * w), ndvi: new Float32Array(h * w).fill(NaN), present: new Uint8Array(h * w),
+                  elevation: new Float32Array(ch * cw).fill(NaN), water_dist_m: new Float32Array(ch * cw).fill(NaN) };
+        tiles.forEach(function (t, k) {
+          if (!t) return;
+          var tr = wanted[k][0] - r0, tc = wanted[k][1] - c0;
+          for (var i = 0; i < side; i++) {
+            var gr = wanted[k][0] * side + i;
+            if (gr >= H10) break;
+            for (var j = 0; j < side; j++) {
+              var gc = wanted[k][1] * side + j;
+              if (gc >= W10) break;
+              var src = i * side + j, dst = (tr * side + i) * w + tc * side + j;
+              b.cover[dst] = t.cover[src];
+              b.canopy[dst] = canopyValues[t.canopy[src]];
+              b.height[dst] = f32(t.height[src] * L.height_step_m);
+              b.ndvi[dst] = t.ndvi[src];
+              b.present[dst] = 1;
+            }
+          }
+          for (var ci = 0; ci < cs; ci++) for (var cj = 0; cj < cs; cj++) {
+            var dstc = (tr * cs + ci) * cw + tc * cs + cj;
+            b.elevation[dstc] = t.elevation[ci * cs + cj];
+            b.water_dist_m[dstc] = t.water_dist_m[ci * cs + cj];
+          }
+        });
+        return b;
+      });
+    }
+
+    // The 30 m layers (uhi.features: cover_fractions and block_mean) of a 10 m block: NaN where absent.
+    function thirty(b) {
+      var h = b.h / FINE, w = b.w / FINE, out = {};
+      quantities.forEach(function (q) { out[q] = new Float32Array(h * w).fill(NaN); });
+      var unmapped = [codes.indexOf('none'), codes.indexOf('other')];
+      var codeOf = fractions.map(function (name) { return codes.indexOf(name); });
+      var counts = new Int32Array(codes.length);
+      for (var r = 0; r < h; r++) for (var c = 0; c < w; c++) {
+        var top = (r * FINE) * b.w + c * FINE;
+        if (!b.present[top]) continue;
+        counts.fill(0);
+        var hs = 0, cs = 0, ns = 0, nn = 0;
+        for (var i = 0; i < FINE; i++) for (var j = 0; j < FINE; j++) {
+          var p = top + i * b.w + j;
+          counts[b.cover[p]]++;
+          hs += b.height[p]; cs += b.canopy[p];
+          var v = b.ndvi[p];
+          if (v === v) { ns += v; nn++; }
+        }
+        var k = r * w + c;
+        fractions.forEach(function (name, f) {
+          var n = name === 'unmapped' ? counts[unmapped[0]] + counts[unmapped[1]] : counts[codeOf[f]];
+          out[name][k] = f32(n / 9);
+        });
+        out.height[k] = f32(hs / 9); out.canopy[k] = f32(cs / 9);
+        out.ndvi[k] = nn ? f32(ns / nn) : NaN;
+      }
+      out.h = h; out.w = w; out.row0 = b.row0 / FINE; out.col0 = b.col0 / FINE;
+      return out;
+    }
+
+    function disc(radiusPx) {
+      var r = Math.floor(radiusPx), offsets = [];
+      for (var dy = -r; dy <= r; dy++) {
+        var half = Math.floor(Math.sqrt(radiusPx * radiusPx - dy * dy));
+        for (var dx = -half; dx <= half; dx++) offsets.push([dy, dx]);
+      }
+      return { r: r, offsets: offsets };
+    }
+
+    // Mean of the finite values within the disc around (r, c), as uhi.features.disc_mean.
+    function discMean(a, s, r, c, d) {
+      var total = 0, count = 0, offs = d.offsets;
+      for (var k = 0; k < offs.length; k++) {
+        var rr = r + offs[k][0], cc = c + offs[k][1];
+        if (rr < 0 || cc < 0 || rr >= s.h || cc >= s.w) continue;
+        var v = a[rr * s.w + cc];
+        if (v !== v) continue;
+        total += Math.floor(v / MEAN_STEP + 0.5); count++;
+      }
+      return count ? f32(total / count * MEAN_STEP) : NaN;
+    }
+
+    function blockMean(a, s, r, c) {
+      var total = 0, count = 0;
+      for (var i = 0; i < FINE; i++) for (var j = 0; j < FINE; j++) {
+        var v = a[(r + i) * s.w + c + j];
+        if (v === v) { total += v; count++; }
+      }
+      return count ? f32(total / count) : NaN;
+    }
+
+    // The feature row of cell (row, col) of the 90 m grid from 30 m layers `s` and the cell layers of `b`.
+    function features(s, b, row, col, waterDist) {
+      var x = new Array(meta.features.length).fill(NaN);
+      var r = row * FINE - s.row0, c = col * FINE - s.col0;
+      quantities.forEach(function (q) {
+        x[featureIndex[q]] = blockMean(s[q], s, r, c);
+        radii[q].forEach(function (radius) { x[featureIndex[q + '_' + radius + 'm']] = discMean(s[q], s, r + 1, c + 1, discs[radius]); });
+      });
+      var k = (row - b.row0 / 9) * (b.w / 9) + (col - b.col0 / 9);
+      x[featureIndex.elevation] = b.elevation[k];
+      x[featureIndex.water_dist_m] = waterDist === undefined ? b.water_dist_m[k] : waterDist;
+      return x.map(f32);
+    }
+
+    // The 10 m layers of block `b` with the pixels of `runs` turned into `cover` (uhi.features.apply_edit).
+    function edit(b, runs, cover, heightM) {
+      var out = { cover: b.cover.slice(), canopy: b.canopy.slice(), height: b.height.slice(), ndvi: b.ndvi.slice(),
+                  present: b.present, h: b.h, w: b.w, row0: b.row0, col0: b.col0 };
+      var pixels = [];
+      runs.forEach(function (run) {
+        for (var c = run[1]; c < run[2]; c++) pixels.push((run[0] - b.row0) * b.w + (c - b.col0));
+      });
+      var recipe = meta.housing;
+      if (cover === 'housing' && recipe) {
+        var names = codes.filter(function (name) { return name in recipe.shares; });  // the order numpy drew in
+        var draw = choices(names.map(function (n) { return recipe.shares[n]; }), pixels.length,
+                           pcg64(meta.housing_draw.state, meta.housing_draw.inc));
+        var height = f32(heightM === undefined || heightM === null ? recipe.height_m : heightM), ndvi = f32(recipe.ndvi);
+        pixels.forEach(function (p, i) {
+          var code = codes.indexOf(names[draw[i]]);
+          out.cover[p] = code; out.canopy[p] = 0; out.height[p] = code === building ? height : 0; out.ndvi[p] = ndvi;
+        });
+        return out;
+      }
+      if (cover === 'housing') throw new Error('No recipe for "housing" in model.json.');
+      var e = meta.edits[cover];
+      if (!e) throw new Error('Unknown cover "' + cover + '".');
+      var code = codes.indexOf(e.cover), canopy = f32(e.canopy), ndviE = f32(e.ndvi);
+      var h = code === building ? f32(heightM === undefined || heightM === null ? DEFAULT_HEIGHT_M : heightM) : 0;
+      pixels.forEach(function (p) { out.cover[p] = code; out.canopy[p] = canopy; out.height[p] = h; out.ndvi[p] = ndviE; });
+      return out;
+    }
+
+    function differs(a, b) { return a !== b && (a === a || b === b); }
+
+    // Distance to the nearest 30 m pixel that is at least half water, at most the cap (as SciPy's
+    // distance transform and np.minimum give it in uhi.features.build_features).
+    function waterDistance(s, r, c) {
+      var best = Infinity;
+      for (var dy = -capPx; dy <= capPx; dy++) {
+        var rr = r + dy;
+        if (rr < 0 || rr >= s.h) continue;
+        for (var dx = -capPx; dx <= capPx; dx++) {
+          var cc = c + dx;
+          if (cc < 0 || cc >= s.w) continue;
+          if (s.water[rr * s.w + cc] >= 0.5) { var d2 = dy * dy + dx * dx; if (d2 < best) best = d2; }
+        }
+      }
+      return f32(Math.min(Math.sqrt(best) * t30[0], cap));
+    }
+
+    // The tiles that hold the 10 m pixels rows a..b, cols c..d with `margin` 30 m pixels around them.
+    function around(runs, margin) {
+      var r0 = Infinity, r1 = -Infinity, c0 = Infinity, c1 = -Infinity;
+      runs.forEach(function (run) { r0 = Math.min(r0, run[0]); r1 = Math.max(r1, run[0]); c0 = Math.min(c0, run[1]); c1 = Math.max(c1, run[2] - 1); });
+      var m = margin * FINE;
+      var tiles = [Math.max(0, Math.floor((r0 - m) / side)), Math.min(Math.ceil(H10 / side) - 1, Math.floor((r1 + m) / side)),
+                   Math.max(0, Math.floor((c0 - m) / side)), Math.min(Math.ceil(W10 / side) - 1, Math.floor((c1 + m) / side))];
+      return { tiles: tiles, box30: [Math.floor(r0 / FINE), Math.floor(r1 / FINE), Math.floor(c0 / FINE), Math.floor(c1 / FINE)] };
+    }
+
+    function inside(rings, x, y) {
+      var odd = false;
+      rings.forEach(function (ring) {
+        for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+          var a = ring[i], b = ring[j];
+          if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) odd = !odd;
+        }
+      });
+      return odd;
+    }
+
+    /* The scenario tool for one shape: `rings` in UTM 33N (see `ringsOf`), `cover` one of the edits of
+       model.json or "housing", `heightM` for a building. Resolves to {cells, summary} with the columns and
+       keys of uhi.scenario.run. */
+    function run(rings, cover, heightM, options) {
+      var keep = options && options.features;
+      var grid10 = { x0: x0, y0: y0, size: t30[0] / FINE, width: W10, height: H10 };
+      var runs = scanRings(rings, grid10);
+      var area = areaHa(rings);
+      if (!runs.length) return Promise.resolve({ cells: [], summary: summarize([], area, 0) });
+      var reach = Math.floor(meta.radii_m[meta.radii_m.length - 1] / t30[0]) + 1;  // 30 m pixels a mean reaches
+      return compute(runs, cover, heightM, 2 * reach + FINE).then(function (result) {
+        if (!result.waterChanged) return result;
+        return compute(runs, cover, heightM, Math.max(2 * reach, 2 * capPx) + 2 * FINE);
+      }).then(function (result) {
+        var cells = result.cells;
+        cells.forEach(function (cell) {
+          if (!keep) { delete cell.features_before; delete cell.features_after; }
+          var x = x0 + (cell.col + 0.5) * cellM, y = y0 - (cell.row + 0.5) * cellM;
+          cell.inside = inside(rings, x, y);
+        });
+        return { cells: cells, summary: summarize(cells, area, cells.length) };
+      });
+    }
+
+    function compute(runs, cover, heightM, margin) {
+      var where = around(runs, margin), t = where.tiles;
+      return block(t[0], t[1], t[2], t[3]).then(function (b) {
+        var before10 = b, after10 = edit(b, runs, cover, heightM);
+        var s0 = thirty(before10), s1 = thirty(after10);
+        // the 30 m pixels that changed, and those whose "at least half water" changed
+        var r0 = Infinity, r1 = -Infinity, c0 = Infinity, c1 = -Infinity, w0 = Infinity, w1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+        for (var r = 0; r < s0.h; r++) for (var c = 0; c < s0.w; c++) {
+          var k = r * s0.w + c, moved = false;
+          for (var q = 0; q < quantities.length && !moved; q++) moved = differs(s0[quantities[q]][k], s1[quantities[q]][k]);
+          if (!moved) continue;
+          r0 = Math.min(r0, r); r1 = Math.max(r1, r); c0 = Math.min(c0, c); c1 = Math.max(c1, c);
+          if ((s0.water[k] >= 0.5) !== (s1.water[k] >= 0.5)) { w0 = Math.min(w0, r); w1 = Math.max(w1, r); v0 = Math.min(v0, c); v1 = Math.max(v1, c); }
+        }
+        var waterChanged = w0 <= w1;
+        if (r0 > r1) return { cells: [], waterChanged: false };
+        var reach = discs[meta.radii_m[meta.radii_m.length - 1]].r;
+        var lo = [r0 - reach, c0 - reach], hi = [r1 + reach, c1 + reach];
+        if (waterChanged) {
+          lo = [Math.min(lo[0], w0 - capPx), Math.min(lo[1], v0 - capPx)];
+          hi = [Math.max(hi[0], w1 + capPx), Math.max(hi[1], v1 + capPx)];
+        }
+        // cells whose centre pixel lies in that reach (and those that hold a changed pixel)
+        var g0 = s0.row0, h0 = s0.col0;
+        var rowA = Math.max(0, Math.floor((g0 + lo[0] - 1) / FINE)), rowB = Math.min(CH - 1, Math.floor((g0 + hi[0]) / FINE));
+        var colA = Math.max(0, Math.floor((h0 + lo[1] - 1) / FINE)), colB = Math.min(CW - 1, Math.floor((h0 + hi[1]) / FINE));
+        var cells = [];
+        for (var row = rowA; row <= rowB; row++) for (var col = colA; col <= colB; col++) {
+          var lr = row * FINE - g0, lc = col * FINE - h0;
+          if (lr < 0 || lc < 0 || lr + FINE > s0.h || lc + FINE > s0.w) continue;
+          if (!b.present[(lr * FINE) * b.w + lc * FINE]) continue;
+          var wd = undefined;  // a declaration alone would keep the last cell's value
+          if (waterChanged && Math.abs(lr + 1 - (w0 + w1) / 2) <= (w1 - w0) / 2 + capPx && Math.abs(lc + 1 - (v0 + v1) / 2) <= (v1 - v0) / 2 + capPx) {
+            wd = waterDistance(s1, lr + 1, lc + 1);
+          }
+          var xb = features(s0, b, row, col), xa = features(s1, b, row, col, wd);
+          var most = NaN;
+          for (var i = 0; i < xb.length; i++) {
+            var dlt = Math.abs(xa[i] - xb[i]);
+            if (dlt === dlt && !(most >= dlt)) most = dlt;
+          }
+          if (!(most > MIN_CHANGE)) continue;
+          cells.push(cell(row, col, xb, xa));
+        }
+        return { cells: cells, waterChanged: waterChanged };
+      });
+    }
+
+    function cell(row, col, xb, xa) {
+      var pb = predict(xb), pa = predict(xa), n = pb.length;
+      var delta = pa.map(function (v, i) { return v - pb[i]; });
+      var mean = delta.reduce(function (s, v) { return s + v; }, 0) / n;
+      var variance = delta.reduce(function (s, v) { return s + (v - mean) * (v - mean); }, 0) / n;
+      var half = Math.sqrt(Math.pow(1.96 * Math.sqrt(variance), 2) + Math.pow(meta.held_out_mae_c, 2));
+      var lim = meta.training_range, outside = 0;
+      xa.forEach(function (v, i) { if (v < lim.low[i] - lim.tolerance || v > lim.high[i] + lim.tolerance) outside++; });
+      return {
+        row: row, col: col, x: x0 + (col + 0.5) * cellM, y: y0 - (row + 0.5) * cellM,
+        before_c: pb.reduce(function (s, v) { return s + v; }, 0) / n,
+        change_c: mean, low_c: mean - half, high_c: mean + half, features_outside_training: outside,
+        features_before: xb, features_after: xa
+      };
+    }
+
+    function summarize(cells, area, changed) {
+      var summary = { area_ha: area, cells_changed: changed };
+      [['inside', true], ['around', false]].forEach(function (part) {
+        var some = cells.filter(function (c) { return c.inside === part[1]; });
+        if (!some.length) return;
+        var mean = function (key) { return some.reduce(function (s, c) { return s + c[key]; }, 0) / some.length; };
+        var strongest = some.reduce(function (best, c) { return Math.abs(c.change_c) > Math.abs(best.change_c) ? c : best; }, some[0]);
+        summary[part[0]] = { cells: some.length, mean_change_c: mean('change_c'), mean_low_c: mean('low_c'), mean_high_c: mean('high_c'),
+                             strongest_change_c: strongest.change_c, before_c: mean('before_c') };
+      });
+      summary.cells_outside_training_range = cells.filter(function (c) { return c.features_outside_training > 0; }).length;
+      if (!summary.inside) summary.note = 'The polygon holds no 90 m cell centre; its effect is spread over neighbours.';
+      return summary;
+    }
+
+    return { run: run, predict: predict };
+  }
+
+  return { engine: engine, utm33: utm33, lonlat33: lonlat33, ringsOf: ringsOf, areaHa: areaHa, scanRings: scanRings,
+           pcg64: pcg64, choices: choices, LIMITS: LIMITS, drawnShape: drawnShape, cellTable: cellTable };
+});

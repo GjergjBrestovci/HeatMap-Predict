@@ -1,0 +1,79 @@
+{
+  "trees": {
+    "bytes": 1466000,
+    "compressed_bytes": 612024,
+    "sha256": "b43818a62b0ca49a337c416777bad3f805fbf8bbe674143dea5b866419ebd2ef",
+    "models": 5,
+    "trees": 2000,
+    "nodes": 122000
+  },
+  "trees_against_the_fitted_models": {
+    "rows": 93130,
+    "worst_difference_c": 1.3335080950582778e-07,
+    "worst_difference_of_the_mean_c": 4.621691829242991e-08
+  },
+  "tiles": {
+    "written": 395,
+    "of_the_grid": 480,
+    "side_m": 1260,
+    "bytes_each": 128576,
+    "compressed_bytes": {
+      "total": 21616666,
+      "median": 53757,
+      "largest": 70475
+    },
+    "read_back": "every tile, bit for bit, before it was written"
+  },
+  "folder_bytes": 22237966,
+  "first_download_bytes_at_most": 1248028,
+  "if_the_layers_were_stored_coarsely": [
+    {
+      "layers": "all layers in 8 bits",
+      "cells": 93130,
+      "worst_c": 0.4453999938954709,
+      "within_for_999_of_1000_c": 0.10475130924450896,
+      "median_c": 0.0,
+      "cells_off_by_more_than_0.1_c": 101
+    },
+    {
+      "layers": "height in 8 bits (1 m)",
+      "cells": 93130,
+      "worst_c": 0.4453999938954709,
+      "within_for_999_of_1000_c": 0.09821379719221017,
+      "median_c": 0.0,
+      "cells_off_by_more_than_0.1_c": 91
+    },
+    {
+      "layers": "canopy in 8 bits",
+      "cells": 93130,
+      "worst_c": 0.05560872711170339,
+      "within_for_999_of_1000_c": 0.005367637342196066,
+      "median_c": 0.0,
+      "cells_off_by_more_than_0.1_c": 0
+    },
+    {
+      "layers": "ndvi in 8 bits",
+      "cells": 93130,
+      "worst_c": 0.2512260397692394,
+      "within_for_999_of_1000_c": 0.04885079823058227,
+      "median_c": 0.0,
+      "cells_off_by_more_than_0.1_c": 10
+    },
+    {
+      "layers": "ndvi in 12 bits",
+      "cells": 93130,
+      "worst_c": 0.2824274856509028,
+      "within_for_999_of_1000_c": 0.026005691574549183,
+      "median_c": 0.0,
+      "cells_off_by_more_than_0.1_c": 7
+    },
+    {
+      "layers": "ndvi in 16 bits",
+      "cells": 93130,
+      "worst_c": 0.2824274856509028,
+      "within_for_999_of_1000_c": 0.017539475838487924,
+      "median_c": 0.0,
+      "cells_off_by_more_than_0.1_c": 7
+    }
+  ]
+}

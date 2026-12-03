@@ -353,7 +353,8 @@ def test_every_file_the_page_needs_is_there_and_small():
     html = (SITE / "index.html").read_text(encoding="utf-8")
     for ref in re.findall(r'(?:src|href)="((?!https?:|#|data:)[^"]+)"', html):
         assert (SITE / ref).exists(), ref
-    assert se.folder_bytes(SITE) < 20e6
+    assert se.folder_bytes(SITE) - se.folder_bytes(SITE / "data" / "model") < 20e6  # the page and its own data
+    assert se.folder_bytes(SITE) < 40e6  # with the model and the city's tiles for the browser; GitHub Pages takes 1 GB
 
 
 def test_air_layers_are_coloured_inside_their_city_only():

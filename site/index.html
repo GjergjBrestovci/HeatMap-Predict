@@ -129,6 +129,21 @@
           there: houses, paths and lawn mixed. A whole park as one single car park is beyond anything the model has
           seen.</li>
       </ul>
+      <h3 data-i18n="draw.title">Draw your own</h3>
+      <p data-i18n="draw.intro">Draw a shape anywhere in Vienna and pick what it becomes. Your browser runs the surface model on it,
+        the same model and the same steps as for the prepared sites; nothing is sent anywhere.</p>
+      <fieldset class="draw-covers" id="draw-covers">
+        <legend data-i18n="draw.cover">The shape becomes</legend>
+        <label><input type="radio" name="draw-cover" value="trees" checked> <span data-i18n="draw.cover.trees">a park with trees</span></label>
+        <label><input type="radio" name="draw-cover" value="lawn"> <span data-i18n="draw.cover.lawn">a lawn</span></label>
+        <label><input type="radio" name="draw-cover" value="housing"> <span data-i18n="draw.cover.housing">built over, as Vienna builds on green land</span></label>
+        <label><input type="radio" name="draw-cover" value="car_park"> <span data-i18n="draw.cover.car_park">a car park</span></label>
+      </fieldset>
+      <button class="action" type="button" id="draw-start" data-i18n="draw.start">Draw a shape on the map</button>
+      <p class="note draw-status" id="draw-status" role="status"></p>
+      <p class="note" data-i18n="draw.rules">Between 0.1 and 400 ha, with every
+        corner inside Vienna. The first shape loads model and map, mostly 1 to 2 MB; a large park with water up to
+        9 MB. Every result is read like those of the prepared sites, with its band and the limits above.</p>
       <h3 data-i18n="whatif.examples">Examples</h3>
       <p data-i18n="scenarios.intro">Chosen by rule: the largest car park and the largest field. Pick one to see the cells before and after.
         The number is the mean change inside the area; its band stands below it. The more a change cools, the
@@ -373,6 +388,15 @@
     </section>
     <div id="map" role="region" aria-label="Map of Vienna with the result layers"></div>
     <span class="crosshair" aria-hidden="true"></span>
+    <div class="draw-bar" id="draw-bar" role="group" aria-label="Drawing a shape" data-i18n-aria-label="draw.bar" hidden>
+      <p class="draw-hint" id="draw-hint"></p>
+      <div class="draw-buttons">
+        <button type="button" id="draw-add" data-i18n="draw.add">Corner at the cross</button>
+        <button type="button" id="draw-undo" data-i18n="draw.undo">Undo</button>
+        <button type="button" id="draw-done" class="primary" data-i18n="draw.done">Done</button>
+        <button type="button" id="draw-cancel" data-i18n="draw.cancel">Cancel</button>
+      </div>
+    </div>
     <p class="sr-only" id="announce" aria-live="polite"></p>
     <p class="load-error" id="load-error" role="status" data-i18n="loading">Loading the map …</p>
     <noscript><p class="load-error">This map needs JavaScript. The numbers are in the README of the project. / Diese Karte braucht JavaScript. Die Zahlen stehen im README des Projekts.</p></noscript>
@@ -380,6 +404,7 @@
 </div>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="core.js"></script>
+<script src="scenario.js"></script>
 <script src="texts.js"></script>
 <script src="app.js"></script>
 </body>

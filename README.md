@@ -141,6 +141,68 @@ one with the same numbers and gaps, and, with Node, the number formats, the name
 the address question (`tests/test_site_page.py`). The page itself was checked in a headless
 browser; that is not part of the test suite.
 
+## Files for the browser: the model and the city, exact
+
+`python -m uhi.browser_export` writes `site/data/model/`: `trees.bin.gz` (the five fitted tree
+models, 0.6 MB), `tiles/` (the city as the model sees it at 10 m, in 395 squares of 1.26 km,
+21.6 MB together, 54 kB a tile) and `model.json`, which describes both. The page does not use
+them yet; they are the ground for a what-if on a shape the reader draws.
+
+- **Exact, not coarse.** A tree model answers in steps: stored in 8 bits the layers would move
+  101 of 93,130 cells by more than 0.1 °C and the worst by 0.45 °C, and finer steps do not help
+  (greenness in 16 bits: still 0.28 °C in the worst cell). So the tiles hold land cover,
+  building height, tree crowns and greenness as they are; each tile is read back and compared
+  bit by bit before it is written. The numbers are in `results/browser_export/stats.json`.
+- **The same model.** The packed trees give the fitted models' predictions to 0.0000001 °C on
+  every cell. From the tiles and the packed trees alone, the "before" values of
+  `results/what_if/cells.csv` come out again to the table's four decimals; a test does that
+  for three sites on every run.
+- **The same bytes.** The same input gives byte-identical files (fixed compression, no time
+  stamps), so making them anew changes the repository only when the model or the city changed.
+- **For a reader:** nothing until a shape is drawn. Then the model (0.61 MB) and the tiles around
+  the shape: over the 304 prepared changes 1.2 MB in the median and 1.0–1.35 MB for a car park, up
+  to 8.6 MB for the Prater. A shape that takes water away loads tiles up to about 4 km around it,
+  since the distance to water can change up to 2 km away.
+
+`site/scenario.js` is the scenario tool in the browser: it reads these files and follows
+`uhi/scenario.py` step by step (the shape on the 10 m grid as GDAL rasterizes it, means within a
+radius as sums of whole numbers, the distance to water, numpy's random draws for "built over", the
+trees on 32-bit features). The page does not use it yet. `node tests/scenario_check.js` runs all 304
+committed what-if scenarios with it: all 304 give the same cells and the committed numbers to the
+tables' four decimals (worst 0.00005 °C; the page will promise 0.05 °C). `tests/test_scenario_js.py`
+runs six sites on every run, all 304 with `HEATMAP_ALL_SCENARIOS=1`. The outlines come from
+`tests/data/what_if_outlines_utm33.geojson.gz` at full precision: with those of
+`results/what_if/sites.geojson`, rounded to 0.000001°, a few edge pixels fall the other way, and 41
+of the 304 move by more than 0.05 °C in some cell (`--rounded`; worst 0.34 °C). That is the input,
+not the browser: Python, given the same rounded outlines, gives the browser's numbers (checked on two
+of them). Most are "built over": one pixel more or less, and every cover drawn after it changes.
+
+## Draw your own
+
+Under "What if", a reader draws a shape on the map and picks what it becomes: a park with trees, a
+lawn, built over (as Vienna builds on green land) or a car park, the covers of the prepared sites.
+`site/scenario-worker.js` runs `site/scenario.js` in a Web Worker, so the map keeps moving; it fetches
+the model once and only the tiles around the shape, and says how far it is. The result is shown like a
+prepared site: the cells before, after and as the change, the number inside with its band, the cells
+beyond the training range with a dark dashed edge. Nothing is sent anywhere, and a drawn shape is not
+written into the page's address.
+
+- **Corners** by a click or a tap, or without a pointer: the arrow keys move the map, and Enter or
+  "Corner at the cross" sets a corner at the cross in its middle. A tap on the first corner, or
+  "Done", closes the shape; "Undo" takes the last corner back; Escape or "Cancel" stops. On a phone
+  the map takes the whole screen while corners are set. Every button is at least 44 px high.
+- **Limits** (`HeatScenario.LIMITS`): from 0.1 ha (ten pixels of 10 m) to 400 ha (just above the
+  Prater, the largest prepared site), every corner in Vienna or within 50 m of the page's simplified
+  city line, no edges crossing. A shape beyond them is not computed, and the reason is said.
+- **The same numbers.** `node tests/scenario_check.js --drawn` takes every prepared site a reader
+  could draw (one ring, no hole: 123 of the 152) from its exact outline as corners in longitude and
+  latitude through the page's checks and back: all 246 changes give the committed numbers to the
+  tables' four decimals. `tests/test_scenario_js.py` does it for a few sites on every run, and checks
+  the limits, the cell table against `uhi.site_export` and the page's controls.
+- **In a browser:** `tests/draw_smoke.js` (headless Chromium through playwright-core, not part of the
+  test suite) draws with the mouse, with the keyboard only and on a phone, provokes each message, runs
+  exact outlines through the worker and takes the screenshots in `docs/map/draw_*.jpg`.
+
 ## What if: car parks as parks, parks built over
 
 `python -m uhi.what_if` runs the scenario tool of the surface model for 152 sites in Vienna,
