@@ -50,7 +50,8 @@
   // What if: the prepared sites (car parks, and the parks of the study), each with its changes as scenarios
   var whatIf = { sites: [], scenarios: [], ofPark: {}, outlines: {}, hidden: null };
   // Draw your own: the corners being set, the worker that computes a shape, and what the status line says
-  var draw = { on: false, corners: [], layer: null, worker: null, job: 0, count: 0, city: null, status: null, retry: null, results: [] };
+  var draw = { on: false, corners: [], layer: null, handles: null, markers: [], selected: -1, history: [], editing: null,
+               worker: null, job: 0, count: 0, city: null, status: null, retry: null, results: [] };
   var waiting = [];       // what waits for the map layer to be readable
   var credit = '';        // the line of sources in the corner of the map, as it was last written
   var search = { index: [], items: [], active: -1, typed: '', addresses: null, asked: 0, cache: {}, marker: null, place: null };
@@ -1026,6 +1027,7 @@
     });
     $('scenario-legend').hidden = !s;
     $('draw-share').hidden = !(s && s.drawn);
+    $('draw-edit').hidden = !(s && s.drawn);
     $('draw-link').hidden = true;
     $('draw-link-status').textContent = '';
     pressOnly($('scenario-legend'), 'data-mode', state.mode);
@@ -1093,7 +1095,10 @@
       : sayDraw(draw.status);
   }
 
-  function drawLayer() {
+  // The shape being drawn: its outline, redrawn with every change, and its corners as markers. While corners are set,
+  // a corner can be dragged, or reached with Tab and moved with the arrow keys (Delete removes it, + adds one after it);
+  // a small circle halfway along each edge adds a corner there. Undo takes back the last change of any kind.
+  function drawOutline() {
     if (draw.layer) draw.layer.clearLayers(); else draw.layer = L.layerGroup().addTo(map);
     var points = draw.corners.map(function (c) { return [c[1], c[0]]; });
     if (points.length >= 3) {
@@ -1104,10 +1109,134 @@
       L.polyline(line, { pane: 'drawing', color: PAPER, weight: 6, opacity: 0.85, interactive: false }).addTo(draw.layer);
       L.polyline(line, { pane: 'drawing', color: SCENARIO, weight: 3, interactive: false }).addTo(draw.layer);
     }
-    points.forEach(function (p, i) { // the first corner is larger: a tap on it closes the shape
-      L.circleMarker(p, { pane: 'drawing', radius: i ? 5 : 8, color: PAPER, weight: 2, fillColor: SCENARIO, fillOpacity: 1, interactive: false })
-        .addTo(draw.layer);
+    if (!draw.on) {
+      points.forEach(function (p) {
+        L.circleMarker(p, { pane: 'drawing', radius: 5, color: PAPER, weight: 2, fillColor: SCENARIO, fillOpacity: 1, interactive: false })
+          .addTo(draw.layer);
+      });
+    }
+  }
+
+  function drawLayer(focus) {
+    drawOutline();
+    if (draw.handles) draw.handles.clearLayers(); else draw.handles = L.layerGroup().addTo(map);
+    draw.markers = [];
+    if (!draw.on) return;
+    if (draw.selected >= draw.corners.length) draw.selected = draw.corners.length - 1;
+    draw.corners.forEach(function (c, i) { draw.markers.push(cornerMarker(c, i)); });
+    midpoints();
+    selectCorner(draw.selected, false);
+    if (focus !== undefined && draw.markers[focus]) draw.markers[focus].getElement().focus({ preventScroll: true });
+  }
+
+  function cornerMarker(c, i) {
+    var marker = L.marker([c[1], c[0]], {
+      pane: 'corners', draggable: true, keyboard: true, autoPanOnFocus: false,
+      icon: L.divIcon({ className: 'corner', iconSize: [44, 44], html: '<span></span>' })
+    }).addTo(draw.handles);
+    var el = marker.getElement();
+    el.setAttribute('aria-label', t('draw.cornerLabel', { n: i + 1, of: draw.corners.length }));
+    marker.on('dragstart', function () { draw.dragging = true; remember(); selectCorner(i, false); });
+    marker.on('drag', function () {
+      var ll = marker.getLatLng();
+      draw.corners[i] = [ll.lng, ll.lat];
+      drawOutline();
     });
+    marker.on('dragend', function () {
+      var ll = marker.getLatLng(), kept = document.activeElement === el;
+      draw.dragging = false;
+      draw.corners[i] = [sixth(ll.lng), sixth(ll.lat)];
+      afterEdit(kept ? i : undefined);
+      announce(t('draw.cornerMoved', { n: i + 1 }));
+    });
+    marker.on('click', function () { selectCorner(i, true); });
+    el.addEventListener('focus', function () { if (draw.selected !== i) selectCorner(i, true); });
+    el.addEventListener('keydown', function (event) {
+      var step = event.shiftKey ? 1 : 5, moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+      if (moves[event.key]) { event.preventDefault(); event.stopPropagation(); moveCorner(i, moves[event.key]); }
+      else if (event.key === 'Delete' || event.key === 'Backspace') { event.preventDefault(); deleteCorner(i); }
+      else if (event.key === '+' || event.key === 'Insert') { event.preventDefault(); insertCorner(i + 1, null); }
+    });
+    return marker;
+  }
+
+  function midpoints() {
+    var n = draw.corners.length;
+    for (var i = 0; i < n; i++) {
+      if (i === n - 1 && n < 3) break; // the closing edge only once there is a shape
+      var a = draw.corners[i], b = draw.corners[(i + 1) % n];
+      var pa = map.latLngToContainerPoint([a[1], a[0]]), pb = map.latLngToContainerPoint([b[1], b[0]]);
+      if (pa.distanceTo(pb) < 48) continue; // too short: the circle would lie on the corners
+      var mid = map.containerPointToLatLng(pa.add(pb).divideBy(2));
+      var handle = L.marker(mid, {
+        pane: 'corners', draggable: true, keyboard: false,
+        icon: L.divIcon({ className: 'corner-mid', iconSize: [32, 32], html: '<span></span>' })
+      }).addTo(draw.handles);
+      handle.getElement().setAttribute('aria-hidden', 'true'); // without a pointer, + on a corner does the same
+      (function (at, handle) {
+        handle.on('click', function () { insertCorner(at, handle.getLatLng()); });
+        handle.on('dragend', function () { insertCorner(at, handle.getLatLng()); });
+      })(i + 1, handle);
+    }
+  }
+
+  function selectCorner(i, say) {
+    draw.selected = i;
+    draw.markers.forEach(function (m, k) { m.getElement().classList.toggle('selected', k === i); });
+    $('draw-delete').disabled = !(i >= 0);
+    $('draw-insert').disabled = !(i >= 0);
+    if (say && i >= 0) announce(t('draw.cornerSelected', { n: i + 1, of: draw.corners.length }));
+  }
+
+  function remember() {
+    draw.history.push(draw.corners.map(function (c) { return c.slice(); }));
+    if (draw.history.length > 200) draw.history.shift();
+  }
+
+  function afterEdit(focus) {
+    draw.why = null;
+    drawLayer(focus);
+    writeDraw();
+  }
+
+  function moveCorner(i, by) {
+    remember();
+    var c = draw.corners[i], p = map.latLngToContainerPoint([c[1], c[0]]).add(by), ll = map.containerPointToLatLng(p);
+    draw.corners[i] = [sixth(ll.lng), sixth(ll.lat)];
+    draw.markers[i].setLatLng([draw.corners[i][1], draw.corners[i][0]]);
+    drawOutline();
+    draw.handles.eachLayer(function (layer) { if (draw.markers.indexOf(layer) < 0) draw.handles.removeLayer(layer); });
+    midpoints();
+    map.panInside(L.latLng(draw.corners[i][1], draw.corners[i][0]), { padding: [60, 60] });
+    writeDraw();
+  }
+
+  function deleteCorner(i) {
+    if (!(i >= 0) || i >= draw.corners.length) return;
+    remember();
+    var keyboard = draw.markers[i] && document.activeElement === draw.markers[i].getElement();
+    draw.corners.splice(i, 1);
+    draw.selected = draw.corners.length ? Math.min(i, draw.corners.length - 1) : -1;
+    afterEdit(keyboard && draw.selected >= 0 ? draw.selected : undefined);
+    announce(t('draw.cornerDeleted', { n: draw.corners.length }));
+  }
+
+  // A new corner at position `at`: at `latlng`, or halfway to the next corner.
+  function insertCorner(at, latlng) {
+    var n = draw.corners.length;
+    if (!n) return;
+    remember();
+    var keyboard = draw.markers.some(function (m) { return document.activeElement === m.getElement(); }) ||
+      document.activeElement === $('draw-insert');
+    if (!latlng) {
+      var a = draw.corners[(at - 1 + n) % n], b = draw.corners[at % n];
+      var pa = map.latLngToContainerPoint([a[1], a[0]]), pb = map.latLngToContainerPoint([b[1], b[0]]);
+      latlng = map.containerPointToLatLng(n > 1 ? pa.add(pb).divideBy(2) : pa.add([24, 0]));
+    }
+    draw.corners.splice(at, 0, [sixth(latlng.lng), sixth(latlng.lat)]);
+    draw.selected = at;
+    afterEdit(keyboard ? at : undefined);
+    announce(t('draw.cornerAdded', { n: at + 1, of: draw.corners.length }));
   }
 
   function chosenCover() {
@@ -1115,7 +1244,9 @@
     return picked ? picked.value : 'trees';
   }
 
-  function startDraw() {
+  // Corners to begin with: none for a new shape, those of a shape whose files could not be loaded, or those of the
+  // drawn shape on the map when its corners are changed (Cancel then brings its result back).
+  function startDraw(corners) {
     if (!draw.worker) return;
     if (state.scenario) selectScenario(null);
     map.closePopup();
@@ -1123,8 +1254,10 @@
     draw.pending = null;
     draw.on = true;
     draw.why = null;
-    draw.corners = draw.retry || []; // a shape whose files could not be loaded is offered again as it was
+    draw.corners = (Array.isArray(corners) ? corners : draw.retry || []).map(function (c) { return c.slice(); });
     draw.retry = null;
+    draw.history = [];
+    draw.selected = -1;
     if (!draw.corners.length && state.city !== 'vienna') showCity('vienna');
     setSheet(false);
     $('app').classList.add('drawing'); // on a phone the map takes the whole screen while corners are set
@@ -1133,16 +1266,29 @@
     $('draw-bar').classList.remove('busy');
     $('draw-bar').hidden = false;
     drawSay(null);
+    // every corner in reach: clear of the colour scale above and of the bar below. Without animation, fitBounds also
+    // ends a flight to the last result, which would otherwise end by moving the corners away under the pointer.
+    // (map.stop() would not do: in the middle of a flight it starts a zoom animation of its own.)
+    if (draw.corners.length) {
+      map.fitBounds(L.latLngBounds(draw.corners.map(function (c) { return [c[1], c[0]]; })), {
+        paddingTopLeft: [60, legendBottom() + 40], paddingBottomRight: [60, $('draw-bar').offsetHeight + 70], animate: false
+      });
+    }
     drawLayer();
+    writeDraw();
     map.getContainer().focus({ preventScroll: true });
   }
 
+  function editDrawn() {
+    var s = state.scenario;
+    if (!s || !s.drawn) return;
+    draw.editing = s;
+    each('input[name="draw-cover"]', function (input) { input.checked = input.value === s.cover; });
+    startDraw(s.corners);
+  }
+
   function addCorner(latlng) {
-    var first = draw.corners[0];
-    if (first && draw.corners.length >= 3) {
-      var here = map.latLngToContainerPoint(latlng), start = map.latLngToContainerPoint([first[1], first[0]]);
-      if (here.distanceTo(start) < 22) { finishDraw(); return; }
-    }
+    remember();
     draw.corners.push([sixth(latlng.lng), sixth(latlng.lat)]);
     draw.why = null;
     drawLayer();
@@ -1151,11 +1297,9 @@
   }
 
   function undoCorner() {
-    if (!draw.corners.length) return;
-    draw.corners.pop();
-    draw.why = null;
-    drawLayer();
-    writeDraw();
+    if (!draw.history.length) return;
+    draw.corners = draw.history.pop();
+    afterEdit();
     announce(t('draw.undone', { n: draw.corners.length }));
   }
 
@@ -1166,14 +1310,19 @@
     map.doubleClickZoom.enable();
     $('draw-bar').hidden = true;
     if (draw.layer) draw.layer.clearLayers();
+    if (draw.handles) draw.handles.clearLayers();
+    draw.markers = [];
   }
 
   function cancelDraw() {
+    var back = draw.editing;
     draw.job++;
     draw.pending = null;
+    draw.editing = null;
     stopDraw();
     drawSay('draw.cancelled');
     announce(t('draw.cancelled'));
+    if (back) selectScenario(back); // the shape whose corners were being changed, as it was
     $('draw-start').focus({ preventScroll: true });
   }
 
@@ -1250,6 +1399,7 @@
       announce(sayDraw(draw.status));
       return;
     }
+    draw.editing = null;
     var s = drawnScenario(job, m.result), seconds = (Date.now() - job.started) / 1000;
     cellCache[s.id] = m.result.table;
     draw.results.unshift(s);
@@ -1296,7 +1446,10 @@
       event.preventDefault();
       if (draw.pending) fromWorker({ data: { id: draw.pending.id, error: 'run' } });
     };
-    $('draw-start').addEventListener('click', startDraw);
+    $('draw-start').addEventListener('click', function () { draw.editing = null; startDraw(); });
+    $('draw-edit').addEventListener('click', editDrawn);
+    $('draw-delete').addEventListener('click', function () { deleteCorner(draw.selected); });
+    $('draw-insert').addEventListener('click', function () { insertCorner(draw.selected + 1, null); });
     $('draw-add').addEventListener('click', function () { addCorner(map.getCenter()); });
     $('draw-undo').addEventListener('click', undoCorner);
     $('draw-done').addEventListener('click', finishDraw);
@@ -1388,7 +1541,8 @@
     map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
     L.control.scale({ imperial: false }).addTo(map);
-    [['mask', 340], ['raster', 350], ['cells', 405], ['sites', 410], ['outlines', 420], ['points', 430]].forEach(function (pane) {
+    // the corners of a shape being drawn come first, so that Tab from the map reaches them before any shape on it
+    [['corners', 650], ['mask', 340], ['raster', 350], ['cells', 405], ['sites', 410], ['outlines', 420], ['points', 430]].forEach(function (pane) {
       map.createPane(pane[0]).style.zIndex = pane[1];
     });
     map.fitBounds(L.latLngBounds(meta.rasters.surface_observed.bounds));
@@ -1469,7 +1623,13 @@
       if (pick) selectScenario(allScenarios().filter(function (s) { return s.id === pick; })[0]);
     });
 
-    map.on('zoomend', function () { updateCrisp(); labelStations(); });
+    map.on('zoomend', function () {
+      updateCrisp();
+      labelStations();
+      if (!draw.on || draw.dragging) return; // the circles on the edges follow the zoom; a corner in focus keeps it
+      var focused = draw.markers.map(function (m) { return m.getElement(); }).indexOf(document.activeElement);
+      drawLayer(focused >= 0 ? focused : undefined);
+    });
     map.on('moveend', function () { writeAddress(); markCity(); });
     map.on('click', function (event) { if (draw.on) addCorner(event.latlng); else readAt(event.latlng); });
     // Without a pointer: with the map in focus the arrow keys move it, and Enter reads the value at its middle,

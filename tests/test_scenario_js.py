@@ -256,3 +256,24 @@ def test_the_draw_tool_is_tested_in_a_browser_on_every_run():
     workflow = (ROOT / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
     job = workflow.split("\n  browser:\n", 1)[1]
     assert "playwright-core@" in job and "node tests/draw_smoke.js" in job and "python3 -m http.server 8765" in job
+
+
+def test_the_corners_of_a_drawn_shape_can_be_edited_with_a_pointer_and_without():
+    html = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
+    script = (ROOT / "site" / "app.js").read_text(encoding="utf-8")
+    css = (ROOT / "site" / "style.css").read_text(encoding="utf-8")
+    texts = json.loads((ROOT / "site" / "texts.js").read_text(encoding="utf-8").split("window.HEAT_TEXTS = ", 1)[1].rstrip().rstrip(";"))
+    for button in ("draw-delete", "draw-insert"):
+        assert re.search(rf'<button type="button" id="{button}" data-i18n="[\w.]+" disabled>', html), button
+    assert re.search(r'<button class="link draw-share" type="button" id="draw-edit" data-i18n="draw.edit" hidden>', html)
+    # corners: draggable markers that Tab reaches first, 44 px targets, moved by the arrow keys; Delete and + on them
+    assert "pane: 'corners', draggable: true, keyboard: true" in script and "iconSize: [44, 44]" in script
+    assert script.index("['corners', 650]") < script.index("['mask', 340]")
+    for key in ("ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "'Delete'", "'+'"):
+        assert key in script, key
+    assert ".corner.selected span {" in css  # the selected corner is larger and ringed, not only another colour
+    for lang in ("en", "de"):
+        for key in ("draw.cornerLabel", "draw.cornerSelected", "draw.cornerMoved", "draw.cornerDeleted", "draw.cornerAdded"):
+            assert texts[lang]["ui"][key].strip(), (lang, key)
+    for key in ("draw.delete", "draw.insert", "draw.edit"):
+        assert texts["de"]["page"][key].strip()

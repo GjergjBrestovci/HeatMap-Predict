@@ -351,7 +351,7 @@ summary { padding: 8px 0; min-height: var(--tap); cursor: pointer; }
   color: var(--ink); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px; }
 .draw-link[hidden] { display: none; }
 .draw-bar {
-  position: absolute; z-index: 1050; left: 50%; bottom: 36px; transform: translateX(-50%); width: min(560px, calc(100% - 20px));
+  position: absolute; z-index: 1050; left: 50%; bottom: 36px; transform: translateX(-50%); width: min(780px, calc(100% - 20px));
   padding: 8px 12px; background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 8px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, .18);
 }
@@ -363,7 +363,16 @@ summary { padding: 8px 0; min-height: var(--tap); cursor: pointer; }
   background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 8px;
 }
 .draw-buttons button.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 600; }
-.draw-bar.busy #draw-add, .draw-bar.busy #draw-undo, .draw-bar.busy #draw-done { display: none; }
+.draw-bar.busy #draw-add, .draw-bar.busy #draw-undo, .draw-bar.busy #draw-done,
+.draw-bar.busy #draw-delete, .draw-bar.busy #draw-insert { display: none; }
+.draw-buttons button:disabled { opacity: .45; cursor: not-allowed; }
+/* corners while a shape is drawn: a 44 px target around a dot; the selected one is larger and ringed, not only darker */
+.corner { display: flex; align-items: center; justify-content: center; cursor: move; border-radius: 50%; }
+.corner span { width: 14px; height: 14px; border-radius: 50%; background: #6250d6; box-shadow: 0 0 0 2px #fcfcfb; }
+.corner.selected span { width: 20px; height: 20px; background: #0b0b0b; box-shadow: 0 0 0 3px #fcfcfb, 0 0 0 5px #6250d6; }
+.corner:focus-visible { outline: 2px solid #0d366b; outline-offset: -4px; }
+.corner-mid { display: flex; align-items: center; justify-content: center; cursor: copy; }
+.corner-mid span { width: 10px; height: 10px; border-radius: 50%; background: #fcfcfb; border: 2px solid #6250d6; }
 /* while corners are set: the cross stands in the middle, and what lies on the map takes no clicks */
 .drawing .crosshair { display: block; }
 .drawing #map { cursor: crosshair; }

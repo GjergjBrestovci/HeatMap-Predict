@@ -176,6 +176,7 @@
         </div>
         <p class="key" id="scenario-note"></p>
         <button class="link cell-read" type="button" id="cell-read" data-i18n="cells.read">Read the cell in the middle of the map</button>
+        <button class="link draw-share" type="button" id="draw-edit" data-i18n="draw.edit" hidden>Change the corners of this shape</button>
         <button class="link draw-share" type="button" id="draw-share" data-i18n="draw.share" hidden>Copy a link to this shape</button>
         <input class="draw-link" id="draw-link" type="text" readonly hidden aria-label="Link to this shape" data-i18n-aria-label="draw.linkLabel">
         <p class="note" id="draw-link-status" role="status"></p>
@@ -416,6 +417,8 @@
       <p class="draw-hint" id="draw-hint"></p>
       <div class="draw-buttons">
         <button type="button" id="draw-add" data-i18n="draw.add">Corner at the cross</button>
+        <button type="button" id="draw-delete" data-i18n="draw.delete" disabled>Delete corner</button>
+        <button type="button" id="draw-insert" data-i18n="draw.insert" disabled>Add a corner after it</button>
         <button type="button" id="draw-undo" data-i18n="draw.undo">Undo</button>
         <button type="button" id="draw-done" class="primary" data-i18n="draw.done">Done</button>
         <button type="button" id="draw-cancel" data-i18n="draw.cancel">Cancel</button>
