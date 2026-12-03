@@ -86,6 +86,111 @@
     return Math.abs(polygons) / 1e4;
   }
 
+  // UTM 33N back to longitude and latitude: Krüger's series to the third power for a start, then Newton steps
+  // on `utm33`, so that the two are each other's inverse to far below a millimetre.
+  function lonlat33(x, y) {
+    var a = 6378137, f = 1 / 298.257223563, n = f / (2 - f), k0 = 0.9996, e2 = f * (2 - f), e = Math.sqrt(e2);
+    var A = a / (1 + n) * (1 + n * n / 4 + Math.pow(n, 4) / 64);
+    var beta = [n / 2 - 2 / 3 * n * n + 37 / 96 * n * n * n, n * n / 48 + n * n * n / 15, 17 / 480 * n * n * n];
+    var xi = y / (k0 * A), eta = (x - 500000) / (k0 * A), xi1 = xi, eta1 = eta;
+    for (var j = 1; j <= 3; j++) {
+      xi1 -= beta[j - 1] * Math.sin(2 * j * xi) * Math.cosh(2 * j * eta);
+      eta1 -= beta[j - 1] * Math.cos(2 * j * xi) * Math.sinh(2 * j * eta);
+    }
+    var tau1 = Math.sin(xi1) / Math.sqrt(Math.sinh(eta1) * Math.sinh(eta1) + Math.cos(xi1) * Math.cos(xi1)), tau = tau1;
+    for (var k = 0; k < 5; k++) {  // conformal latitude back to latitude (Karney 2011)
+      var s = Math.sinh(e * Math.atanh(e * tau / Math.sqrt(1 + tau * tau)));
+      var ti = tau * Math.sqrt(1 + s * s) - s * Math.sqrt(1 + tau * tau);
+      tau += (tau1 - ti) / Math.sqrt(1 + ti * ti) * (1 + (1 - e2) * tau * tau) / ((1 - e2) * Math.sqrt(1 + tau * tau));
+    }
+    var lon = 15 + Math.atan2(Math.sinh(eta1), Math.cos(xi1)) * 180 / Math.PI, lat = Math.atan(tau) * 180 / Math.PI;
+    for (var step = 0; step < 3; step++) {
+      var p = utm33(lon, lat), h = 1e-6, px = utm33(lon + h, lat), py = utm33(lon, lat + h);
+      var a11 = (px[0] - p[0]) / h, a12 = (py[0] - p[0]) / h, a21 = (px[1] - p[1]) / h, a22 = (py[1] - p[1]) / h;
+      var dx = x - p[0], dy = y - p[1], det = a11 * a22 - a12 * a21;
+      lon += (a22 * dx - a12 * dy) / det; lat += (a11 * dy - a21 * dx) / det;
+    }
+    return [lon, lat];
+  }
+
+  // ------------------------------------------------------------------ a shape the reader draws
+
+  // 0.1 ha: ten pixels of 10 m. 400 ha: above the Prater, the largest prepared site. A corner may lie up to 50 m beyond
+  // the city's line: the page's boundary is simplified, and the tiles reach 1.3 km beyond the city.
+  var LIMITS = { min_ha: 0.1, max_ha: 400, city_margin_m: 50 };
+
+  function nearRing(ring, p, metres) {  // is the point p within `metres` of an edge of the ring (all in UTM)
+    for (var i = 0; i + 1 < ring.length; i++) {
+      var a = ring[i], b = ring[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], len = dx * dx + dy * dy;
+      var s = len ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len)) : 0;
+      var ex = a[0] + s * dx - p[0], ey = a[1] + s * dy - p[1];
+      if (ex * ex + ey * ey <= metres * metres) return true;
+    }
+    return false;
+  }
+  var cityCache = { ring: null, utm: null };
+
+  function insideRing(ring, x, y) {
+    var odd = false;
+    for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      var a = ring[i], b = ring[j];
+      if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) odd = !odd;
+    }
+    return odd;
+  }
+
+  function crosses(p, q, r, s) {  // do the segments pq and rs cross (touching ends do not count)
+    function side(a, b, c) { return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); }
+    var d1 = side(r, s, p), d2 = side(r, s, q), d3 = side(p, q, r), d4 = side(p, q, s);
+    return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
+  }
+
+  /* The corners a reader set ([lon, lat], in order, not closed) as a shape the engine takes, or why not:
+     `reason` is "corners" (fewer than three), "crossing" (edges cross each other), "outside" (a corner lies in
+     `city`, a ring of [lon, lat], nor within LIMITS.city_margin_m of it), "small" or "big" (see LIMITS). */
+  function drawnShape(corners, city, limits) {
+    limits = limits || LIMITS;
+    if (corners.length < 3) return { ok: false, reason: 'corners' };
+    var ring = corners.map(function (c) { return utm33(c[0], c[1]); });
+    ring.push(ring[0]);
+    var area = areaHa([ring]);
+    var n = ring.length - 1;
+    for (var i = 0; i < n; i++) {
+      for (var j = i + 2; j < n; j++) {
+        if (i === 0 && j === n - 1) continue;  // the first and the last edge share a corner
+        if (crosses(ring[i], ring[i + 1], ring[j], ring[j + 1])) return { ok: false, reason: 'crossing', area_ha: area };
+      }
+    }
+    if (city) {
+      if (cityCache.ring !== city) { cityCache.ring = city; cityCache.utm = city.map(function (c) { return utm33(c[0], c[1]); }); }
+      var away = corners.some(function (c, k) {
+        return !insideRing(city, c[0], c[1]) && !nearRing(cityCache.utm, ring[k], limits.city_margin_m);
+      });
+      if (away) return { ok: false, reason: 'outside', area_ha: area };
+    }
+    if (area < limits.min_ha) return { ok: false, reason: 'small', area_ha: area };
+    if (area > limits.max_ha) return { ok: false, reason: 'big', area_ha: area };
+    return { ok: true, rings: [ring], area_ha: area };
+  }
+
+  /* The cells of a result as the page draws them (uhi.site_export.cell_table): rows of [lon, lat, before,
+     change, low, high, inside, features outside the training range], and two half-edge vectors in degrees. */
+  function cellTable(cells, cellM) {
+    var out = { columns: ['lon', 'lat', 'before_c', 'change_c', 'low_c', 'high_c', 'inside', 'outside_training'],
+                cell_m: cellM, u: [0, 0], v: [0, 0], cells: [] };
+    if (!cells.length) return out;
+    var cx = 0, cy = 0;
+    cells.forEach(function (c) { cx += c.x / cells.length; cy += c.y / cells.length; });
+    var o = lonlat33(cx, cy), e = lonlat33(cx + cellM / 2, cy), nn = lonlat33(cx, cy + cellM / 2);
+    out.u = [e[0] - o[0], e[1] - o[1]];
+    out.v = [nn[0] - o[0], nn[1] - o[1]];
+    out.cells = cells.map(function (c) {
+      var p = lonlat33(c.x, c.y);
+      return [p[0], p[1], c.before_c, c.change_c, c.low_c, c.high_c, c.inside ? 1 : 0, c.features_outside_training];
+    });
+    return out;
+  }
+
   // ------------------------------------------------------------------ the shape on a grid
 
   // The pixels of a north-up grid whose centre lies in the rings, as GDAL fills polygons (rasterio's
@@ -521,5 +626,6 @@
     return { run: run, predict: predict };
   }
 
-  return { engine: engine, utm33: utm33, ringsOf: ringsOf, areaHa: areaHa, scanRings: scanRings, pcg64: pcg64, choices: choices };
+  return { engine: engine, utm33: utm33, lonlat33: lonlat33, ringsOf: ringsOf, areaHa: areaHa, scanRings: scanRings,
+           pcg64: pcg64, choices: choices, LIMITS: LIMITS, drawnShape: drawnShape, cellTable: cellTable };
 });

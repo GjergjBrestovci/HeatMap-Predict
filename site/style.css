@@ -333,10 +333,43 @@ summary { padding: 8px 0; min-height: var(--tap); cursor: pointer; }
 .crosshair::after { left: 0; top: 13px; width: 28px; height: 2px; }
 #map:focus-visible ~ .crosshair { display: block; }
 
+/* Draw your own: the choice of cover and its button in the panel, the bar on the map while corners are set */
+.draw-covers { border: 0; margin: 8px 0; padding: 0; display: grid; gap: 4px; }
+.draw-covers legend { padding: 0; margin-bottom: 4px; font-size: 14px; color: var(--ink-2); }
+.draw-covers label { display: flex; align-items: center; gap: 8px; min-height: var(--tap); cursor: pointer; }
+.draw-covers input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.action {
+  font: inherit; font-weight: 600; min-height: max(var(--tap), 40px); padding: 6px 16px; cursor: pointer;
+  color: var(--surface); background: var(--accent); border: 0; border-radius: 8px;
+}
+.action:disabled { opacity: .5; cursor: not-allowed; }
+.draw-status:empty { display: none; }
+.draw-bar {
+  position: absolute; z-index: 1050; left: 50%; bottom: 36px; transform: translateX(-50%); width: min(560px, calc(100% - 20px));
+  padding: 8px 12px; background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .18);
+}
+.draw-bar[hidden] { display: none; }
+.draw-hint { margin: 0 0 8px; font-size: 14px; }
+.draw-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.draw-buttons button {
+  flex: 1 1 auto; font: inherit; font-size: 14px; min-height: 44px; padding: 4px 12px; cursor: pointer;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 8px;
+}
+.draw-buttons button.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 600; }
+.draw-bar.busy #draw-add, .draw-bar.busy #draw-undo, .draw-bar.busy #draw-done { display: none; }
+/* while corners are set: the cross stands in the middle, and what lies on the map takes no clicks */
+.drawing .crosshair { display: block; }
+.drawing #map { cursor: crosshair; }
+.drawing .leaflet-sites-pane *, .drawing .leaflet-outlines-pane *, .drawing .leaflet-points-pane *,
+.drawing .leaflet-cells-pane *, .drawing .leaflet-marker-pane * { pointer-events: none !important; }
+
 /* Phone: the map on top, the panel as a sheet below it */
 @media (max-width: 760px) {
   .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: 58fr 42fr; }
   .app.sheet-open { grid-template-rows: 30fr 70fr; }
+  .app.drawing { grid-template-rows: minmax(0, 1fr) 0; } /* while corners are set, the map takes the whole screen */
+  .app.drawing .panel { display: none; }
   .map-wrap { order: 1; }
   .panel { order: 2; border-right: 0; border-top: 1px solid var(--line-strong); }
   .panel-scroll { padding-top: 0; }

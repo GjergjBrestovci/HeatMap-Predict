@@ -175,6 +175,32 @@ of the 304 move by more than 0.05 °C in some cell (`--rounded`; worst 0.34 °C)
 not the browser: Python, given the same rounded outlines, gives the browser's numbers (checked on two
 of them). Most are "built over": one pixel more or less, and every cover drawn after it changes.
 
+## Draw your own
+
+Under "What if", a reader draws a shape on the map and picks what it becomes: a park with trees, a
+lawn, built over (as Vienna builds on green land) or a car park, the covers of the prepared sites.
+`site/scenario-worker.js` runs `site/scenario.js` in a Web Worker, so the map keeps moving; it fetches
+the model once and only the tiles around the shape, and says how far it is. The result is shown like a
+prepared site: the cells before, after and as the change, the number inside with its band, the cells
+beyond the training range with a dark dashed edge. Nothing is sent anywhere, and a drawn shape is not
+written into the page's address.
+
+- **Corners** by a click or a tap, or without a pointer: the arrow keys move the map, and Enter or
+  "Corner at the cross" sets a corner at the cross in its middle. A tap on the first corner, or
+  "Done", closes the shape; "Undo" takes the last corner back; Escape or "Cancel" stops. On a phone
+  the map takes the whole screen while corners are set. Every button is at least 44 px high.
+- **Limits** (`HeatScenario.LIMITS`): from 0.1 ha (ten pixels of 10 m) to 400 ha (just above the
+  Prater, the largest prepared site), every corner in Vienna or within 50 m of the page's simplified
+  city line, no edges crossing. A shape beyond them is not computed, and the reason is said.
+- **The same numbers.** `node tests/scenario_check.js --drawn` takes every prepared site a reader
+  could draw (one ring, no hole: 123 of the 152) from its exact outline as corners in longitude and
+  latitude through the page's checks and back: all 246 changes give the committed numbers to the
+  tables' four decimals. `tests/test_scenario_js.py` does it for a few sites on every run, and checks
+  the limits, the cell table against `uhi.site_export` and the page's controls.
+- **In a browser:** `tests/draw_smoke.js` (headless Chromium through playwright-core, not part of the
+  test suite) draws with the mouse, with the keyboard only and on a phone, provokes each message, runs
+  exact outlines through the worker and takes the screenshots in `docs/map/draw_*.jpg`.
+
 ## What if: car parks as parks, parks built over
 
 `python -m uhi.what_if` runs the scenario tool of the surface model for 152 sites in Vienna,

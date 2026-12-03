@@ -2,7 +2,7 @@
    fitted model wrote through uhi/scenario.py: every site and cover of results/what_if/summary.csv,
    run from the outlines in results/what_if/sites.geojson and the files in site/data/model.
 
-   node tests/scenario_check.js [--sites a,b,...] [--tolerance 0.05] [--rounded]
+   node tests/scenario_check.js [--sites a,b,...] [--tolerance 0.05] [--rounded] [--drawn]
    prints one JSON object: per scenario the worst difference of every column, the cells that one side
    has and the other has not, and whether it matches within the tolerance; and a summary over all.
    tests/test_scenario_js.py runs it on a few sites; on all 304 it takes a few minutes. */
@@ -53,7 +53,21 @@ const rings = geometry => {
 const outlines = Object.fromEntries(rounded
   ? JSON.parse(fs.readFileSync(path.join(WHAT_IF, 'sites.geojson'), 'utf8')).features.map(f => [f.properties.site, S.ringsOf(f.geometry)])
   : JSON.parse(zlib.gunzipSync(fs.readFileSync(exact))).features.map(f => [f.properties.site, rings(f.geometry)]));
-let summary = csv(path.join(WHAT_IF, 'summary.csv'));
+// With --drawn, the way of a shape a reader draws on the page: the sites with one ring and no hole, their corners
+// as longitude and latitude, through the checks of `drawnShape` (inside Vienna, size, no crossing) and back.
+const drawn = args.includes('--drawn'), refused = {};
+if (drawn) {
+  const city = JSON.parse(fs.readFileSync(path.join(ROOT, 'site', 'data', 'boundary.geojson'), 'utf8'))
+    .features.find(f => f.properties.name === 'Vienna').geometry.coordinates[0];
+  for (const f of JSON.parse(zlib.gunzipSync(fs.readFileSync(exact))).features) {
+    const site = f.properties.site;
+    delete outlines[site];
+    if (f.geometry.type !== 'Polygon' || f.geometry.coordinates.length !== 1) { refused[site] = 'parts or holes'; continue; }
+    const shape = S.drawnShape(f.geometry.coordinates[0].slice(0, -1).map(p => S.lonlat33(p[0], p[1])), city);
+    if (shape.ok) outlines[site] = shape.rings; else refused[site] = shape.reason;
+  }
+}
+let summary = csv(path.join(WHAT_IF, 'summary.csv')).filter(r => outlines[r.site]);
 if (only) { const wanted = new Set(only.split(',')); summary = summary.filter(r => wanted.has(r.site)); }
 const cellsBy = {};
 for (const row of csv(path.join(WHAT_IF, 'cells.csv'))) {
@@ -75,6 +89,11 @@ const gap = (a, b) => (isNaN(a) && isNaN(b) ? 0 : Math.abs(a - b));
     const got = await engine.run(outlines[want.site], want.cover);
     const theirs = cellsBy[want.site + '|' + want.cover] || new Map();
     const mine = new Map(got.cells.map(c => [c.row + '/' + c.col, c]));
+    let tableGap = 0; // the page's cell table: its centres in longitude and latitude, back in UTM, against the cells
+    if (drawn) S.cellTable(got.cells, 90).cells.forEach((row, i) => {
+      const back = S.utm33(row[0], row[1]);
+      tableGap = Math.max(tableGap, Math.abs(back[0] - got.cells[i].x), Math.abs(back[1] - got.cells[i].y));
+    });
     const worst = Object.fromEntries(CELL.map(k => [k, { gap: 0, cell: null }]));
     let insideDiffers = 0, outsideDiffers = 0;
     for (const [key, c] of mine) {
@@ -100,11 +119,12 @@ const gap = (a, b) => (isNaN(a) && isNaN(b) ? 0 : Math.abs(a - b));
     results.push({ site: want.site, name: want.name, cover: want.cover, area_ha: num(want.area_ha), ok,
                    worst_cell_c: worstCell, worst: worst, worst_summary_c: worstSummary, summary: sums, counts,
                    area_gap_ha: gap(s.area_ha, num(want.area_ha)), only_mine: onlyMine, only_theirs: onlyTheirs,
-                   inside_differs: insideDiffers, outside_training_differs: outsideDiffers, seconds: (Date.now() - t0) / 1000 });
+                   inside_differs: insideDiffers, table_gap_m: tableGap, outside_training_differs: outsideDiffers, seconds: (Date.now() - t0) / 1000 });
   }
   const ordered = results.slice().sort((a, b) => Math.max(b.worst_cell_c, b.worst_summary_c) - Math.max(a.worst_cell_c, a.worst_summary_c));
   console.log(JSON.stringify({
-    outlines: rounded ? 'rounded (sites.geojson)' : 'exact (tests/data)', tolerance_c: tolerance, scenarios: results.length, within: results.filter(r => r.ok).length,
+    outlines: (rounded ? 'rounded (sites.geojson)' : 'exact (tests/data)') + (drawn ? ', drawn' : ''),
+    refused: drawn ? refused : undefined, tolerance_c: tolerance, scenarios: results.length, within: results.filter(r => r.ok).length,
     same_cells: results.filter(r => !r.only_mine.length && !r.only_theirs.length).length,
     worst_cell_c: Math.max(0, ...results.map(r => r.worst_cell_c)),
     worst_summary_c: Math.max(0, ...results.map(r => r.worst_summary_c)),

@@ -4,6 +4,7 @@
   'use strict';
 
   var C = window.HeatCore;      // core.js: numbers, texts and name matching, without a page
+  var S = window.HeatScenario;  // scenario.js: the surface model's scenario tool, for a shape the reader draws
   var TEXTS = window.HEAT_TEXTS; // texts.js
   var DATA = 'data/';
   var MINUS = C.MINUS;
@@ -48,6 +49,8 @@
   var siteRows = [], stationRows = [], sensorRows = [], carParkRows = [], parkRows = [];
   // What if: the prepared sites (car parks, and the parks of the study), each with its changes as scenarios
   var whatIf = { sites: [], scenarios: [], ofPark: {}, outlines: {}, hidden: null };
+  // Draw your own: the corners being set, the worker that computes a shape, and what the status line says
+  var draw = { on: false, corners: [], layer: null, worker: null, job: 0, count: 0, city: null, status: null, retry: null };
   var waiting = [];       // what waits for the map layer to be readable
   var credit = '';        // the line of sources in the corner of the map, as it was last written
   var search = { index: [], items: [], active: -1, typed: '', addresses: null, asked: 0, cache: {}, marker: null, place: null };
@@ -92,6 +95,7 @@
   function siteName(p) { return p.kind === 'sealed' ? named('sites', p.name) : p.name; }
   function scenarioTitle(s) {
     if (s.whatIf) return t('whatif.title', { site: siteLabel(s.whatIf), change: t('whatif.to.' + s.cover) });
+    if (s.drawn) return t('draw.name', { change: t('whatif.to.' + s.cover) });
     return named('scenarios', s.id, s.title);
   }
 
@@ -744,6 +748,7 @@
   // ------------------------------------------------------------------ scenarios
 
   function scenarioValue(part) {
+    if (!part || missing(part.change_c)) return t('noValue');
     return signed(part.change_c) + ' °C';
   }
 
@@ -788,6 +793,7 @@
       var key = s.model + JSON.stringify(s.bounds);
       (groups[key] = groups[key] || []).push(s);
     });
+    if (state.scenario && state.scenario.drawn) groups.drawn = [state.scenario];
     // every car park that was prepared; a park has its own shape, and gets an outline here only while its change is shown
     whatIf.sites.forEach(function (site) {
       if (site.p.kind === 'car_park' || (state.scenario && state.scenario.whatIf === site)) groups['site ' + site.p.site] = site.scenarios;
@@ -926,8 +932,10 @@
     var domain = state.mode === 'change' ? meta.change_domain[s.model] : meta.before_domain[s.model];
     layers.cells.eachLayer(function (layer) {
       var v = cellValue(layer.cell, state.mode), c = colour('diverging', domain, v);
-      var faint = state.band !== null && bandOf(v, domain) !== state.band;
-      layer.setStyle({ fillColor: c, color: c, fillOpacity: faint ? 0.12 : 1, opacity: faint ? 0.12 : 1 });
+      var faint = state.band !== null && bandOf(v, domain) !== state.band, beyond = layer.cell[7] > 0;
+      // a cell where a feature lies beyond the training range has a dark dashed edge: it does not rest on colour
+      layer.setStyle({ fillColor: c, color: beyond ? INK : c, weight: beyond ? 1.6 : 0.6, dashArray: beyond ? '3 2' : null,
+                       fillOpacity: faint ? 0.12 : 1, opacity: faint ? 0.12 : 1 });
     });
   }
 
@@ -963,7 +971,9 @@
       title: esc(scenarioTitle(s)), place: esc(placeName(s.place)), ha: plain(s.area_ha),
       inside: s.inside ? scenarioValue(s.inside) : '', range: s.inside ? range(s.inside) : '',
       around: scenarioValue(s.around), cells: cellCache[s.id].cells.length, m: s.cell_m
-    }) + (s.cells_outside_training_range ? esc(t('scenario.beyond', { n: s.cells_outside_training_range })) : '');
+    }) + (s.cells_outside_training_range ? esc(t('scenario.beyond', { n: s.cells_outside_training_range })) : '') +
+      (s.drawn && s.inside && s.inside.low_c < 0 && s.inside.high_c > 0 ? ' ' + esc(t('whatif.zero')) : '') +
+      (s.drawn ? ' ' + esc(t('whatif.foot')) : '');
   }
 
   function selectScenario(s) {
@@ -989,6 +999,205 @@
     }).catch(function () { s.failed = true; noteScenario(); });
   }
 
+  // ------------------------------------------------------------------ draw your own
+
+  // The reader sets corners on the map (a click, a tap, or Enter and the button at the cross in the middle), picks a
+  // cover, and site/scenario-worker.js runs site/scenario.js on the shape. The result is a scenario like the prepared
+  // ones: its cells on the map, its number with the band in the note. A drawn shape is not written into the address.
+
+  function hectares(ha) { return plain(ha, ha < 1 ? 2 : 1); }
+
+  // The status line under the button and the line in the bar on the map: kept as text keys, so they follow the language.
+  function drawSay(key, values) {
+    draw.status = key ? { key: key, values: values || {} } : null;
+    writeDraw();
+  }
+
+  function sayDraw(said) {
+    if (!said) return '';
+    return t(said.key, typeof said.values === 'function' ? said.values() : said.values);
+  }
+
+  function writeDraw() {
+    if (!$('draw-status')) return;
+    $('draw-status').textContent = sayDraw(draw.status);
+    $('draw-hint').textContent = draw.on ? (draw.why ? sayDraw(draw.why) : t('draw.hint')) + ' ' + t('draw.count', { n: draw.corners.length })
+      : sayDraw(draw.status);
+  }
+
+  function drawLayer() {
+    if (draw.layer) draw.layer.clearLayers(); else draw.layer = L.layerGroup().addTo(map);
+    var points = draw.corners.map(function (c) { return [c[1], c[0]]; });
+    if (points.length >= 3) {
+      L.polygon(points, { pane: 'drawing', stroke: false, fillColor: SCENARIO, fillOpacity: 0.15, interactive: false }).addTo(draw.layer);
+    }
+    if (points.length >= 2) { // a light casing under the line, as under the outlines of the sites
+      var line = points.concat(points.length >= 3 ? [points[0]] : []);
+      L.polyline(line, { pane: 'drawing', color: PAPER, weight: 6, opacity: 0.85, interactive: false }).addTo(draw.layer);
+      L.polyline(line, { pane: 'drawing', color: SCENARIO, weight: 3, interactive: false }).addTo(draw.layer);
+    }
+    points.forEach(function (p, i) { // the first corner is larger: a tap on it closes the shape
+      L.circleMarker(p, { pane: 'drawing', radius: i ? 5 : 8, color: PAPER, weight: 2, fillColor: SCENARIO, fillOpacity: 1, interactive: false })
+        .addTo(draw.layer);
+    });
+  }
+
+  function chosenCover() {
+    var picked = document.querySelector('input[name="draw-cover"]:checked');
+    return picked ? picked.value : 'trees';
+  }
+
+  function startDraw() {
+    if (!draw.worker) return;
+    if (state.scenario) selectScenario(null);
+    map.closePopup();
+    draw.job++; // a computation still running is no longer waited for
+    draw.pending = null;
+    draw.on = true;
+    draw.why = null;
+    draw.corners = draw.retry || []; // a shape whose files could not be loaded is offered again as it was
+    draw.retry = null;
+    if (!draw.corners.length && state.city !== 'vienna') showCity('vienna');
+    setSheet(false);
+    $('app').classList.add('drawing'); // on a phone the map takes the whole screen while corners are set
+    map.invalidateSize();
+    map.doubleClickZoom.disable();
+    $('draw-bar').classList.remove('busy');
+    $('draw-bar').hidden = false;
+    drawSay(null);
+    drawLayer();
+    map.getContainer().focus({ preventScroll: true });
+  }
+
+  function addCorner(latlng) {
+    var first = draw.corners[0];
+    if (first && draw.corners.length >= 3) {
+      var here = map.latLngToContainerPoint(latlng), start = map.latLngToContainerPoint([first[1], first[0]]);
+      if (here.distanceTo(start) < 22) { finishDraw(); return; }
+    }
+    draw.corners.push([latlng.lng, latlng.lat]);
+    draw.why = null;
+    drawLayer();
+    writeDraw();
+    announce(t('draw.corner', { n: draw.corners.length }));
+  }
+
+  function undoCorner() {
+    if (!draw.corners.length) return;
+    draw.corners.pop();
+    draw.why = null;
+    drawLayer();
+    writeDraw();
+    announce(t('draw.undone', { n: draw.corners.length }));
+  }
+
+  function stopDraw() {
+    draw.on = false;
+    $('app').classList.remove('drawing');
+    map.invalidateSize();
+    map.doubleClickZoom.enable();
+    $('draw-bar').hidden = true;
+    if (draw.layer) draw.layer.clearLayers();
+  }
+
+  function cancelDraw() {
+    draw.job++;
+    draw.pending = null;
+    stopDraw();
+    drawSay('draw.cancelled');
+    announce(t('draw.cancelled'));
+    $('draw-start').focus({ preventScroll: true });
+  }
+
+  function finishDraw() {
+    var shape = S.drawnShape(draw.corners, draw.city);
+    if (!shape.ok) {
+      var area = shape.area_ha;
+      draw.why = { key: 'draw.why.' + shape.reason, values: function () {
+        return { ha: missing(area) ? '' : hectares(area), min: plain(S.LIMITS.min_ha), max: plain(S.LIMITS.max_ha, 0) };
+      } };
+      writeDraw();
+      announce(sayDraw(draw.why));
+      return;
+    }
+    var job = { id: ++draw.job, corners: draw.corners.slice(), cover: chosenCover(), started: Date.now() };
+    draw.pending = job;
+    draw.on = false; // no more corners; the bar stays for the progress, with its cancel button
+    $('app').classList.remove('drawing');
+    map.invalidateSize();
+    map.doubleClickZoom.enable();
+    $('draw-bar').classList.add('busy');
+    $('draw-cancel').focus({ preventScroll: true });
+    drawLayer();
+    progress({ stage: 'model' });
+    draw.worker.postMessage({ id: job.id, corners: job.corners, cover: job.cover });
+  }
+
+  function progress(p) {
+    if (p.stage === 'tiles' && p.done < p.total) drawSay('draw.progress.tiles', { done: p.done, total: p.total });
+    else drawSay(p.stage === 'model' ? 'draw.progress.model' : 'draw.progress.cells');
+  }
+
+  function drawnScenario(job, result) {
+    var sum = result.summary, lons = job.corners.map(function (c) { return c[0]; }), lats = job.corners.map(function (c) { return c[1]; });
+    var part = function (x) {
+      return x ? { change_c: x.mean_change_c, low_c: x.mean_low_c, high_c: x.mean_high_c, before_c: x.before_c, cells: x.cells } : null;
+    };
+    return {
+      id: 'drawn-' + (++draw.count), drawn: true, cover: job.cover, model: meta.what_if ? meta.what_if.model : 'surface', place: meta.what_if ? meta.what_if.place : 'Vienna', area_ha: sum.area_ha,
+      cell_m: result.table.cell_m, outline: { type: 'Polygon', coordinates: [job.corners.concat([job.corners[0]])] },
+      bounds: [[Math.min.apply(null, lats), Math.min.apply(null, lons)], [Math.max.apply(null, lats), Math.max.apply(null, lons)]],
+      inside: part(sum.inside), around: part(sum.around), cells_outside_training_range: sum.cells_outside_training_range
+    };
+  }
+
+  function fromWorker(event) {
+    var m = event.data, job = draw.pending;
+    if (!job || m.id !== job.id || job.id !== draw.job) return; // an answer to a shape that was given up
+    if (m.progress) { progress(m.progress); return; }
+    draw.pending = null;
+    stopDraw();
+    if (m.error) {
+      if (m.error === 'load') draw.retry = job.corners;
+      drawSay('draw.failed.' + (m.error === 'shape' ? 'run' : m.error));
+      announce(sayDraw(draw.status));
+      $('draw-start').focus({ preventScroll: true });
+      return;
+    }
+    if (!m.result.table.cells.length) {
+      draw.retry = job.corners;
+      drawSay('draw.empty');
+      announce(sayDraw(draw.status));
+      return;
+    }
+    var s = drawnScenario(job, m.result), seconds = (Date.now() - job.started) / 1000;
+    cellCache[s.id] = m.result.table;
+    drawSay('draw.ready', function () { return { title: scenarioTitle(s), s: plain(seconds, 1) }; });
+    announce(sayDraw(draw.status));
+    selectScenario(s);
+  }
+
+  function wireDraw(boundary) {
+    var vienna = boundary.features.filter(function (f) { return f.properties.name === 'Vienna'; })[0];
+    if (vienna) draw.city = vienna.geometry.type === 'Polygon' ? vienna.geometry.coordinates[0] : vienna.geometry.coordinates[0][0];
+    map.createPane('drawing').style.zIndex = 440;
+    try { draw.worker = window.Worker && S && vienna ? new Worker('scenario-worker.js') : null; } catch (e) { draw.worker = null; }
+    if (!draw.worker) { $('draw-start').disabled = true; drawSay('draw.noWorker'); return; }
+    draw.worker.onmessage = fromWorker;
+    draw.worker.onerror = function (event) {
+      event.preventDefault();
+      if (draw.pending) fromWorker({ data: { id: draw.pending.id, error: 'run' } });
+    };
+    $('draw-start').addEventListener('click', startDraw);
+    $('draw-add').addEventListener('click', function () { addCorner(map.getCenter()); });
+    $('draw-undo').addEventListener('click', undoCorner);
+    $('draw-done').addEventListener('click', finishDraw);
+    $('draw-cancel').addEventListener('click', cancelDraw);
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && (draw.on || draw.pending)) { event.preventDefault(); cancelDraw(); }
+    });
+  }
+
   // ------------------------------------------------------------------ the address: layer, scenario and view, to pass on
 
   // English is the page as it comes and is not written into the address: links from before still say the same.
@@ -1000,7 +1209,7 @@
     }
     var centre = map.getCenter();
     history.replaceState(null, '', '#' + (language ? language + '&' : '') + 'layer=' + state.raster +
-      (state.scenario ? '&scenario=' + state.scenario.id : '') +
+      (state.scenario && !state.scenario.drawn ? '&scenario=' + state.scenario.id : '') +
       '&at=' + map.getZoom() + '/' + centre.lat.toFixed(4) + '/' + centre.lng.toFixed(4));
   }
 
@@ -1142,12 +1351,13 @@
 
     map.on('zoomend', function () { updateCrisp(); labelStations(); });
     map.on('moveend', function () { writeAddress(); markCity(); });
-    map.on('click', function (event) { readAt(event.latlng); });
+    map.on('click', function (event) { if (draw.on) addCorner(event.latlng); else readAt(event.latlng); });
     // Without a pointer: with the map in focus the arrow keys move it, and Enter reads the value at its middle,
     // where a cross stands as long as the keyboard is on the map.
     map.getContainer().addEventListener('keydown', function (event) {
       if (event.key !== 'Enter' || event.target !== map.getContainer()) return;
       event.preventDefault();
+      if (draw.on) { addCorner(map.getCenter()); return; }
       if (!readAt(map.getCenter(), 'read.centre')) announce(t(RASTERS[state.raster] ? 'read.nothing' : 'read.noLayer'));
     });
     var pending = null, queued = false;
@@ -1170,6 +1380,7 @@
       if (close) close.setAttribute('aria-label', t('popup.close'));
     });
     wireSearch();
+    wireDraw(parts[1]);
 
     $('sheet-toggle').addEventListener('click', function () { setSheet(!$('app').classList.contains('sheet-open')); });
     window.addEventListener('resize', function () { map.invalidateSize(); });
@@ -1238,6 +1449,7 @@
     });
     if (search.marker) nameFound();
     listPlaces();
+    writeDraw();
   }
 
   function setLanguage(lang) {

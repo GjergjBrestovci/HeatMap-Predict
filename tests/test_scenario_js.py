@@ -8,6 +8,7 @@ HEATMAP_ALL_SCENARIOS=1 runs them all.
 import gzip
 import json
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -111,3 +112,89 @@ def test_built_over_draws_the_covers_as_numpy_does():
     out = json.loads(node(script, stdin=json.dumps({**meta["housing_draw"], "p": list(p)})))
     assert out["first"] == list(np.random.default_rng(0).random(3))
     np.testing.assert_array_equal(out["draws"], np.random.default_rng(0).choice(len(names), size=20003, p=p / p.sum())[3:])
+
+
+# ---------------------------------------------------------------------------- a shape the reader draws
+
+
+def test_prepared_sites_drawn_corner_for_corner_give_the_committed_numbers():
+    """The draw path: corners in longitude and latitude, the page's checks, back to the grid, the engine, the cell table.
+
+    car_park-17197 has a corner half a metre beyond the page's simplified city line: it must still be taken.
+    """
+    sites = SAMPLE + ["car_park-17197"]
+    run = subprocess.run([NODE, str(CHECK), "--drawn", "--sites", ",".join(sites)], capture_output=True, text=True,
+                         timeout=900, cwd=ROOT)
+    assert run.returncode == 0, run.stderr
+    out = json.loads(run.stdout)
+    drawable = {r["site"] for r in out["results"]}
+    assert {s for s, why in out["refused"].items() if why != "parts or holes"} == set()
+    assert drawable == set(sites) - {s for s in out["refused"]} and "car_park-17197" in drawable
+    assert out["within"] == out["scenarios"] == 2 * len(drawable) and out["same_cells"] == out["scenarios"]
+    assert out["worst_cell_c"] <= ROUNDING_C and out["worst_summary_c"] <= ROUNDING_C
+    assert max(r["table_gap_m"] for r in out["results"]) < 1e-3  # the page's cell centres, back on the grid
+
+
+def test_shapes_that_cannot_be_computed_say_why():
+    city = json.loads((ROOT / "site" / "data" / "boundary.geojson").read_text(encoding="utf-8"))
+    vienna = next(f for f in city["features"] if f["properties"]["name"] == "Vienna")["geometry"]["coordinates"][0]
+    square = lambda lon, lat, d: [[lon - d, lat - d], [lon + d, lat - d], [lon + d, lat + d], [lon - d, lat + d]]
+    shapes = {
+        "corners": [[16.37, 48.21], [16.38, 48.21]],
+        "crossing": [[16.37, 48.21], [16.38, 48.22], [16.38, 48.21], [16.37, 48.22]],
+        "small": square(16.37, 48.21, 0.0001),  # about 15 m by 22 m
+        "big": square(16.37, 48.21, 0.02),  # about 3 km by 4.5 km
+        "outside": square(16.325, 48.305, 0.002),  # Klosterneuburg
+        "ok": square(16.37, 48.21, 0.002),
+    }
+    script = ("const S = require(process.argv[1]); const i = JSON.parse(require('fs').readFileSync(0, 'utf8'));"
+              "const out = {}; for (const k in i.shapes) { const s = S.drawnShape(i.shapes[k], i.city);"
+              "out[k] = { ok: s.ok, reason: s.reason, area: s.area_ha }; } out.limits = S.LIMITS; console.log(JSON.stringify(out));")
+    out = json.loads(node(script, stdin=json.dumps({"shapes": shapes, "city": vienna})))
+    for reason in ("corners", "crossing", "small", "big", "outside"):
+        assert out[reason] == {**out[reason], "ok": False, "reason": reason}, reason
+    assert out["ok"]["ok"] and 10 < out["ok"]["area"] < 15
+    assert out["limits"] == {"min_ha": 0.1, "max_ha": 400, "city_margin_m": 50}
+    page = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
+    assert "Between 0.1 and 400 ha" in page  # the limits the page states are the ones it applies
+
+
+def test_the_cell_table_of_a_drawn_shape_is_the_one_the_export_writes():
+    pytest.importorskip("pyproj")
+    import pandas as pd
+    from uhi import site_export
+    cells = pd.read_csv(ROOT / "results" / "what_if" / "cells.csv")
+    cells = cells[(cells["site"] == "car_park-18058") & (cells["cover"] == "trees")]
+    theirs = site_export.cell_table(cells, 90.0, "EPSG:32633")
+    rows = [{"x": r.x, "y": r.y, "before_c": r.before_c, "change_c": r.change_c, "low_c": r.low_c, "high_c": r.high_c,
+             "inside": bool(r.inside), "features_outside_training": int(r.features_outside_training)} for r in cells.itertuples()]
+    mine = json.loads(node("const S = require(process.argv[1]);"
+                           "console.log(JSON.stringify(S.cellTable(JSON.parse(require('fs').readFileSync(0, 'utf8')), 90)));",
+                           stdin=json.dumps(rows)))
+    assert mine["columns"] == theirs["columns"] and mine["cell_m"] == theirs["cell_m"]
+    np.testing.assert_allclose(mine["u"], theirs["u"], atol=1e-8)
+    np.testing.assert_allclose(mine["v"], theirs["v"], atol=1e-8)
+    a, b = np.array(mine["cells"], dtype=float), np.array(theirs["cells"], dtype=float)
+    np.testing.assert_allclose(a[:, :2], b[:, :2], atol=1e-6)  # the export keeps six decimals of a degree
+    np.testing.assert_allclose(a[:, 2:6], b[:, 2:6], atol=1e-3)  # and three of a degree Celsius
+    np.testing.assert_array_equal(a[:, 6:], b[:, 6:])
+
+
+def test_the_page_offers_drawing_to_every_reader():
+    html = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
+    css = (ROOT / "site" / "style.css").read_text(encoding="utf-8")
+    worker = (ROOT / "site" / "scenario-worker.js").read_text(encoding="utf-8")
+    script = (ROOT / "site" / "app.js").read_text(encoding="utf-8")
+    covers = re.findall(r'<input type="radio" name="draw-cover" value="(\w+)"', html)
+    assert covers == ["trees", "lawn", "housing", "car_park"]  # the covers of the prepared sites
+    assert '<legend data-i18n="draw.cover">' in html and 'id="draw-status" role="status"' in html
+    assert 'id="draw-bar" role="group"' in html and 'data-i18n-aria-label="draw.bar"' in html
+    for button in ("draw-start", "draw-add", "draw-undo", "draw-done", "draw-cancel"):
+        assert re.findall(rf'<button[^>]*type="button"[^>]*id="{button}"|<button[^>]*id="{button}"[^>]*type="button"', html), button
+    assert ".draw-buttons button {" in css and "min-height: 44px" in css.split(".draw-buttons button {")[1].split("}")[0]
+    assert "min-height: var(--tap)" in css.split(".draw-covers label {")[1].split("}")[0]
+    assert ".drawing .crosshair { display: block; }" in css  # the cross for corners set without a pointer
+    assert "if (draw.on) { addCorner(map.getCenter()); return; }" in script  # Enter on the map sets a corner
+    assert "importScripts('scenario.js')" in worker and "new Worker('scenario-worker.js')" in script
+    assert "dashArray: beyond ? '3 2' : null" in script  # cells beyond the training range: an edge, not a colour
+
