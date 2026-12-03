@@ -169,10 +169,10 @@ window.HEAT_TEXTS = {
    "th.ascarpark": "Car park",
    "th.ascarpark.long": "Change in °C as a car park",
    "draw.name": "Drawn shape {change}",
-   "draw.hint": "Tap or click the map to set the corners of the shape, at least three. Without a mouse: move the map with the arrow keys and press Enter or “Corner at the cross”. Then “Done”.",
+   "draw.hint": "Click or tap the map to add corners. Drag a corner to move it; a small circle on an edge adds one there. Keyboard: arrow keys and Enter set a corner at the cross; Tab to a corner, then arrows move it, Delete removes it, + adds one after it.",
    "draw.count": "Corners: {n}.",
    "draw.corner": "Corner {n} set.",
-   "draw.undone": "Last corner taken back; {n} left.",
+   "draw.undone": "Last change taken back; {n} corners.",
    "draw.cancelled": "Drawing cancelled.",
    "draw.why.corners": "A shape needs at least three corners.",
    "draw.why.crossing": "Two edges of the shape cross. Take corners back with “Undo” until they no longer do.",
@@ -200,7 +200,12 @@ window.HEAT_TEXTS = {
    "th.change": "°C inside",
    "th.change.long": "Change in °C inside the shape",
    "th.band": "Band",
-   "th.band.long": "Band of the change in °C"
+   "th.band.long": "Band of the change in °C",
+   "draw.cornerLabel": "Corner {n} of {of}",
+   "draw.cornerSelected": "Corner {n} of {of} selected. The arrow keys move it, Delete removes it, + adds a corner after it.",
+   "draw.cornerMoved": "Corner {n} moved.",
+   "draw.cornerDeleted": "Corner deleted; {n} left.",
+   "draw.cornerAdded": "Corner {n} of {of} added."
   }
  },
  "de": {
@@ -368,10 +373,10 @@ window.HEAT_TEXTS = {
    "th.ascarpark": "Parkplatz",
    "th.ascarpark.long": "Änderung in °C als Parkplatz",
    "draw.name": "Gezeichnete Fläche {change}",
-   "draw.hint": "Auf die Karte tippen oder klicken, um die Ecken der Fläche zu setzen, mindestens drei. Ohne Maus: die Karte mit den Pfeiltasten verschieben und Enter oder „Ecke beim Kreuz“ drücken. Dann „Fertig“.",
+   "draw.hint": "Auf die Karte klicken oder tippen, um Ecken zu setzen. Eine Ecke ziehen, um sie zu verschieben; ein kleiner Kreis auf einer Kante fügt dort eine ein. Tastatur: Pfeiltasten und Enter setzen eine Ecke beim Kreuz; mit Tab zu einer Ecke, dann verschieben die Pfeiltasten sie, Entf löscht sie, + fügt danach eine ein.",
    "draw.count": "Ecken: {n}.",
    "draw.corner": "Ecke {n} gesetzt.",
-   "draw.undone": "Letzte Ecke zurückgenommen; {n} bleiben.",
+   "draw.undone": "Letzte Änderung zurückgenommen; {n} Ecken.",
    "draw.cancelled": "Zeichnen abgebrochen.",
    "draw.why.corners": "Eine Fläche braucht mindestens drei Ecken.",
    "draw.why.crossing": "Zwei Kanten der Fläche kreuzen sich. Mit „Zurück“ Ecken zurücknehmen, bis sie es nicht mehr tun.",
@@ -399,7 +404,12 @@ window.HEAT_TEXTS = {
    "th.change": "°C innerhalb",
    "th.change.long": "Änderung in °C innerhalb der Fläche",
    "th.band": "Spanne",
-   "th.band.long": "Spanne der Änderung in °C"
+   "th.band.long": "Spanne der Änderung in °C",
+   "draw.cornerLabel": "Ecke {n} von {of}",
+   "draw.cornerSelected": "Ecke {n} von {of} ausgewählt. Die Pfeiltasten verschieben sie, Entf löscht sie, + fügt danach eine Ecke ein.",
+   "draw.cornerMoved": "Ecke {n} verschoben.",
+   "draw.cornerDeleted": "Ecke gelöscht; {n} bleiben.",
+   "draw.cornerAdded": "Ecke {n} von {of} eingefügt."
   },
   "page": {
    "skip.search": "Zur Ortssuche springen",
@@ -545,7 +555,10 @@ window.HEAT_TEXTS = {
    "draw.limit.built": "<strong>Verbaut</strong> heißt: so gebaut, wie Wien seit 2014 auf Grünland gebaut hat, Häuser, Wege und Rasen in dieser Mischung verstreut. Die Streuung ist fest, dieselbe Fläche gibt also immer dieselbe Antwort; in einer kleinen Fläche verschiebt sie die Zahl aber selbst. Die Richtung ist sicherer als die Größe.",
    "cells.read": "Die Zelle in der Mitte der Karte vorlesen",
    "tables.drawn": "Was wäre, wenn: die eigenen Flächen",
-   "tables.drawn.key": "Die bei diesem Besuch gezeichneten Flächen, die neueste zuerst: vorhergesagte Änderung der Oberflächentemperatur am Tag innerhalb der Fläche, in °C, mit ihrer Spanne. Sie bleiben nicht erhalten, wenn die Seite geschlossen wird; der Link einer Fläche hält sie fest."
+   "tables.drawn.key": "Die bei diesem Besuch gezeichneten Flächen, die neueste zuerst: vorhergesagte Änderung der Oberflächentemperatur am Tag innerhalb der Fläche, in °C, mit ihrer Spanne. Sie bleiben nicht erhalten, wenn die Seite geschlossen wird; der Link einer Fläche hält sie fest.",
+   "draw.delete": "Ecke löschen",
+   "draw.insert": "Danach eine Ecke einfügen",
+   "draw.edit": "Die Ecken dieser Fläche ändern"
   },
   "attributes": {
    "panel.label": "Ebenen und Ergebnisse",

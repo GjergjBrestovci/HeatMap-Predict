@@ -191,9 +191,15 @@ beyond the training range with a dark dashed edge. Nothing is sent anywhere, and
 written into the page's address.
 
 - **Corners** by a click or a tap, or without a pointer: the arrow keys move the map, and Enter or
-  "Corner at the cross" sets a corner at the cross in its middle. A tap on the first corner, or
-  "Done", closes the shape; "Undo" takes the last corner back; Escape or "Cancel" stops. On a phone
-  the map takes the whole screen while corners are set. Every button is at least 44 px high.
+  "Corner at the cross" sets a corner at the cross in its middle. "Done" closes the shape; "Undo"
+  takes back the last change; Escape or "Cancel" stops. On a phone the map takes the whole screen
+  while corners are set. Every button is at least 44 px high.
+- **Editing corners**, while drawing or with "Change the corners of this shape" on a result: drag a
+  corner (mouse or finger); a small circle halfway along an edge adds a corner there; "Delete corner"
+  and "Add a corner after it" act on the selected corner. Without a pointer, Tab reaches the corners
+  (each is announced, "Corner 2 of 5"), the arrow keys move the one in focus (Shift for finer steps),
+  Delete removes it and + adds one after it. "Done" computes the edited shape and the address follows;
+  "Cancel" brings the shape back as it was. Holes and shapes of several parts cannot be drawn.
 - **Limits** (`HeatScenario.LIMITS`): from 0.1 ha (ten pixels of 10 m) to 400 ha (just above the
   Prater, the largest prepared site), every corner in Vienna or within 50 m of the page's simplified
   city line, no edges crossing. A shape beyond them is not computed, and the reason is said.

@@ -182,7 +182,8 @@ async function waitResult(p) {
   await d.reload(); await d.waitForFunction(() => document.getElementById('load-error').hidden);
   await d.click('#draw-start');
   b = await mapBox(d);
-  for (const [dx, dy] of [[-5, -5], [5, -5], [5, 5], [-5, 5]]) await d.mouse.click(b.x + b.width / 2 + dx, b.y + b.height / 2 + dy);
+  // about 20 m by 20 m at zoom 18; the corners lie 50 px apart, so that a click does not land on the last corner
+  for (const [dx, dy] of [[-25, -25], [25, -25], [25, 25], [-25, 25]]) await d.mouse.click(b.x + b.width / 2 + dx, b.y + b.height / 2 + dy);
   await d.click('#draw-done');
   check('too small: a message', /less than 0.1 ha/.test(await hint(d)), await hint(d));
   await d.click('#draw-cancel');
@@ -225,6 +226,78 @@ async function waitResult(p) {
   await waitResult(k);
   check('keyboard: a result', /Drawn shape as a lawn/.test(await note(k)), await note(k));
   check('keyboard: no errors', k.errors.length === 0, k.errors);
+
+  // ---------------------------------------------------------------- editing the corners of a drawn shape
+  const cornersIn = async p => (await p.evaluate(() => location.hash)).split('&corners=')[1].split('&')[0];
+  const cornerCount = async p => Number((await hint(p)).match(/(?:Corners|Ecken): (\d+)/)[1]);
+  // the mouse: drag a corner, add one on an edge, delete one, undo, and Cancel brings the old result back
+  const e = await page(browser, { width: 1280, height: 800 }, '#at=16/48.2160/16.3930');
+  await e.click('#draw-start');
+  b = await mapBox(e);
+  for (const [dx, dy] of [[-90, -70], [90, -70], [90, 70], [-90, 70]]) await e.mouse.click(b.x + b.width / 2 + dx, b.y + b.height / 2 + dy);
+  await e.click('#draw-done');
+  await waitResult(e);
+  const firstCorners = await cornersIn(e), firstNote = await note(e);
+  await e.click('#draw-edit');
+  check('edit: the corners are back on the map', await e.locator('.corner').count() === 4 && await cornerCount(e) === 4);
+  const c2 = await e.locator('.corner').nth(1).boundingBox();
+  await e.mouse.move(c2.x + c2.width / 2, c2.y + c2.height / 2);
+  await e.mouse.down();
+  for (let s = 1; s <= 8; s++) await e.mouse.move(c2.x + c2.width / 2 + 5 * s, c2.y + c2.height / 2 + 4 * s);
+  await e.mouse.up();
+  const mid = await e.locator('.corner-mid').first().boundingBox();
+  await e.mouse.click(mid.x + mid.width / 2, mid.y + mid.height / 2);
+  check('edit: a circle on an edge adds a corner', await cornerCount(e) === 5 && await e.locator('.corner').count() === 5, await hint(e));
+  await e.locator('.corner').nth(4).click();
+  await e.click('#draw-delete');
+  check('edit: Delete corner removes the selected one', await cornerCount(e) === 4);
+  await e.click('#draw-undo');
+  check('edit: Undo brings it back', await cornerCount(e) === 5);
+  await e.click('#draw-done');
+  await waitResult(e);
+  const edited = await cornersIn(e);
+  check('edit (mouse): the address and the result follow', edited.split(';').length === 5 && edited !== firstCorners && await note(e) !== firstNote,
+        { firstCorners, edited });
+  await e.click('#draw-edit');
+  const c1 = await e.locator('.corner').first().boundingBox();
+  await e.mouse.move(c1.x + 22, c1.y + 22); await e.mouse.down(); await e.mouse.move(c1.x + 70, c1.y + 60, { steps: 6 }); await e.mouse.up();
+  await e.click('#draw-cancel');
+  check('edit: Cancel brings the shape back as it was', await cornersIn(e) === edited && /Drawn shape/.test(await note(e)));
+  if (SHOTS) {
+    await e.click('#draw-edit');
+    await e.locator('.corner').nth(2).click();
+    await e.screenshot({ path: path.join(SHOTS, 'draw-desktop-edit.png') });
+    await e.click('#draw-cancel');
+  }
+  check('edit page: no errors', e.errors.length === 0, e.errors);
+  await e.close();
+
+  // the keyboard, in German: Tab to a corner, the arrow keys, + and Delete
+  const g = await page(browser, { width: 1280, height: 800 }, '#lang=de&at=16/48.2160/16.3930');
+  await g.focus('#draw-start'); await g.keyboard.press('Enter');
+  for (const keys of moves) { for (const key of keys) { await g.keyboard.press(key); await g.waitForTimeout(150); } await g.keyboard.press('Enter'); }
+  await g.focus('#draw-done'); await g.keyboard.press('Enter');
+  await waitResult(g);
+  const gBefore = await cornersIn(g);
+  await g.focus('#draw-edit'); await g.keyboard.press('Enter');
+  await g.keyboard.press('Tab');
+  const focused = () => g.evaluate(() => [document.activeElement.className, document.activeElement.getAttribute('aria-label')].join('|'));
+  check('keyboard: Tab reaches the first corner', /corner/.test(await focused()) && /Ecke 1 von 4/.test(await focused()), await focused());
+  check('keyboard: the corner is announced in German', /^Ecke 1 von 4 ausgewählt/.test(await g.locator('#announce').textContent()),
+        await g.locator('#announce').textContent());
+  for (let s = 0; s < 4; s++) await g.keyboard.press('ArrowRight');
+  await g.keyboard.press('+');
+  check('keyboard: + adds a corner and takes the focus to it', /Ecke 2 von 5/.test(await focused()) && await cornerCount(g) === 5, await focused());
+  await g.keyboard.press('Delete');
+  check('keyboard: Delete removes it', await cornerCount(g) === 4);
+  await g.focus('#draw-done'); await g.keyboard.press('Enter');
+  await waitResult(g);
+  const gAfter = await cornersIn(g), lon = s => Number(s.split(';')[0].split(',')[0]);
+  check('edit (keyboard): the first corner moved east, the others stayed', lon(gAfter) > lon(gBefore) &&
+        gAfter.split(';').slice(1).join(';') === gBefore.split(';').slice(1).join(';'), { gBefore, gAfter });
+  check('edit (keyboard): a German note', /Gezeichnete Fläche/.test(await note(g)));
+  check('keyboard edit page: no errors', g.errors.length === 0, g.errors);
+  await g.close();
 
   // ---------------------------------------------------------------- the worker on exact outlines
   const results = await k.evaluate(async jobs => {
@@ -278,6 +351,26 @@ async function waitResult(p) {
     const fromLink = await page(browser, { width: 390, height: 844 }, await ph.evaluate(() => location.hash));
     await waitResult(fromLink);
     check('phone: a link gives the same note', await note(fromLink) === await note(ph));
+    // a finger: drag a corner and tap a circle on an edge
+    await fromLink.locator('#draw-edit').scrollIntoViewIfNeeded();
+    const before = await cornersIn(fromLink); // while editing, the address holds no shape
+    await fromLink.tap('#draw-edit');
+    const cdp = await fromLink.context().newCDPSession(fromLink);
+    const k = await fromLink.locator('.corner').nth(2).boundingBox(), x0 = k.x + k.width / 2, y0 = k.y + k.height / 2;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y: y0 }] });
+    for (let s = 1; s <= 8; s++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 + 4 * s, y: y0 + 3 * s }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    const m = await fromLink.locator('.corner-mid').first().boundingBox();
+    await fromLink.tap('#map', { position: { x: m.x + m.width / 2 - (await mapBox(fromLink)).x, y: m.y + m.height / 2 - (await mapBox(fromLink)).y } });
+    check('phone: a circle on an edge adds a corner', await cornerCount(fromLink) === 5, await hint(fromLink));
+    await fromLink.screenshot({ path: path.join(SHOTS, 'draw-phone-edit.png') });
+    await fromLink.tap('#draw-done');
+    await waitResult(fromLink);
+    const after = await cornersIn(fromLink);
+    const third = s => s.split(';')[2];
+    check('edit (touch): the dragged corner moved, and the address follows', after.split(';').length === 5 && !after.split(';').includes(third(before)),
+          { before, after });
+    check('phone edit: no errors', fromLink.errors.length === 0, fromLink.errors);
     check('phone: no errors', ph.errors.length === 0, ph.errors);
   }
   await browser.close();
