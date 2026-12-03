@@ -159,8 +159,10 @@ them yet; they are the ground for a what-if on a shape the reader draws.
   for three sites on every run.
 - **The same bytes.** The same input gives byte-identical files (fixed compression, no time
   stamps), so making them anew changes the repository only when the model or the city changed.
-- **For a reader:** the model and the nine largest tiles are 1.25 MB, fetched only when a
-  shape is drawn.
+- **For a reader:** nothing until a shape is drawn. Then the model (0.61 MB) and the tiles around
+  the shape: over the 304 prepared changes 1.2 MB in the median and 1.0–1.35 MB for a car park, up
+  to 8.6 MB for the Prater. A shape that takes water away loads tiles up to about 4 km around it,
+  since the distance to water can change up to 2 km away.
 
 `site/scenario.js` is the scenario tool in the browser: it reads these files and follows
 `uhi/scenario.py` step by step (the shape on the 10 m grid as GDAL rasterizes it, means within a
