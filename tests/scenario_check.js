@@ -2,7 +2,7 @@
    fitted model wrote through uhi/scenario.py: every site and cover of results/what_if/summary.csv,
    run from the outlines in results/what_if/sites.geojson and the files in site/data/model.
 
-   node tests/scenario_check.js [--sites a,b,...] [--tolerance 0.05] [--rounded] [--drawn]
+   node tests/scenario_check.js [--sites a,b,...] [--tolerance 0.05] [--rounded] [--drawn] [--sizes]
    prints one JSON object: per scenario the worst difference of every column, the cells that one side
    has and the other has not, and whether it matches within the tolerance; and a summary over all.
    tests/test_scenario_js.py runs it on a few sites; on all 304 it takes a few minutes. */
@@ -39,7 +39,17 @@ const num = v => (v === '' || v === undefined ? NaN : parseFloat(v));
 const meta = JSON.parse(fs.readFileSync(path.join(MODEL, 'model.json'), 'utf8'));
 const trees = zlib.gunzipSync(fs.readFileSync(path.join(MODEL, meta.trees.file)));
 const tileFile = (r, c) => path.join(MODEL, meta.layers.folder, `r${String(r).padStart(2, '0')}c${String(c).padStart(2, '0')}.bin.gz`);
-const engine = S.engine(meta, new Uint8Array(trees), (r, c) => new Uint8Array(zlib.gunzipSync(fs.readFileSync(tileFile(r, c)))));
+// With --sizes, every scenario gets an engine of its own, as a reader's first shape does, and the bytes it
+// fetches are counted: model.json, the trees and the tiles, as they lie on the server.
+const sizes = args.includes('--sizes');
+const fixedBytes = fs.statSync(path.join(MODEL, 'model.json')).size + fs.statSync(path.join(MODEL, meta.trees.file)).size;
+let fetched = 0;
+const fresh = () => S.engine(meta, new Uint8Array(trees), (r, c) => {
+  const packed = fs.readFileSync(tileFile(r, c));
+  fetched += packed.length;
+  return new Uint8Array(zlib.gunzipSync(packed));
+});
+const shared = fresh();
 
 // The outlines as uhi.what_if ran them: in UTM 33N at full precision (tests/data). With --rounded, those of
 // results/what_if/sites.geojson instead, in longitude and latitude to 1e-6 degrees as a page has them: a few
@@ -86,7 +96,9 @@ const gap = (a, b) => (isNaN(a) && isNaN(b) ? 0 : Math.abs(a - b));
   const started = Date.now(), results = [];
   for (const want of summary) {
     const t0 = Date.now();
-    const got = await engine.run(outlines[want.site], want.cover);
+    fetched = 0;
+    const got = await (sizes ? fresh() : shared).run(outlines[want.site], want.cover);
+    const download = sizes ? fixedBytes + fetched : undefined;
     const theirs = cellsBy[want.site + '|' + want.cover] || new Map();
     const mine = new Map(got.cells.map(c => [c.row + '/' + c.col, c]));
     let tableGap = 0; // the page's cell table: its centres in longitude and latitude, back in UTM, against the cells
@@ -119,7 +131,7 @@ const gap = (a, b) => (isNaN(a) && isNaN(b) ? 0 : Math.abs(a - b));
     results.push({ site: want.site, name: want.name, cover: want.cover, area_ha: num(want.area_ha), ok,
                    worst_cell_c: worstCell, worst: worst, worst_summary_c: worstSummary, summary: sums, counts,
                    area_gap_ha: gap(s.area_ha, num(want.area_ha)), only_mine: onlyMine, only_theirs: onlyTheirs,
-                   inside_differs: insideDiffers, table_gap_m: tableGap, outside_training_differs: outsideDiffers, seconds: (Date.now() - t0) / 1000 });
+                   inside_differs: insideDiffers, table_gap_m: tableGap, download_bytes: download, outside_training_differs: outsideDiffers, seconds: (Date.now() - t0) / 1000 });
   }
   const ordered = results.slice().sort((a, b) => Math.max(b.worst_cell_c, b.worst_summary_c) - Math.max(a.worst_cell_c, a.worst_summary_c));
   console.log(JSON.stringify({
@@ -128,6 +140,12 @@ const gap = (a, b) => (isNaN(a) && isNaN(b) ? 0 : Math.abs(a - b));
     same_cells: results.filter(r => !r.only_mine.length && !r.only_theirs.length).length,
     worst_cell_c: Math.max(0, ...results.map(r => r.worst_cell_c)),
     worst_summary_c: Math.max(0, ...results.map(r => r.worst_summary_c)),
+    download: sizes ? (() => {
+      const b = results.map(r => r.download_bytes).sort((x, y) => x - y);
+      const top = results.slice().sort((x, y) => y.download_bytes - x.download_bytes)[0];
+      return { median_bytes: b[b.length >> 1], worst_bytes: b[b.length - 1], worst: top.site + ' ' + top.cover,
+               over_1_25_mb: b.filter(x => x > 1.25e6).length };
+    })() : undefined,
     seconds: (Date.now() - started) / 1000, worst_cases: ordered.slice(0, 8), results
   }));
 })().catch(e => { console.error(e.stack || e); process.exit(1); });

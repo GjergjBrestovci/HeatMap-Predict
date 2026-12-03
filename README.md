@@ -160,9 +160,12 @@ them yet; they are the ground for a what-if on a shape the reader draws.
 - **The same bytes.** The same input gives byte-identical files (fixed compression, no time
   stamps), so making them anew changes the repository only when the model or the city changed.
 - **For a reader:** nothing until a shape is drawn. Then the model (0.61 MB) and the tiles around
-  the shape: over the 304 prepared changes 1.2 MB in the median and 1.0–1.35 MB for a car park, up
-  to 8.6 MB for the Prater. A shape that takes water away loads tiles up to about 4 km around it,
-  since the distance to water can change up to 2 km away.
+  the shape, measured over the 304 prepared changes (`node tests/scenario_check.js --sizes`): 1.2 MB
+  in the median, 1.0–1.35 MB for a car park, at most 4.2 MB (Wienerberg; the Prater 4.1 MB); 64 of
+  the 304 need more than 1.25 MB, all of them large parks. Where a shape takes water away (a pond),
+  the distance to water can change up to 2 km off: the page then reads the stored distances of the
+  cells within 2 km of the removed water, and searches again, with the tiles around them, only for
+  the cells whose nearest water was removed. Before that refinement the worst case was 8.6 MB.
 
 `site/scenario.js` is the scenario tool in the browser: it reads these files and follows
 `uhi/scenario.py` step by step (the shape on the 10 m grid as GDAL rasterizes it, means within a

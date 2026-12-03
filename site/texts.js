@@ -515,7 +515,7 @@ window.HEAT_TEXTS = {
    "draw.cover.housing": "verbaut, so wie Wien auf Grünland baut",
    "draw.cover.car_park": "ein Parkplatz",
    "draw.start": "Eine Fläche auf der Karte zeichnen",
-   "draw.rules": "Zwischen 0,1 und 400 ha, jede Ecke innerhalb Wiens. Die erste Fläche lädt Modell und Karte, meist 1 bis 2 MB, ein großer Park mit Wasser bis zu 9 MB. Jedes Ergebnis liest sich wie die der vorbereiteten Orte, mit seiner Spanne und diesen Grenzen:",
+   "draw.rules": "Zwischen 0,1 und 400 ha, jede Ecke innerhalb Wiens. Die erste Fläche lädt Modell und Karte, meist 1 bis 2 MB, ein großer Park bis etwa 4 MB. Jedes Ergebnis liest sich wie die der vorbereiteten Orte, mit seiner Spanne und diesen Grenzen:",
    "draw.add": "Ecke beim Kreuz",
    "draw.undo": "Zurück",
    "draw.done": "Fertig",
