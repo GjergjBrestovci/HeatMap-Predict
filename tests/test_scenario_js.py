@@ -213,7 +213,7 @@ def test_a_drawn_shape_can_be_passed_on_as_a_link_and_its_limits_are_said():
     assert 'id="draw-link-status" role="status"' in html
     # the limits of a drawn shape, in both languages: training range and dashed cells among them
     limits = re.findall(r'<li data-i18n="(draw\.limit\.\w+)">', html)
-    assert limits == ["draw.limit.what", "draw.limit.small", "draw.limit.beyond", "draw.limit.built"]
+    assert limits == ["draw.limit.what", "draw.limit.small", "draw.limit.beyond", "draw.limit.built", "draw.limit.zurich"]
     assert all(key in texts["de"]["page"] for key in limits)
     beyond = html.split('data-i18n="draw.limit.beyond">')[1].split("</li>")[0]
     assert "trained on" in beyond and "dark dashed edge" in beyond
@@ -249,7 +249,7 @@ def test_cells_can_be_read_without_a_pointer_and_drawn_shapes_are_listed():
         assert set(re.findall(r"\{(\w+)\}", texts[lang]["ui"]["cell.read"])) == {"before", "after", "change", "low", "high"}
     # the drawn shapes in the tables, and another cover computes the same corners again
     assert 'id="details-drawn" hidden' in html and 'id="table-drawn"' in html and "'table-drawn'" in script
-    assert "if (!draw.on && s && s.drawn && input.checked && input.value !== s.cover) computeDrawn(s.corners, input.value, false);" in script
+    assert "if (!draw.on && s && s.drawn && input.checked && input.value !== s.cover) computeDrawn(s.corners, input.value, false, s.city);" in script
 
 
 def test_the_draw_tool_is_tested_in_a_browser_on_every_run():
@@ -284,7 +284,7 @@ def test_the_worker_fetches_ahead_while_corners_are_set_and_counts_in_megabytes(
     worker = (ROOT / "site" / "scenario-worker.js").read_text(encoding="utf-8")
     engine = (ROOT / "site" / "scenario.js").read_text(encoding="utf-8")
     texts = json.loads((ROOT / "site" / "texts.js").read_text(encoding="utf-8").split("window.HEAT_TEXTS = ", 1)[1].rstrip().rstrip(";"))
-    assert "draw.worker.postMessage({ warm: [] });" in script and "warmSoon();" in script  # the model at once, tiles as corners come
+    assert "draw.worker.postMessage({ warm: [], city: draw.place });" in script and "warmSoon();" in script  # the model at once, tiles as corners come
     assert "e.warm(m.warm, MOST_WARM_TILES)" in worker and "return { run: run, predict: predict, warm: warm };" in engine
     assert "meta.layers.sizes" in worker  # bytes known before a tile is fetched
     for lang in ("en", "de"):

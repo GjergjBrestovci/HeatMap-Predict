@@ -321,6 +321,45 @@ async function waitResult(p) {
     await ctx.close();
   }
 
+  // ---------------------------------------------------------------- Zurich: the night air
+  const zu = await page(browser, { width: 1280, height: 800 }, '#at=17/47.3990/8.4807');
+  await zu.click('#draw-start');
+  check('Zurich: the bar names the city and its model', /^Zurich: the air at night\./.test(await hint(zu)), await hint(zu));
+  b = await mapBox(zu);
+  for (const [dx, dy] of [[-80, -60], [80, -60], [80, 60], [-80, 60]]) await zu.mouse.click(b.x + b.width / 2 + dx, b.y + b.height / 2 + dy);
+  await zu.locator('label:has(input[value="trees"])').click();
+  await zu.click('#draw-done');
+  await waitResult(zu);
+  const zNote = await note(zu);
+  check('Zurich: a night-air result', /Drawn shape as a park with trees/.test(zNote) && /Zurich/.test(zNote) && /cells of 30 m/.test(zNote) &&
+        /Air at night, transferred from other cities\./.test(zNote) && /against the mean of Zurich's sensor network/.test(zNote) &&
+        /from a model trained on Zurich's street sensors/.test(zNote), zNote);
+  check('Zurich: the night-air layer is on', await zu.locator('input[name="raster"][value="air_night"]').isChecked());
+  await zu.click('#sum-drawn');
+  check('Zurich: the table says Zurich at night', /Shape 1, as a park with trees, Zurich at night/.test(await zu.locator('#table-drawn').innerText()));
+  const zHash = await zu.evaluate(() => location.hash);
+  if (SHOTS) { await zu.locator('#scenario-note').scrollIntoViewIfNeeded(); await zu.waitForTimeout(400); await zu.screenshot({ path: path.join(SHOTS, 'draw-zurich-result.png') }); }
+  check('Zurich page: no errors', zu.errors.length === 0, zu.errors);
+  await zu.close();
+  const zde = await page(browser, { width: 1280, height: 800 }, '#lang=de' + zHash.slice(zHash.indexOf('&draw=')));
+  await waitResult(zde);
+  check('Zurich: the link in German', /Luft in der Nacht, aus anderen Städten übertragen\./.test(await note(zde)) &&
+        (await note(zde)).includes(zNote.match(/Inside: (\S+)/)[1].replace('.', ',')), await note(zde));
+  check('Zurich link page: no errors', zde.errors.length === 0, zde.errors);
+  // the committed example through the real worker: its numbers again, to the example's three decimals
+  const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'results', 'air_model', 'scenarios', 'examples.geojson'), 'utf8')).features[0];
+  const exampleSummary = JSON.parse(fs.readFileSync(path.join(ROOT, 'results', 'air_model', 'scenarios', example.properties.name + '_zurich_night.json'), 'utf8'));
+  const zr = await zde.evaluate(async job => new Promise(resolve => {
+    const w = new Worker('scenario-worker.js');
+    w.onmessage = e => { if (e.data.result || e.data.error) { w.terminate(); resolve(e.data); } };
+    w.postMessage(job);
+  }), { id: 'zurich-example', corners: example.geometry.coordinates[0].slice(0, -1), cover: example.properties.cover, city: 'zurich' });
+  const zi = zr.result && zr.result.summary.inside;
+  check('Zurich: the committed example through the worker', zi && zr.result.summary.cells_changed === exampleSummary.cells_changed &&
+        Math.abs(zi.mean_change_c - exampleSummary.inside.mean_change_c) < 1e-3 && Math.abs(zi.mean_high_c - exampleSummary.inside.mean_high_c) < 1e-3,
+        { got: zi, want: exampleSummary.inside, error: zr.error });
+  await zde.close();
+
   // ---------------------------------------------------------------- the worker on exact outlines
   const results = await k.evaluate(async jobs => {
     const worker = new Worker('scenario-worker.js');
