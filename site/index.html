@@ -142,8 +142,22 @@
       <button class="action" type="button" id="draw-start" data-i18n="draw.start">Draw a shape on the map</button>
       <p class="note draw-status" id="draw-status" role="status"></p>
       <p class="note" data-i18n="draw.rules">Between 0.1 and 400 ha, with every
-        corner inside Vienna. The first shape loads model and map, mostly 1 to 2 MB; a large park with water up to
-        9 MB. Every result is read like those of the prepared sites, with its band and the limits above.</p>
+        corner inside Vienna. The first shape loads model and map, mostly 1 to 2 MB; a large park up to about
+        4 MB. Every result is read like those of the prepared sites, with its band and these limits:</p>
+      <ul class="groups" id="draw-limits">
+        <li data-i18n="draw.limit.what"><strong>What it says about your shape.</strong> How its surface on a summer late morning would compare
+          with places in Vienna that already look like the new cover, per cell of 90 m, with a band. Not the air, not the
+          night, not a forecast; and a new park is not that green for years.</li>
+        <li data-i18n="draw.limit.small"><strong>Small and thin shapes.</strong> The model sees cells of 90 m. A shape of a cell or two, or a
+          thin strip, is mixed with what lies around it; under about 1 ha the change is mostly smaller than the band.
+          Where the band reaches across zero, the model cannot tell the change from none.</li>
+        <li data-i18n="draw.limit.beyond"><strong>Beyond what it has seen.</strong> Where a cell's new layout lies beyond anything the model
+          was trained on (a whole large park as asphalt, say), the cell has a dark dashed edge. There the model answers
+          as for the most extreme places it knows, so the real change can be larger or smaller.</li>
+        <li data-i18n="draw.limit.built"><strong>Built over</strong> means built as Vienna has built on green land since 2014: houses, paths
+          and lawn scattered in that mix. The scatter is fixed, so the same shape always gives the same answer, but in a
+          small shape it moves the number itself. The direction is safer than the size.</li>
+      </ul>
       <h3 data-i18n="whatif.examples">Examples</h3>
       <p data-i18n="scenarios.intro">Chosen by rule: the largest car park and the largest field. Pick one to see the cells before and after.
         The number is the mean change inside the area; its band stands below it. The more a change cools, the
@@ -161,6 +175,10 @@
           <button type="button" data-mode="change" aria-pressed="false" data-i18n="cells.change">Change</button>
         </div>
         <p class="key" id="scenario-note"></p>
+        <button class="link cell-read" type="button" id="cell-read" data-i18n="cells.read">Read the cell in the middle of the map</button>
+        <button class="link draw-share" type="button" id="draw-share" data-i18n="draw.share" hidden>Copy a link to this shape</button>
+        <input class="draw-link" id="draw-link" type="text" readonly hidden aria-label="Link to this shape" data-i18n-aria-label="draw.linkLabel">
+        <p class="note" id="draw-link-status" role="status"></p>
         <button class="link" type="button" id="scenario-clear" data-i18n="cells.remove">Remove the cells from the map</button>
       </div>
       <p class="note" data-i18n="scenarios.band">The band combines how far apart the models trained on different parts of the city lie with the model's typical error
@@ -201,6 +219,12 @@
         <p class="key" data-i18n="tables.parks.key">Predicted change of the surface temperature by day inside the park, in °C, built over
           and as a car park; the largest parks first. The band is in the park's popup.</p>
         <div id="table-parks"></div>
+      </details>
+      <details id="details-drawn" hidden>
+        <summary id="sum-drawn" data-i18n="tables.drawn">What if: your drawn shapes</summary>
+        <p class="key" data-i18n="tables.drawn.key">The shapes drawn on this visit, the latest first: predicted change of the surface temperature
+          by day inside the shape, in °C, with its band. They are not kept when the page is closed; a shape's link keeps it.</p>
+        <div id="table-drawn"></div>
       </details>
     </section>
 

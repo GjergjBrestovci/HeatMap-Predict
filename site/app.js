@@ -50,7 +50,7 @@
   // What if: the prepared sites (car parks, and the parks of the study), each with its changes as scenarios
   var whatIf = { sites: [], scenarios: [], ofPark: {}, outlines: {}, hidden: null };
   // Draw your own: the corners being set, the worker that computes a shape, and what the status line says
-  var draw = { on: false, corners: [], layer: null, worker: null, job: 0, count: 0, city: null, status: null, retry: null };
+  var draw = { on: false, corners: [], layer: null, worker: null, job: 0, count: 0, city: null, status: null, retry: null, results: [] };
   var waiting = [];       // what waits for the map layer to be readable
   var credit = '';        // the line of sources in the corner of the map, as it was last written
   var search = { index: [], items: [], active: -1, typed: '', addresses: null, asked: 0, cache: {}, marker: null, place: null };
@@ -547,6 +547,21 @@
     fillTable('table-carparks', 'sum-carparks', ['carpark', 'ha', 'trees', 'lawn'], carParkRows);
     fillTable('table-parks', 'sum-parks', ['park', 'ha', 'housing', 'ascarpark'], parkRows);
     tint('#table-carparks td:nth-child(n+3)', cooling); // building over a park warms: blue stands for cooler, so that table has none
+    renderDrawnTable();
+  }
+
+  // The shapes drawn on this visit, the latest first.
+  function renderDrawnTable() {
+    $('details-drawn').hidden = !draw.results.length;
+    fillTable('table-drawn', 'sum-drawn', ['shape', 'ha', 'change', 'band'], draw.results.map(function (s) {
+      return {
+        show: function () { setSheet(false); selectScenario(s); },
+        cells: function () {
+          return [t('draw.row', { n: s.number, change: t('whatif.to.' + s.cover) }), hectares(s.area_ha),
+                  s.inside ? signed(s.inside.change_c) : t('noValue'), s.inside ? range(s.inside) : t('noValue')];
+        }
+      };
+    }));
   }
 
   function showOnMap(layer, toggle) {
@@ -926,6 +941,32 @@
     }) + (cell[6] ? '<br>' + esc(t('cell.inside')) : '') + (cell[7] ? '<br>' + esc(t('cell.beyond')) : '');
   }
 
+  // The cell of the shown scenario under a point: its corners are its centre plus and minus u and v.
+  function cellAt(latlng) {
+    var s = state.scenario, table = s && layers.cells && cellCache[s.id];
+    if (!table) return null;
+    var u = table.u, v = table.v, det = u[0] * v[1] - u[1] * v[0];
+    for (var i = 0; i < table.cells.length; i++) {
+      var c = table.cells[i], dx = latlng.lng - c[0], dy = latlng.lat - c[1];
+      var a = (dx * v[1] - dy * v[0]) / det, b = (u[0] * dy - u[1] * dx) / det;
+      if (Math.abs(a) <= 1 && Math.abs(b) <= 1) return c;
+    }
+    return null;
+  }
+
+  // Without a pointer: the numbers of the cell at the middle of the map, aloud and in its popup.
+  function readCell() {
+    var centre = map.getCenter(), cell = cellAt(centre);
+    if (!cell) { announce(t('cell.none')); return; }
+    var text = t('cell.read', {
+      before: signed(cell[2], 2), after: signed(cell[2] + cell[3], 2), change: signed(cell[3], 2), low: signed(cell[4], 2), high: signed(cell[5], 2)
+    }) + (cell[6] ? ' ' + t('cell.inside') + '.' : '') + (cell[7] ? ' ' + t('cell.beyond') + '.' : '');
+    announce(text);
+    setMarker(cellValue(cell, state.mode));
+    keepClear();
+    L.popup({ maxWidth: 260 }).setLatLng(centre).setContent('<p>' + cellText(cell) + '</p>').openOn(map);
+  }
+
   function styleCells() {
     var s = state.scenario;
     if (!s || !layers.cells) return;
@@ -972,6 +1013,7 @@
       inside: s.inside ? scenarioValue(s.inside) : '', range: s.inside ? range(s.inside) : '',
       around: scenarioValue(s.around), cells: cellCache[s.id].cells.length, m: s.cell_m
     }) + (s.cells_outside_training_range ? esc(t('scenario.beyond', { n: s.cells_outside_training_range })) : '') +
+      (s.drawn && s.inside ? ' ' + esc(t('draw.todayAfter', { before: signed(s.inside.before_c), after: signed(s.inside.before_c + s.inside.change_c) })) : '') +
       (s.drawn && s.inside && s.inside.low_c < 0 && s.inside.high_c > 0 ? ' ' + esc(t('whatif.zero')) : '') +
       (s.drawn ? ' ' + esc(t('whatif.foot')) : '');
   }
@@ -983,6 +1025,9 @@
       card.setAttribute('aria-pressed', String(!!s && card.getAttribute('data-scenario') === s.id));
     });
     $('scenario-legend').hidden = !s;
+    $('draw-share').hidden = !(s && s.drawn);
+    $('draw-link').hidden = true;
+    $('draw-link-status').textContent = '';
     pressOnly($('scenario-legend'), 'data-mode', state.mode);
     map.closePopup();
     hidePark(s && s.whatIf ? s.whatIf.park : null);
@@ -1006,6 +1051,29 @@
   // ones: its cells on the map, its number with the band in the note. A drawn shape is not written into the address.
 
   function hectares(ha) { return plain(ha, ha < 1 ? 2 : 1); }
+
+  // Corners are kept to 0.000001° (about 10 cm), so that a link holds exactly the corners that were computed.
+  function sixth(v) { return Math.round(v * 1e6) / 1e6; }
+
+  var COVERS = ['trees', 'lawn', 'housing', 'car_park'];
+  var MAX_LINK_CORNERS = 200;
+
+  // A drawn shape in the address: "draw=trees&corners=16.42,48.26;16.43,48.26;…".
+  function drawAddress(s) {
+    return '&draw=' + s.cover + '&corners=' + s.corners.map(function (c) { return c[0] + ',' + c[1]; }).join(';');
+  }
+
+  // The shape an address asks for: {cover, corners}, false when the address has one that cannot be read, or null.
+  function readDrawn(found) {
+    if (found.draw === undefined && found.corners === undefined) return null;
+    var corners = decodeURIComponent(found.corners || '').split(';').map(function (pair) {
+      var c = pair.split(',').map(Number);
+      return c.length === 2 && c.every(isFinite) && Math.abs(c[0]) <= 180 && Math.abs(c[1]) <= 90 ? [sixth(c[0]), sixth(c[1])] : null;
+    });
+    var fine = COVERS.indexOf(found.draw) >= 0 && corners.length >= 3 && corners.length <= MAX_LINK_CORNERS &&
+      corners.every(function (c) { return c; });
+    return fine ? { cover: found.draw, corners: corners } : false;
+  }
 
   // The status line under the button and the line in the bar on the map: kept as text keys, so they follow the language.
   function drawSay(key, values) {
@@ -1075,7 +1143,7 @@
       var here = map.latLngToContainerPoint(latlng), start = map.latLngToContainerPoint([first[1], first[0]]);
       if (here.distanceTo(start) < 22) { finishDraw(); return; }
     }
-    draw.corners.push([latlng.lng, latlng.lat]);
+    draw.corners.push([sixth(latlng.lng), sixth(latlng.lat)]);
     draw.why = null;
     drawLayer();
     writeDraw();
@@ -1109,18 +1177,29 @@
     $('draw-start').focus({ preventScroll: true });
   }
 
-  function finishDraw() {
-    var shape = S.drawnShape(draw.corners, draw.city);
+  function finishDraw() { computeDrawn(draw.corners, chosenCover(), false); }
+
+  // A shape from the corners just set, or from a link: checked, then handed to the worker.
+  function computeDrawn(corners, cover, fromLink) {
+    var shape = S.drawnShape(corners, draw.city);
     if (!shape.ok) {
       var area = shape.area_ha;
-      draw.why = { key: 'draw.why.' + shape.reason, values: function () {
+      var why = { key: 'draw.why.' + shape.reason, values: function () {
         return { ha: missing(area) ? '' : hectares(area), min: plain(S.LIMITS.min_ha), max: plain(S.LIMITS.max_ha, 0) };
       } };
+      if (fromLink) {
+        drawSay('draw.linkBad', function () { return { why: sayDraw(why) }; });
+        announce(sayDraw(draw.status));
+        return;
+      }
+      draw.why = why;
       writeDraw();
       announce(sayDraw(draw.why));
       return;
     }
-    var job = { id: ++draw.job, corners: draw.corners.slice(), cover: chosenCover(), started: Date.now() };
+    var job = { id: ++draw.job, corners: corners.slice(), cover: cover, started: Date.now() };
+    draw.corners = job.corners;
+    $('draw-bar').hidden = false;
     draw.pending = job;
     draw.on = false; // no more corners; the bar stays for the progress, with its cancel button
     $('app').classList.remove('drawing');
@@ -1144,10 +1223,11 @@
       return x ? { change_c: x.mean_change_c, low_c: x.mean_low_c, high_c: x.mean_high_c, before_c: x.before_c, cells: x.cells } : null;
     };
     return {
-      id: 'drawn-' + (++draw.count), drawn: true, cover: job.cover, model: meta.what_if ? meta.what_if.model : 'surface', place: meta.what_if ? meta.what_if.place : 'Vienna', area_ha: sum.area_ha,
+      id: 'drawn-' + (++draw.count), number: draw.count, drawn: true, cover: job.cover, model: meta.what_if ? meta.what_if.model : 'surface', place: meta.what_if ? meta.what_if.place : 'Vienna', area_ha: sum.area_ha,
       cell_m: result.table.cell_m, outline: { type: 'Polygon', coordinates: [job.corners.concat([job.corners[0]])] },
       bounds: [[Math.min.apply(null, lats), Math.min.apply(null, lons)], [Math.max.apply(null, lats), Math.max.apply(null, lons)]],
-      inside: part(sum.inside), around: part(sum.around), cells_outside_training_range: sum.cells_outside_training_range
+      inside: part(sum.inside), around: part(sum.around), cells_outside_training_range: sum.cells_outside_training_range,
+      corners: job.corners
     };
   }
 
@@ -1172,9 +1252,37 @@
     }
     var s = drawnScenario(job, m.result), seconds = (Date.now() - job.started) / 1000;
     cellCache[s.id] = m.result.table;
+    draw.results.unshift(s);
+    renderDrawnTable();
     drawSay('draw.ready', function () { return { title: scenarioTitle(s), s: plain(seconds, 1) }; });
     announce(sayDraw(draw.status));
     selectScenario(s);
+  }
+
+  // A shape from a link: computed again, as if it had just been drawn.
+  function openDrawn(asked) {
+    if (asked === false) { drawSay('draw.linkBroken'); announce(t('draw.linkBroken')); return; }
+    if (!draw.worker) return; // the status line says why already
+    var s = state.scenario;
+    if (s && s.drawn && s.cover === asked.cover && JSON.stringify(s.corners) === JSON.stringify(asked.corners)) return;
+    if (draw.pending && draw.pending.cover === asked.cover && JSON.stringify(draw.pending.corners) === JSON.stringify(asked.corners)) return;
+    if (s) selectScenario(null);
+    if (draw.on) stopDraw();
+    each('input[name="draw-cover"]', function (input) { input.checked = input.value === asked.cover; });
+    computeDrawn(asked.corners, asked.cover, true);
+    goTo(L.latLngBounds(asked.corners.map(function (c) { return [c[1], c[0]]; })), { padding: [40, 40] });
+  }
+
+  // The link of the drawn shape on the map: to the clipboard, and into the field below the button in any case.
+  function shareDrawn() {
+    writeAddress();
+    var link = location.href, field = $('draw-link');
+    field.value = link;
+    field.hidden = false;
+    var said = function (key) { $('draw-link-status').textContent = t(key); announce(t(key)); };
+    var byHand = function () { field.focus(); field.select(); said('draw.copyHand'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(function () { said('draw.copied'); }, byHand);
+    else byHand();
   }
 
   function wireDraw(boundary) {
@@ -1193,6 +1301,14 @@
     $('draw-undo').addEventListener('click', undoCorner);
     $('draw-done').addEventListener('click', finishDraw);
     $('draw-cancel').addEventListener('click', cancelDraw);
+    $('draw-share').addEventListener('click', shareDrawn);
+    $('cell-read').addEventListener('click', readCell);
+    each('input[name="draw-cover"]', function (input) {
+      input.addEventListener('change', function () {
+        var s = state.scenario;
+        if (!draw.on && s && s.drawn && input.checked && input.value !== s.cover) computeDrawn(s.corners, input.value, false);
+      });
+    });
     document.addEventListener('keydown', function (event) {
       if (event.key === 'Escape' && (draw.on || draw.pending)) { event.preventDefault(); cancelDraw(); }
     });
@@ -1210,6 +1326,7 @@
     var centre = map.getCenter();
     history.replaceState(null, '', '#' + (language ? language + '&' : '') + 'layer=' + state.raster +
       (state.scenario && !state.scenario.drawn ? '&scenario=' + state.scenario.id : '') +
+      (state.scenario && state.scenario.drawn ? drawAddress(state.scenario) : '') +
       '&at=' + map.getZoom() + '/' + centre.lat.toFixed(4) + '/' + centre.lng.toFixed(4));
   }
 
@@ -1226,6 +1343,7 @@
       lang: LANGUAGES.indexOf(found.lang) >= 0 ? found.lang : null,
       layer: known ? found.layer : null,
       scenario: meta && allScenarios().filter(function (s) { return s.id === decodeURIComponent(found.scenario || ''); })[0] || null,
+      drawn: readDrawn(found),
       view: view.length === 3 && view.every(isFinite) && Math.abs(view[1]) <= 85 && Math.abs(view[2]) <= 180 ? view : null
     };
   }
@@ -1236,6 +1354,7 @@
       map.setView([address.view[1], address.view[2]], Math.max(8, Math.min(18, address.view[0])), { animate: false });
     }
     if (address.scenario) selectScenario(address.scenario);
+    if (address.drawn !== null && address.drawn !== undefined) openDrawn(address.drawn);
   }
 
   // ------------------------------------------------------------------ wiring
@@ -1297,15 +1416,16 @@
     writeMap();
     tint('.tile', cooling);
 
+    wireDraw(parts[1]); // before the address is followed: it may hold a drawn shape
     var address = readAddress();
     follow(address);
-    if (!address.view && !address.scenario) map.fitBounds(cities.vienna, Object.assign({ animate: false }, underLegend()));
+    if (!address.view && !address.scenario && !address.drawn) map.fitBounds(cities.vienna, Object.assign({ animate: false }, underLegend()));
     started = true;
     markCity();
     labelMap();
     $('load-error').hidden = true;
     writeAddress();
-    ['table-sites', 'table-stations', 'table-sensors', 'table-carparks', 'table-parks'].forEach(function (id) {
+    ['table-sites', 'table-stations', 'table-sensors', 'table-carparks', 'table-parks', 'table-drawn'].forEach(function (id) {
       $(id).addEventListener('click', function (event) {
         var i = event.target.getAttribute('data-row');
         if (i === null) return;
@@ -1358,6 +1478,7 @@
       if (event.key !== 'Enter' || event.target !== map.getContainer()) return;
       event.preventDefault();
       if (draw.on) { addCorner(map.getCenter()); return; }
+      if (state.scenario && layers.cells) { readCell(); return; }
       if (!readAt(map.getCenter(), 'read.centre')) announce(t(RASTERS[state.raster] ? 'read.nothing' : 'read.noLayer'));
     });
     var pending = null, queued = false;
@@ -1380,7 +1501,6 @@
       if (close) close.setAttribute('aria-label', t('popup.close'));
     });
     wireSearch();
-    wireDraw(parts[1]);
 
     $('sheet-toggle').addEventListener('click', function () { setSheet(!$('app').classList.contains('sheet-open')); });
     window.addEventListener('resize', function () { map.invalidateSize(); });
@@ -1692,7 +1812,7 @@
   window.addEventListener('hashchange', function () {
     var asked = readAddress();
     if (asked.lang || asked.layer) setLanguage(asked.lang || 'en'); // an address of the map without a language is English
-    if (started && asked.layer) follow(asked); // anything else is a link to a part of the panel
+    if (started && (asked.layer || asked.drawn !== null)) follow(asked); // anything else is a link to a part of the panel
   });
 
   getJSON('meta.json').then(function (m) {

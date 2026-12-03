@@ -160,9 +160,12 @@ them yet; they are the ground for a what-if on a shape the reader draws.
 - **The same bytes.** The same input gives byte-identical files (fixed compression, no time
   stamps), so making them anew changes the repository only when the model or the city changed.
 - **For a reader:** nothing until a shape is drawn. Then the model (0.61 MB) and the tiles around
-  the shape: over the 304 prepared changes 1.2 MB in the median and 1.0–1.35 MB for a car park, up
-  to 8.6 MB for the Prater. A shape that takes water away loads tiles up to about 4 km around it,
-  since the distance to water can change up to 2 km away.
+  the shape, measured over the 304 prepared changes (`node tests/scenario_check.js --sizes`): 1.2 MB
+  in the median, 1.0–1.35 MB for a car park, at most 4.2 MB (Wienerberg; the Prater 4.1 MB); 64 of
+  the 304 need more than 1.25 MB, all of them large parks. Where a shape takes water away (a pond),
+  the distance to water can change up to 2 km off: the page then reads the stored distances of the
+  cells within 2 km of the removed water, and searches again, with the tiles around them, only for
+  the cells whose nearest water was removed. Before that refinement the worst case was 8.6 MB.
 
 `site/scenario.js` is the scenario tool in the browser: it reads these files and follows
 `uhi/scenario.py` step by step (the shape on the 10 m grid as GDAL rasterizes it, means within a
@@ -194,13 +197,31 @@ written into the page's address.
 - **Limits** (`HeatScenario.LIMITS`): from 0.1 ha (ten pixels of 10 m) to 400 ha (just above the
   Prater, the largest prepared site), every corner in Vienna or within 50 m of the page's simplified
   city line, no edges crossing. A shape beyond them is not computed, and the reason is said.
+- **The cell at the cross.** While cells are shown (a drawn shape or a prepared what-if), Enter on
+  the map, or "Read the cell in the middle of the map", reads the cell under the cross aloud and opens
+  its popup: before, after, change and band.
+- **Another cover, the same shape.** Picking another cover while a drawn result is shown computes the
+  same corners again. Every drawn shape of the visit stands in the tables ("What if: your drawn
+  shapes"), the latest first; a row shows its shape again. The note also says where the cells inside
+  stand today and after the change.
+- **A link to the shape.** While a drawn shape is shown, the page's address holds its cover and corners
+  (`#…&draw=trees&corners=16.417866,48.270097;…`), and "Copy a link to this shape" copies it, showing
+  it in a field as well, for browsers that do not allow copying. Opening the link computes the shape
+  again, with the same numbers: corners are kept to 0.000001° (about 10 cm) as they are set, so the
+  link holds exactly the shape that was computed. A damaged link (a wrong cover, fewer than three or
+  more than 200 corners) or a shape beyond the limits says so and computes nothing.
+- **What a drawn shape can and cannot say** stands under the draw button, in four points taken from
+  the limits of the prepared sites: a comparison of surfaces on a summer late morning, not air or a
+  forecast; small and thin shapes and a band across zero; cells beyond the training range, with
+  their dashed edge, where the model answers as for the most extreme places it knows; and what
+  "built over" means.
 - **The same numbers.** `node tests/scenario_check.js --drawn` takes every prepared site a reader
   could draw (one ring, no hole: 123 of the 152) from its exact outline as corners in longitude and
   latitude through the page's checks and back: all 246 changes give the committed numbers to the
   tables' four decimals. `tests/test_scenario_js.py` does it for a few sites on every run, and checks
   the limits, the cell table against `uhi.site_export` and the page's controls.
-- **In a browser:** `tests/draw_smoke.js` (headless Chromium through playwright-core, not part of the
-  test suite) draws with the mouse, with the keyboard only and on a phone, provokes each message, runs
+- **In a browser:** `tests/draw_smoke.js` (headless Chromium through playwright-core; its own job,
+  `browser`, in the tests workflow, with the screenshots as an artifact) draws with the mouse, with the keyboard only and on a phone, provokes each message, runs
   exact outlines through the worker and takes the screenshots in `docs/map/draw_*.jpg`.
 
 ## What if: car parks as parks, parks built over

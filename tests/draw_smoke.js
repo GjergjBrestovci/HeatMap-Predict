@@ -83,6 +83,82 @@ async function waitResult(p) {
   check('mouse: the status line', /done in/.test(await d.locator('#draw-status').innerText()), await d.locator('#draw-status').innerText());
   if (SHOTS) await d.screenshot({ path: path.join(SHOTS, 'draw-desktop-result.png') });
 
+  // ---------------------------------------------------------------- the link to the shape
+  const hash = await d.evaluate(() => location.hash);
+  check('link: the address holds cover and corners', /&draw=trees&corners=(-?[\d.]+,-?[\d.]+;){3}-?[\d.]+,-?[\d.]+(&|$)/.test(hash), hash);
+  await d.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await d.focus('#draw-share');
+  await d.keyboard.press('Enter');
+  await d.waitForFunction(() => document.getElementById('draw-link-status').textContent !== '');
+  const link = await d.locator('#draw-link').inputValue();
+  const copied = await d.evaluate(() => navigator.clipboard.readText().catch(() => null));
+  check('link: copied, and shown in the field', link === await d.evaluate(() => location.href) && (copied === null || copied === link),
+        { link, copied, status: await d.locator('#draw-link-status').innerText() });
+  if (SHOTS) await d.screenshot({ path: path.join(SHOTS, 'draw-desktop-link.png') });
+  const opened = await page(browser, { width: 1280, height: 800 }, link.slice(link.indexOf('#')));
+  await waitResult(opened);
+  check('link: the same numbers again', await note(opened) === text, { first: text, again: await note(opened) });
+  check('link: the same address', await opened.evaluate(() => location.hash).then(h => h.split('&at=')[0]) === hash.split('&at=')[0]);
+  const german = await page(browser, { width: 1280, height: 800 }, '#lang=de' + hash.slice(hash.indexOf('&draw=')));
+  await waitResult(german);
+  check('link: in German', /Gezeichnete Fläche als Park mit Bäumen/.test(await note(german)) && (await note(german)).includes(text.match(/Inside: (\S+)/)[1].replace('.', ',')),
+        await note(german));
+  const broken = await page(browser, { width: 1280, height: 800 }, '#draw=trees&corners=16.4,48.2;16.5');
+  check('link: a damaged one says so', /incomplete or damaged/.test(await broken.locator('#draw-status').innerText()));
+  const outside = await page(browser, { width: 1280, height: 800 }, '#draw=lawn&corners=16.320,48.300;16.330,48.300;16.330,48.310');
+  check('link: one outside the city says why', /cannot be computed. A corner lies outside Vienna/.test(await outside.locator('#draw-status').innerText()),
+        await outside.locator('#draw-status').innerText());
+  check('link pages: no errors', [opened, german, broken, outside].every(p => p.errors.length === 0),
+        [opened, german, broken, outside].map(p => p.errors));
+  for (const p of [opened, german, broken, outside]) await p.close();
+
+  // ---------------------------------------------------------------- today and after, the table, the cell at the cross, another cover
+  check('note: today and after', /Today the cells inside stand at [−+]?[\d.]+ °C against the city average, after the change at [−+]?[\d.]+ °C\./.test(text), text);
+  await d.click('#sum-drawn'); // the tables are folded, as the others are
+  check('table: the drawn shape is listed', await d.locator('#details-drawn').isVisible() &&
+        /Shape 1, as a park with trees/.test(await d.locator('#table-drawn').innerText()), await d.locator('#table-drawn').innerText());
+  await d.focus('#map');
+  await d.keyboard.press('Enter');
+  const said = () => d.locator('#announce').textContent();
+  check('Enter at the cross reads the cell', /^Cell at the middle of the map: before [−+]?[\d.]+ °C, after [−+]?[\d.]+ °C, change [−+]?[\d.]+ °C \(band/.test(await said()), await said());
+  check('the cell has its popup', /Before .* °C, after/.test(await d.locator('.leaflet-popup-content').innerText()));
+  if (SHOTS) { await d.waitForTimeout(400); await d.screenshot({ path: path.join(SHOTS, 'draw-desktop-cell.png') }); } // after the popup's fade
+  await d.evaluate(() => { document.getElementById('announce').textContent = ''; });
+  await d.click('#cell-read');
+  check('the button reads the cell too', /^Cell at the middle of the map/.test(await said()), await said());
+  const cornersOf = h => h.split('&corners=')[1].split('&')[0];
+  const before = cornersOf(await d.evaluate(() => location.hash));
+  await d.locator('label:has(input[value="lawn"])').click();
+  await d.waitForFunction(() => /Drawn shape as a lawn/.test(document.getElementById('scenario-note').textContent), null, { timeout: 60000 });
+  const lawnHash = await d.evaluate(() => location.hash);
+  check('another cover: the same corners again', /&draw=lawn&/.test(lawnHash) && cornersOf(lawnHash) === before, lawnHash);
+  const rows = await d.locator('#table-drawn tbody tr').allInnerTexts();
+  if (SHOTS) {
+    await d.locator('#details-drawn').scrollIntoViewIfNeeded();
+    await d.waitForTimeout(400);
+    await d.screenshot({ path: path.join(SHOTS, 'draw-desktop-table.png') });
+  }
+  check('table: both, the latest first', rows.length === 2 && /^Shape 2, as a lawn/.test(rows[0]) && /^Shape 1, as a park with trees/.test(rows[1]), rows);
+  await d.locator('#table-drawn button[data-row="1"]').click();
+  await d.waitForFunction(() => /Drawn shape as a park with trees/.test(document.getElementById('scenario-note').textContent));
+  check('table: a row shows its shape again', await note(d) === text, await note(d));
+  await d.locator('input[value="trees"]').check({ force: true }).catch(() => {}); // the radio follows nothing by itself: set it back
+
+  // a prepared what-if, read without a pointer
+  const pid = await d.evaluate(() => fetch('data/what_if.geojson').then(r => r.json()).then(g => g.features[0].properties.changes[0].id));
+  const pr = await page(browser, { width: 1280, height: 800 }, '#scenario=' + pid);
+  await pr.waitForFunction(() => /°C/.test(document.getElementById('scenario-note').textContent));
+  await pr.waitForTimeout(1500); // the map flies to the cells
+  await pr.focus('#map');
+  await pr.keyboard.press('Enter');
+  check('prepared what-if: Enter reads the cell', /^Cell at the middle of the map/.test(await pr.locator('#announce').textContent()), await pr.locator('#announce').textContent());
+  await pr.click('#lang button[data-lang="de"]');
+  await pr.focus('#map');
+  await pr.keyboard.press('Enter');
+  check('prepared what-if: in German', /^Zelle in der Mitte der Karte: vorher/.test(await pr.locator('#announce').textContent()), await pr.locator('#announce').textContent());
+  check('prepared page: no errors', pr.errors.length === 0, pr.errors);
+  await pr.close();
+
   // German, the same result
   await d.click('#lang button[data-lang="de"]');
   check('German note', /Gezeichnete Fläche als Park mit Bäumen/.test(await note(d)), await note(d));
@@ -191,6 +267,17 @@ async function waitResult(p) {
     await ph.waitForTimeout(300);
     await ph.screenshot({ path: path.join(SHOTS, 'draw-phone-note.png') });
     check('phone: a result', /Inside/.test(await note(ph)), await note(ph));
+    await ph.locator('#draw-share').scrollIntoViewIfNeeded();
+    await ph.tap('#draw-share');
+    await ph.waitForFunction(() => document.getElementById('draw-link-status').textContent !== '');
+    await ph.locator('#draw-link-status').scrollIntoViewIfNeeded();
+    await ph.screenshot({ path: path.join(SHOTS, 'draw-phone-link.png') });
+    check('phone: the link field', (await ph.locator('#draw-link').inputValue()).includes('&draw=trees&corners='));
+    const box = await ph.locator('#draw-share').boundingBox();
+    check('phone: the share button is 44 px high', box.height >= 44, box);
+    const fromLink = await page(browser, { width: 390, height: 844 }, await ph.evaluate(() => location.hash));
+    await waitResult(fromLink);
+    check('phone: a link gives the same note', await note(fromLink) === await note(ph));
     check('phone: no errors', ph.errors.length === 0, ph.errors);
   }
   await browser.close();

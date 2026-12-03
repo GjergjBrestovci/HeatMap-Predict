@@ -499,14 +499,74 @@
       return f32(Math.min(Math.sqrt(best) * t30[0], cap));
     }
 
-    // The tiles that hold the 10 m pixels rows a..b, cols c..d with `margin` 30 m pixels around them.
-    function around(runs, margin) {
-      var r0 = Infinity, r1 = -Infinity, c0 = Infinity, c1 = -Infinity;
-      runs.forEach(function (run) { r0 = Math.min(r0, run[0]); r1 = Math.max(r1, run[0]); c0 = Math.min(c0, run[1]); c1 = Math.max(c1, run[2] - 1); });
-      var m = margin * FINE;
-      var tiles = [Math.max(0, Math.floor((r0 - m) / side)), Math.min(Math.ceil(H10 / side) - 1, Math.floor((r1 + m) / side)),
-                   Math.max(0, Math.floor((c0 - m) / side)), Math.min(Math.ceil(W10 / side) - 1, Math.floor((c1 + m) / side))];
-      return { tiles: tiles, box30: [Math.floor(r0 / FINE), Math.floor(r1 / FINE), Math.floor(c0 / FINE), Math.floor(c1 / FINE)] };
+    // Boxes of 30 m pixels: [first row, last row, first column, last column] of the whole grid, inclusive.
+    function grow(box, m) { return [box[0] - m, box[1] + m, box[2] - m, box[3] + m]; }
+    function union(boxes) {
+      return boxes.reduce(function (u, b) { return [Math.min(u[0], b[0]), Math.max(u[1], b[1]), Math.min(u[2], b[2]), Math.max(u[3], b[3])]; });
+    }
+    function boxOf(pixels) { return union(pixels.map(function (p) { return [p[0], p[0], p[1], p[1]]; })); }
+    function maskBox(runs) {
+      return union(runs.map(function (run) { return [Math.floor(run[0] / FINE), Math.floor(run[0] / FINE), Math.floor(run[1] / FINE), Math.floor((run[2] - 1) / FINE)]; }));
+    }
+
+    // The city in the tiles that hold a box, before and after the edit. The box always holds the whole shape.
+    function prepare(box, runs, cover, heightM) {
+      var per = side / FINE;  // 30 m pixels per tile
+      var t = [Math.max(0, Math.floor(box[0] / per)), Math.min(Math.ceil(H10 / side) - 1, Math.floor(box[1] / per)),
+               Math.max(0, Math.floor(box[2] / per)), Math.min(Math.ceil(W10 / side) - 1, Math.floor(box[3] / per))];
+      return block(t[0], t[1], t[2], t[3]).then(function (b) {
+        return { b: b, s0: thirty(b), s1: thirty(edit(b, runs, cover, heightM)) };
+      });
+    }
+
+    // The 30 m pixels the edit changed (their box), and those that stopped or started being at least half water.
+    function changes(w) {
+      var s0 = w.s0, s1 = w.s1, box = null, removed = [], added = [];
+      for (var r = 0; r < s0.h; r++) for (var c = 0; c < s0.w; c++) {
+        var k = r * s0.w + c, moved = false;
+        for (var q = 0; q < quantities.length && !moved; q++) moved = differs(s0[quantities[q]][k], s1[quantities[q]][k]);
+        if (!moved) continue;
+        var g = [s0.row0 + r, s0.col0 + c];
+        box = box ? union([box, [g[0], g[0], g[1], g[1]]]) : [g[0], g[0], g[1], g[1]];
+        var was = s0.water[k] >= 0.5, is = s1.water[k] >= 0.5;
+        if (was && !is) removed.push(g); else if (is && !was) added.push(g);
+      }
+      return { box: box, removed: removed, added: added };
+    }
+
+    function nearest(pixels, r, c) {  // squared distance in 30 m pixels to the nearest of `pixels`
+      var best = Infinity;
+      for (var i = 0; i < pixels.length; i++) {
+        var dr = pixels[i][0] - r, dc = pixels[i][1] - c, d2 = dr * dr + dc * dc;
+        if (d2 < best) best = d2;
+      }
+      return best;
+    }
+
+    /* Where the distance to water changes, from the cells' stored distances (`w` holds the tiles within the cap of
+       every flipped pixel). Removing water matters only to a cell whose nearest water was removed: it is searched
+       again ("search"), which needs the map within the cap around it. Added water gives a cell the nearer of the two.
+       Returns {at: cell -> distance or "search", searchBox, box}. */
+    function waterAfter(w, ch) {
+      var at = {}, searchBox = null, box = null, b = w.b, cw = b.w / 9;
+      var reachBox = grow(boxOf(ch.removed.concat(ch.added)), capPx);
+      for (var row = Math.max(0, Math.floor((reachBox[0] - 1) / FINE)); row <= Math.min(CH - 1, Math.floor((reachBox[1] - 1) / FINE)); row++) {
+        for (var col = Math.max(0, Math.floor((reachBox[2] - 1) / FINE)); col <= Math.min(CW - 1, Math.floor((reachBox[3] - 1) / FINE)); col++) {
+          var lr = row - b.row0 / 9, lc = col - b.col0 / 9;
+          if (lr < 0 || lc < 0 || lr >= b.h / 9 || lc >= cw) continue;
+          var before = b.water_dist_m[lr * cw + lc];
+          if (before !== before) continue;
+          var r = row * FINE + 1, c = col * FINE + 1, key = row * CW + col, cellBox = [r, r, c, c];
+          if (ch.removed.length && Math.sqrt(nearest(ch.removed, r, c)) * t30[0] <= before + 1e-3) {
+            at[key] = 'search';
+            searchBox = searchBox ? union([searchBox, cellBox]) : cellBox;
+          } else if (ch.added.length) {
+            var now = f32(Math.min(Math.sqrt(nearest(ch.added, r, c)) * t30[0], cap));
+            if (now < before) { at[key] = now; box = box ? union([box, cellBox]) : cellBox; }
+          }
+        }
+      }
+      return { at: at, searchBox: searchBox, box: box };
     }
 
     function inside(rings, x, y) {
@@ -529,12 +589,24 @@
       var runs = scanRings(rings, grid10);
       var area = areaHa(rings);
       if (!runs.length) return Promise.resolve({ cells: [], summary: summarize([], area, 0) });
-      var reach = Math.floor(meta.radii_m[meta.radii_m.length - 1] / t30[0]) + 1;  // 30 m pixels a mean reaches
-      return compute(runs, cover, heightM, 2 * reach + FINE).then(function (result) {
-        if (!result.waterChanged) return result;
-        return compute(runs, cover, heightM, Math.max(2 * reach, 2 * capPx) + 2 * FINE);
-      }).then(function (result) {
-        var cells = result.cells;
+      var reach = discs[meta.radii_m[meta.radii_m.length - 1]].r;  // 30 m pixels a mean reaches
+      var near = 2 * (reach + 1) + FINE;  // the changed cells, and the means around them
+      var first = grow(maskBox(runs), near);
+      return prepare(first, runs, cover, heightM).then(function (w) {
+        var ch = changes(w);
+        if (!ch.box) return [];
+        if (!ch.removed.length && !ch.added.length) return cellsOf(w, ch.box, {});
+        // water flipped: the stored distances of the cells within the cap, then the map around the cells that change
+        var flips = boxOf(ch.removed.concat(ch.added));
+        return prepare(union([first, grow(flips, capPx + FINE)]), runs, cover, heightM).then(function (w2) {
+          var water = waterAfter(w2, ch), boxes = [first];
+          if (water.searchBox) boxes.push(grow(water.searchBox, capPx + FINE));
+          if (water.box) boxes.push(grow(water.box, reach + 2 * FINE));
+          var last = union(boxes);
+          var fits = last[0] >= first[0] && last[1] <= first[1] && last[2] >= first[2] && last[3] <= first[3];
+          return (fits ? Promise.resolve(w) : prepare(last, runs, cover, heightM)).then(function (w3) { return cellsOf(w3, ch.box, water.at); });
+        });
+      }).then(function (cells) {
         cells.forEach(function (cell) {
           if (!keep) { delete cell.features_before; delete cell.features_after; }
           var x = x0 + (cell.col + 0.5) * cellM, y = y0 - (cell.row + 0.5) * cellM;
@@ -544,52 +616,31 @@
       });
     }
 
-    function compute(runs, cover, heightM, margin) {
-      var where = around(runs, margin), t = where.tiles;
-      return block(t[0], t[1], t[2], t[3]).then(function (b) {
-        var before10 = b, after10 = edit(b, runs, cover, heightM);
-        var s0 = thirty(before10), s1 = thirty(after10);
-        // the 30 m pixels that changed, and those whose "at least half water" changed
-        var r0 = Infinity, r1 = -Infinity, c0 = Infinity, c1 = -Infinity, w0 = Infinity, w1 = -Infinity, v0 = Infinity, v1 = -Infinity;
-        for (var r = 0; r < s0.h; r++) for (var c = 0; c < s0.w; c++) {
-          var k = r * s0.w + c, moved = false;
-          for (var q = 0; q < quantities.length && !moved; q++) moved = differs(s0[quantities[q]][k], s1[quantities[q]][k]);
-          if (!moved) continue;
-          r0 = Math.min(r0, r); r1 = Math.max(r1, r); c0 = Math.min(c0, c); c1 = Math.max(c1, c);
-          if ((s0.water[k] >= 0.5) !== (s1.water[k] >= 0.5)) { w0 = Math.min(w0, r); w1 = Math.max(w1, r); v0 = Math.min(v0, c); v1 = Math.max(v1, c); }
+    /* The cells whose features changed, in the order of the grid: those whose means reach a changed pixel, and those
+       whose distance to water changed (`water`: cell -> distance, or "search" for the map's own answer). */
+    function cellsOf(w, changedBox, water) {
+      var b = w.b, s0 = w.s0, s1 = w.s1, reach = discs[meta.radii_m[meta.radii_m.length - 1]].r, wanted = {};
+      var lo = grow(changedBox, reach);
+      for (var row = Math.max(0, Math.floor((lo[0] - 1) / FINE)); row <= Math.min(CH - 1, Math.floor(lo[1] / FINE)); row++) {
+        for (var col = Math.max(0, Math.floor((lo[2] - 1) / FINE)); col <= Math.min(CW - 1, Math.floor(lo[3] / FINE)); col++) wanted[row * CW + col] = true;
+      }
+      Object.keys(water).forEach(function (key) { wanted[key] = true; });
+      var cells = [];
+      Object.keys(wanted).map(Number).sort(function (a, z) { return a - z; }).forEach(function (key) {
+        var row = Math.floor(key / CW), col = key % CW;
+        var lr = row * FINE - s0.row0, lc = col * FINE - s0.col0;
+        if (lr < 0 || lc < 0 || lr + FINE > s0.h || lc + FINE > s0.w) return;
+        if (!b.present[(lr * FINE) * b.w + lc * FINE]) return;
+        var wd = water[key] === 'search' ? waterDistance(s1, lr + 1, lc + 1) : water[key];
+        var xb = features(s0, b, row, col), xa = features(s1, b, row, col, wd);
+        var most = NaN;
+        for (var i = 0; i < xb.length; i++) {
+          var dlt = Math.abs(xa[i] - xb[i]);
+          if (dlt === dlt && !(most >= dlt)) most = dlt;
         }
-        var waterChanged = w0 <= w1;
-        if (r0 > r1) return { cells: [], waterChanged: false };
-        var reach = discs[meta.radii_m[meta.radii_m.length - 1]].r;
-        var lo = [r0 - reach, c0 - reach], hi = [r1 + reach, c1 + reach];
-        if (waterChanged) {
-          lo = [Math.min(lo[0], w0 - capPx), Math.min(lo[1], v0 - capPx)];
-          hi = [Math.max(hi[0], w1 + capPx), Math.max(hi[1], v1 + capPx)];
-        }
-        // cells whose centre pixel lies in that reach (and those that hold a changed pixel)
-        var g0 = s0.row0, h0 = s0.col0;
-        var rowA = Math.max(0, Math.floor((g0 + lo[0] - 1) / FINE)), rowB = Math.min(CH - 1, Math.floor((g0 + hi[0]) / FINE));
-        var colA = Math.max(0, Math.floor((h0 + lo[1] - 1) / FINE)), colB = Math.min(CW - 1, Math.floor((h0 + hi[1]) / FINE));
-        var cells = [];
-        for (var row = rowA; row <= rowB; row++) for (var col = colA; col <= colB; col++) {
-          var lr = row * FINE - g0, lc = col * FINE - h0;
-          if (lr < 0 || lc < 0 || lr + FINE > s0.h || lc + FINE > s0.w) continue;
-          if (!b.present[(lr * FINE) * b.w + lc * FINE]) continue;
-          var wd = undefined;  // a declaration alone would keep the last cell's value
-          if (waterChanged && Math.abs(lr + 1 - (w0 + w1) / 2) <= (w1 - w0) / 2 + capPx && Math.abs(lc + 1 - (v0 + v1) / 2) <= (v1 - v0) / 2 + capPx) {
-            wd = waterDistance(s1, lr + 1, lc + 1);
-          }
-          var xb = features(s0, b, row, col), xa = features(s1, b, row, col, wd);
-          var most = NaN;
-          for (var i = 0; i < xb.length; i++) {
-            var dlt = Math.abs(xa[i] - xb[i]);
-            if (dlt === dlt && !(most >= dlt)) most = dlt;
-          }
-          if (!(most > MIN_CHANGE)) continue;
-          cells.push(cell(row, col, xb, xa));
-        }
-        return { cells: cells, waterChanged: waterChanged };
+        if (most > MIN_CHANGE) cells.push(cell(row, col, xb, xa));
       });
+      return cells;
     }
 
     function cell(row, col, xb, xa) {

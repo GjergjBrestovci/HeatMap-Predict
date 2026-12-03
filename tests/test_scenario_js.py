@@ -198,3 +198,61 @@ def test_the_page_offers_drawing_to_every_reader():
     assert "importScripts('scenario.js')" in worker and "new Worker('scenario-worker.js')" in script
     assert "dashArray: beyond ? '3 2' : null" in script  # cells beyond the training range: an edge, not a colour
 
+
+
+def test_a_drawn_shape_can_be_passed_on_as_a_link_and_its_limits_are_said():
+    html = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
+    script = (ROOT / "site" / "app.js").read_text(encoding="utf-8")
+    texts = json.loads((ROOT / "site" / "texts.js").read_text(encoding="utf-8").split("window.HEAT_TEXTS = ", 1)[1].rstrip().rstrip(";"))
+    # the link: corners kept to 0.000001° as they are set, so that the link holds exactly the corners computed
+    assert "draw.corners.push([sixth(latlng.lng), sixth(latlng.lat)]);" in script
+    assert "'&draw=' + s.cover + '&corners='" in script and "drawn: readDrawn(found)," in script
+    assert "MAX_LINK_CORNERS = 200" in script and "COVERS = ['trees', 'lawn', 'housing', 'car_park']" in script
+    assert re.search(r'<button class="link draw-share" type="button" id="draw-share" data-i18n="draw.share" hidden>', html)
+    assert re.search(r'<input class="draw-link" id="draw-link" type="text" readonly hidden aria-label="[^"]+" data-i18n-aria-label="draw.linkLabel">', html)
+    assert 'id="draw-link-status" role="status"' in html
+    # the limits of a drawn shape, in both languages: training range and dashed cells among them
+    limits = re.findall(r'<li data-i18n="(draw\.limit\.\w+)">', html)
+    assert limits == ["draw.limit.what", "draw.limit.small", "draw.limit.beyond", "draw.limit.built"]
+    assert all(key in texts["de"]["page"] for key in limits)
+    beyond = html.split('data-i18n="draw.limit.beyond">')[1].split("</li>")[0]
+    assert "trained on" in beyond and "dark dashed edge" in beyond
+    assert "trainieren" in texts["de"]["page"]["draw.limit.beyond"].lower() and "gestrichelt" in texts["de"]["page"]["draw.limit.beyond"]
+
+
+def test_a_shape_that_removes_water_loads_only_the_tiles_it_needs():
+    """Ponds in the sample: the distance to water is searched again only around the cells whose nearest water went.
+
+    The bytes a first shape fetches (model, trees, tiles), measured with an engine of its own per scenario. Before
+    the narrower search Schönbrunn needed 5.6 MB, Wasserpark 4.6 MB and Florian-Berndl-Gasse 4.6 MB.
+    """
+    run = subprocess.run([NODE, str(CHECK), "--sizes", "--sites", "park-3,park-14,park-75,car_park-18058"],
+                         capture_output=True, text=True, timeout=900, cwd=ROOT)
+    assert run.returncode == 0, run.stderr
+    out = json.loads(run.stdout)
+    assert out["within"] == out["scenarios"] == 8 and out["worst_cell_c"] <= ROUNDING_C
+    sizes = {r["site"]: r["download_bytes"] for r in out["results"]}
+    assert sizes["park-3"] < 3.0e6 and sizes["park-14"] < 2.2e6 and sizes["park-75"] < 1.9e6
+    assert sizes["car_park-18058"] < 1.25e6
+
+
+def test_cells_can_be_read_without_a_pointer_and_drawn_shapes_are_listed():
+    html = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
+    script = (ROOT / "site" / "app.js").read_text(encoding="utf-8")
+    texts = json.loads((ROOT / "site" / "texts.js").read_text(encoding="utf-8").split("window.HEAT_TEXTS = ", 1)[1].rstrip().rstrip(";"))
+    # Enter at the cross, or the button, reads the cell under it: for drawn shapes and prepared what-ifs alike
+    assert "if (state.scenario && layers.cells) { readCell(); return; }" in script
+    assert re.search(r'<button class="link cell-read" type="button" id="cell-read" data-i18n="cells.read">', html)
+    for lang in ("en", "de"):
+        for key in ("cell.read", "cell.none", "draw.todayAfter", "draw.row", "th.shape", "th.change", "th.band"):
+            assert texts[lang]["ui"][key].strip(), (lang, key)
+        assert set(re.findall(r"\{(\w+)\}", texts[lang]["ui"]["cell.read"])) == {"before", "after", "change", "low", "high"}
+    # the drawn shapes in the tables, and another cover computes the same corners again
+    assert 'id="details-drawn" hidden' in html and 'id="table-drawn"' in html and "'table-drawn'" in script
+    assert "if (!draw.on && s && s.drawn && input.checked && input.value !== s.cover) computeDrawn(s.corners, input.value, false);" in script
+
+
+def test_the_draw_tool_is_tested_in_a_browser_on_every_run():
+    workflow = (ROOT / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
+    job = workflow.split("\n  browser:\n", 1)[1]
+    assert "playwright-core@" in job and "node tests/draw_smoke.js" in job and "python3 -m http.server 8765" in job
