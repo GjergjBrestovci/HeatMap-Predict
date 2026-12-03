@@ -17,7 +17,8 @@ written; a mismatch (for example a model bundle from another run) stops the expo
 
 writes only the what-if sites (`results/what_if`, made by `python -m uhi.what_if`)
 and their entry in `meta.json`. That part needs no cache and no model: the cells are
-in the results, and they must give the numbers of the table.
+in the results, and they must give the numbers of the table. `--only backtest` does the same
+for the page "Then and now" (`results/backtest`, made by `python -m uhi.backtest`).
 """
 
 from __future__ import annotations
@@ -409,6 +410,81 @@ def what_if_sites(folder: Path, out: Path, simplify_m: float = 1.0) -> list[dict
     return features
 
 
+BACKTEST_SITE_COLUMNS = (  # what the page shows of a site
+    "site", "district_name", "ha", "cells", "class_2014", "class_2024",
+    "before_summers", "after_summers", "scenes_before", "scenes_after", "before_c", "after_c",
+    "observed_change_c", "noise_sd_c", "noise_low_c", "noise_high_c",
+    "predicted_change_c", "predicted_seen_c", "predicted_five_c", "predicted_low_c", "predicted_high_c",
+    "planned_change_c", "predicted_with_nearby_c", "other_built_over_nearby_ha",
+)
+BACKTEST_PHOTO_COLUMNS = ("photo_year", "photo_seen")  # the check by eye, where the results carry it
+# the scores the page shows, each with the columns of the site table it comes from: prediction, and its band
+BACKTEST_SCORES = {
+    "model_out_of_fold": ("predicted_change_c", None, None),
+    "model_five_with_band": ("predicted_five_c", "predicted_low_c", "predicted_high_c"),
+    "model_seen_by_four": ("predicted_seen_c", None, None),
+    "model_with_nearby_out_of_fold": ("predicted_with_nearby_c", None, None),
+    "planner_out_of_fold": ("planned_change_c", None, None),
+}
+
+
+def backtest_export(res: Path, out: Path) -> dict:
+    """`backtest.json` for the page "Then and now", from `results/backtest` (made by `python -m uhi.backtest`).
+
+    Nothing is computed anew, but everything is checked: each site's observed change must be the mean of its cells,
+    and every score the page shows must be the one its sites give. A mismatch stops the export.
+    """
+    from . import backtest
+
+    folder = res / "backtest"
+    stats = json.loads((folder / "stats.json").read_text(encoding="utf-8"))
+    table = pd.read_csv(folder / "sites.csv")
+    cells = pd.read_csv(folder / "cells.csv")
+    outlines = gpd.read_file(folder / "sites.geojson").set_index("site")
+    per_site = cells.groupby("site")["observed_change_c"].mean()
+    for row in table.itertuples():
+        close(per_site[row.site], row.observed_change_c, f"{row.site}: observed change from its cells", 2e-4)
+    obs = table["observed_change_c"]
+    for name, (column, low, high) in BACKTEST_SCORES.items():
+        found = backtest.scores(obs, table[column], None if low is None else table[low], None if high is None else table[high])
+        for key, value in found.items():
+            if key == "sites":
+                if value != stats["all"][name]["sites"]:
+                    raise SystemExit(f"{name}: {value} sites in the table, {stats['all'][name]['sites']} in stats.json")
+            elif value is not None:
+                close(value, stats["all"][name][key], f"{name} {key}", 2e-4)
+    for key, value in backtest.baselines(obs).items():
+        close(value, stats["all"]["baselines"][key], f"baseline {key}", 2e-4)
+    # the two readings of the observation the page names besides: against fields that stayed fields, and with the
+    # before window ending a summer earlier (on the sites that window measures)
+    others = [("against_stable_farmland_out_of_fold", table, "observed_vs_stable_farmland_c", "predicted_change_c")]
+    if "green_in_the_photo" in stats["all"]:
+        others.append(("green_in_the_photo", table[table["photo_seen"] == "green"], "observed_change_c", "predicted_change_c"))
+    if "before_a_summer_earlier" in stats["all"]:
+        early = table[np.isfinite(table["early_observed_change_c"])]
+        others.append(("before_a_summer_earlier", early, "early_observed_change_c", "early_predicted_change_c"))
+    for name, part, observed, predicted in others:
+        expected = stats["all"][name].get("model_out_of_fold", stats["all"][name])
+        for key, value in backtest.scores(part[observed], part[predicted]).items():
+            if key == "sites":
+                if value != expected["sites"]:
+                    raise SystemExit(f"{name}: {value} sites in the table, {expected['sites']} in stats.json")
+            elif value is not None:
+                close(value, expected[key], f"{name} {key}", 2e-4)
+    close(table["noise_sd_c"].median(), stats["all"]["noise_sd_median_c"], "median noise", 0.006)
+    if len(table) != stats["land_use"]["sites_measured"] or set(outlines.index) != set(table["site"]):
+        raise SystemExit("the sites of sites.csv, sites.geojson and stats.json are not the same")
+    columns = BACKTEST_SITE_COLUMNS + tuple(c for c in BACKTEST_PHOTO_COLUMNS if c in table)
+    sites = []
+    for row in table.itertuples():
+        entry = {c: _clean(getattr(row, c)) for c in columns}
+        entry["outline"] = geometry_json(outlines.geometry[row.site])
+        sites.append(entry)
+    summary = {k: stats[k] for k in ("land_use", "all", "photo_check") if k in stats}
+    write_json(out / "backtest.json", {"summary": summary, "noise_z": backtest.NOISE_Z, "sites": sites})
+    return {"file": "backtest.json", "sites": len(sites)}
+
+
 def what_if_export(res: Path, out: Path) -> dict:
     """Write the what-if files and return their entry for `meta.json`."""
     features = what_if_sites(res / "what_if", out)
@@ -535,11 +611,17 @@ def main() -> None:
     parser.add_argument("--cache", default=Path("data/cache"), type=Path)
     parser.add_argument("--results", default=Path("results"), type=Path)
     parser.add_argument("--out", default=Path("site/data"), type=Path)
-    parser.add_argument("--only", choices=["what-if"], help="write only this part and its entry in meta.json")
+    parser.add_argument("--only", choices=["what-if", "backtest"], help="write only this part and its entry in meta.json")
     args = parser.parse_args()
     first, last = (int(y) for y in args.years.split("-"))
     res, out = args.results, args.out
     out.mkdir(parents=True, exist_ok=True)
+    if args.only == "backtest":
+        meta = json.loads((out / "meta.json").read_text(encoding="utf-8"))
+        meta["backtest"] = backtest_export(res, out)
+        write_json(out / "meta.json", meta)
+        print(f"{meta['backtest']['sites']} backtest sites; the whole page: {folder_bytes(out.parent) / 1e6:.2f} MB")
+        return
     if args.only == "what-if":
         meta = json.loads((out / "meta.json").read_text(encoding="utf-8"))
         meta["what_if"] = what_if_export(res, out)
@@ -610,6 +692,8 @@ def main() -> None:
     }
     if (res / "what_if" / "summary.csv").exists():
         meta["what_if"] = what_if_export(res, out)
+    if (res / "backtest" / "stats.json").exists():
+        meta["backtest"] = backtest_export(res, out)
     write_json(out / "meta.json", meta)
 
     for path in sorted(p for p in out.rglob("*") if p.is_file()):

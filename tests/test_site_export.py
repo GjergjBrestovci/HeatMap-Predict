@@ -309,6 +309,98 @@ def test_what_if_stops_when_the_cells_do_not_give_the_table(tmp_path):
         se.what_if_export(tmp_path, tmp_path / "site")
 
 
+def _backtest_results(folder):
+    """Three sites built over, as `python -m uhi.backtest` writes them: the table, its cells, outlines and stats."""
+    from uhi import backtest as bt
+    folder.mkdir()
+    observed = {"site-1": [1.0, 0.0], "site-2": [-0.5], "site-3": [1.5]}
+    rows, cells = [], []
+    for k, (site, values) in enumerate(observed.items()):
+        obs, sd = float(np.mean(values)), [1.0, 1.2, 0.8][k]
+        pred, five = [0.2, 0.1, 1.0][k], [0.25, 0.05, 1.05][k]
+        rows.append({"site": site, "district": 22, "district_name": "Donaustadt", "ha": 1.5 + k, "cells": len(values),
+                     "lon": 16.45, "lat": 48.23, "class_2014": "Acker", "class_2024": "dichtes Wohn(misch)gebiet",
+                     "kind_2014": "farmland", "before_summers": "2013-2014", "after_summers": "2016-2026",
+                     "scenes_before": 6, "scenes_after": 90, "before_c": 5.0, "after_c": 5.0 + obs, "observed_change_c": obs,
+                     "noise_sd_c": sd, "noise_low_c": obs - bt.NOISE_Z * sd, "noise_high_c": obs + bt.NOISE_Z * sd,
+                     "predicted_change_c": pred, "predicted_seen_c": pred + 0.1, "predicted_five_c": five,
+                     "predicted_low_c": five - 0.8, "predicted_high_c": five + 0.8, "planned_change_c": pred / 2,
+                     "planned_five_c": five / 2, "planned_low_c": five / 2 - 0.8, "planned_high_c": five / 2 + 0.8,
+                     "predicted_with_nearby_c": pred + 0.2, "other_built_over_nearby_ha": 0.4,
+                     "observed_vs_stable_farmland_c": obs - 0.2,  # fields that stayed fields changed by +0.2
+                     "early_observed_change_c": [obs + 0.1, np.nan, obs + 0.3][k], "early_predicted_change_c": pred})
+        cells += [{"site": site, "row": 1, "col": i, "observed_change_c": v, "predicted_change_c": pred} for i, v in enumerate(values)]
+    table = pd.DataFrame(rows)
+    table.to_csv(folder / "sites.csv", index=False)
+    pd.DataFrame(cells).to_csv(folder / "cells.csv", index=False)
+    outlines = gpd.GeoDataFrame({"site": list(observed)}, crs=data.CRS,
+                                geometry=[box(X0 + 400 * k, Y1 - 180, X0 + 400 * k + 180, Y1) for k in range(3)])
+    outlines.to_crs("EPSG:4326").to_file(folder / "sites.geojson", driver="GeoJSON")
+    obs = table["observed_change_c"]
+    stats = {"label": "surface", "land_use": {"built_over_ha": 9.0, "sites_min_ha": 1.0, "sites_at_least_min_ha": 4, "sites_measured": 3},
+             "all": {"model_out_of_fold": bt.scores(obs, table["predicted_change_c"]),
+                     "model_five_with_band": bt.scores(obs, table["predicted_five_c"], table["predicted_low_c"], table["predicted_high_c"]),
+                     "model_seen_by_four": bt.scores(obs, table["predicted_seen_c"]),
+                     "planner_out_of_fold": bt.scores(obs, table["planned_change_c"]),
+                     "model_with_nearby_out_of_fold": bt.scores(obs, table["predicted_with_nearby_c"]),
+                     "against_stable_farmland_out_of_fold": bt.scores(table["observed_vs_stable_farmland_c"], table["predicted_change_c"]),
+                     "baselines": bt.baselines(obs), "noise_sd_median_c": float(table["noise_sd_c"].median())}}
+    early = table.dropna(subset=["early_observed_change_c"])  # the earlier window measures two of the three
+    stats["all"]["before_a_summer_earlier"] = {"model_out_of_fold": bt.scores(early["early_observed_change_c"], early["early_predicted_change_c"])}
+    (folder / "stats.json").write_text(json.dumps(stats), encoding="utf-8")
+    return table, stats
+
+
+def test_backtest_export_writes_what_the_page_shows(tmp_path):
+    _backtest_results(tmp_path / "backtest")
+    entry = se.backtest_export(tmp_path, tmp_path / "site")
+    assert entry == {"file": "backtest.json", "sites": 3}
+    written = json.loads((tmp_path / "site" / "backtest.json").read_text(encoding="utf-8"))
+    assert written["noise_z"] == 1.96 and set(written["summary"]) == {"land_use", "all"}
+    first = written["sites"][0]
+    assert set(first) == set(se.BACKTEST_SITE_COLUMNS) | {"outline"}
+    assert (first["site"], first["observed_change_c"], first["noise_sd_c"], first["cells"]) == ("site-1", 0.5, 1.0, 2)
+    lon, lat = first["outline"]["coordinates"][0][0]
+    assert 16.0 < lon < 17.0 and 48.0 < lat < 48.5
+
+
+def test_backtest_export_stops_when_a_number_is_not_that_of_its_sites(tmp_path):
+    def fresh(name):
+        res = tmp_path / name
+        res.mkdir()
+        return (res, *_backtest_results(res / "backtest"))
+
+    res, _, _ = fresh("cells")
+    cells = pd.read_csv(res / "backtest" / "cells.csv")
+    cells.loc[0, "observed_change_c"] = 1.2  # site-1 is then not the mean of its cells
+    cells.to_csv(res / "backtest" / "cells.csv", index=False)
+    with pytest.raises(SystemExit, match="site-1: observed change from its cells"):
+        se.backtest_export(res, res / "site")
+    for group, key in (("model_seen_by_four", "mae_c"), ("model_five_with_band", "observed_inside_band"),
+                       ("baselines", "no_change_mae_c"), ("against_stable_farmland_out_of_fold", "observed_mean_c"),
+                       ("before_a_summer_earlier", "mae_c")):
+        res, _, stats = fresh(f"{group}-{key}")
+        scores = stats["all"][group].get("model_out_of_fold", stats["all"][group])
+        scores[key] += 0.01  # a score the page shows that its sites do not give
+        (res / "backtest" / "stats.json").write_text(json.dumps(stats), encoding="utf-8")
+        with pytest.raises(SystemExit, match=key):
+            se.backtest_export(res, res / "site")
+    res, _, _ = fresh("outlines")
+    gpd.read_file(res / "backtest" / "sites.geojson").iloc[:2].to_file(res / "backtest" / "sites.geojson", driver="GeoJSON")
+    with pytest.raises(SystemExit, match="not the same"):
+        se.backtest_export(res, res / "site")
+
+
+def test_then_and_now_page_and_script_agree_on_element_ids():
+    html = (SITE / "then-and-now.html").read_text(encoding="utf-8")
+    script = (SITE / "backtest.js").read_text(encoding="utf-8")
+    ids = set(re.findall(r'id="([^"]+)"', html))
+    used = set(re.findall(r"\$\('([^']+)'", script)) - {"bt-more"}  # the script writes that button itself
+    assert used and used <= ids, sorted(used - ids)
+    for ref in re.findall(r'(?:src|href)="((?!https?:|#|data:)[^"]+)"', html):
+        assert ref == "./" or (SITE / ref).exists(), ref
+
+
 # -------------------------------------------------------------------- recomputed maps
 
 

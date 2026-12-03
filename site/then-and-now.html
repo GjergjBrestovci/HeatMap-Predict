@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Then and now: Vienna built on green land</title>
+<meta name="description" content="Land in Vienna that was fields, meadows or woods in 2014 and is built on today: how its surface temperature changed, and what the HeatMap-Predict model says it would.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23d03b3b'/%3E%3Crect x='8' width='8' height='16' fill='%232a78d6'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="bt-page">
+<a class="skip" href="#bt-h-sites" data-i18n="bt.skip">Skip to the sites</a>
+<div class="bt-wrap">
+  <header class="bt-header">
+    <div class="head">
+      <h1 data-i18n="bt.title">Then and now: Vienna built on green land</h1>
+      <div class="segmented lang" id="lang" role="group" aria-label="Sprache / Language">
+        <button type="button" data-lang="de" lang="de" aria-pressed="false" aria-label="Deutsch">DE</button>
+        <button type="button" data-lang="en" lang="en" aria-pressed="true" aria-label="English">EN</button>
+      </div>
+    </div>
+    <p class="lede" data-i18n="bt.lede">Land that was fields, meadows or woods in 2014 and is built on today: how its surface temperature
+      changed in the satellite summers, and what the model of this project says it would. A check of the model on what really
+      happened, with its noise shown.</p>
+    <p><a class="bt-back" id="bt-back" href="./" data-i18n="bt.back">Back to the results map</a></p>
+  </header>
+
+  <main id="bt-main">
+    <p class="bt-status" id="bt-status" role="status" data-i18n="bt.loading">Loading the sites …</p>
+
+    <section aria-labelledby="bt-h-answer" class="bt-answer">
+      <h2 id="bt-h-answer" data-i18n="bt.answer.title">The answer</h2>
+      <p class="bt-headline" id="bt-headline"></p>
+      <p class="bt-headline" id="bt-persite"></p>
+    </section>
+
+    <section aria-labelledby="bt-h-scatter">
+      <h2 id="bt-h-scatter" data-i18n="bt.scatter.title">Predicted against observed, site by site</h2>
+      <p data-i18n="bt.scatter.intro">Each dot is a site; larger dots hold more cells of 90 m. Across: the observed change of its surface
+        between the summers before and after. Up: the change the model predicts, by the one of its five parts that never saw the
+        site. The grey bar is the noise: how much land that did not change scatters between the same summers. On the diagonal the
+        prediction would be exact. Hollow dots: sites the city's aerial photo already shows built or as a building site at the end
+        of their "before".</p>
+      <div class="bt-scatter" id="bt-scatter"></div>
+    </section>
+
+    <section aria-labelledby="bt-h-scores">
+      <h2 id="bt-h-scores" data-i18n="bt.scores.title">Per site, against two simple guesses</h2>
+      <div id="bt-scores"></div>
+      <p class="note" data-i18n="bt.scores.note">The model learnt from the city as it is now, these sites included. So each site is judged by
+        the part of the model that never saw it. The four parts that did see it are shown as a control: had they done much better,
+        the model would have learnt these places by heart rather than how the cover heats the surface. "Built over" is the what-if
+        tool of the map, drawn on the outline: what a planner could have asked in 2014. The two guesses need no model: the same
+        average change for every site (the observed average itself, the strongest form of that guess), and no change at all.</p>
+    </section>
+
+    <section aria-labelledby="bt-h-sites">
+      <h2 id="bt-h-sites" tabindex="-1" data-i18n="bt.sites.title">The sites</h2>
+      <p data-i18n="bt.sites.intro">Pick a site to see it in the city's aerial photos of 2014 and 2022, with its numbers. Change: the late-morning
+        summer surface against the city average, after minus before. Noise: the band of land that did not change.</p>
+      <p class="key" id="bt-count"></p>
+      <div class="bt-detail" id="bt-detail" hidden>
+        <h3 id="bt-detail-title" tabindex="-1"></h3>
+        <p class="key" id="bt-detail-what"></p>
+        <p class="bt-flag" id="bt-detail-flag" hidden></p>
+        <div class="bt-photos">
+          <figure>
+            <div class="bt-photo" id="bt-map-then"></div>
+            <figcaption id="bt-cap-then"></figcaption>
+          </figure>
+          <figure>
+            <div class="bt-photo" id="bt-map-now"></div>
+            <figcaption id="bt-cap-now"></figcaption>
+          </figure>
+        </div>
+        <dl class="bt-numbers" id="bt-numbers"></dl>
+        <p class="bt-verdict" id="bt-verdict"></p>
+      </div>
+      <div id="bt-sites"></div>
+    </section>
+
+    <section aria-labelledby="bt-h-limits">
+      <h2 id="bt-h-limits" data-i18n="bt.limits.title">What this can and cannot show</h2>
+      <ul class="groups">
+        <li data-i18n="bt.limit.average"><strong>The average, not the single site.</strong> One site moves by more than a degree on land that
+          did not change at all, between the same summers: a field ripe or cut, a wet or a dry July. Only the mean over the sites stands
+          out from that noise.</li>
+        <li id="bt-fields" hidden></li>
+        <li id="bt-lag" hidden></li>
+        <li data-i18n="bt.limit.what"><strong>Surface, late morning, clear summer days,</strong> against the city average, as everywhere in this
+          project. Not the air, not the night.</li>
+        <li data-i18n="bt.limit.before"><strong>The "before" is partly assumed.</strong> No 10 m map of 2014 exists: the model sees today's
+          layout with the site turned back into its 2014 use (field, meadow or wood) at the typical greenness of that use today. The
+          outlines are the city's land-use map on the 30 m satellite grid.</li>
+        <li data-i18n="bt.limit.sensor"><strong>Small sites are blurred.</strong> One thermal measurement is 100 m wide; most of these sites
+          hold one to three cells of 90 m, and their edges mix with the land around them.</li>
+        <li data-i18n="bt.limit.reverse"><strong>Only one direction.</strong> Sealed land made green is left out: the land-use map shows too
+          few dated cases, and it does not show the large new parks as parks.</li>
+      </ul>
+    </section>
+
+    <section class="credits" aria-labelledby="bt-h-sources">
+      <h2 id="bt-h-sources" data-i18n="bt.sources.title">Data and licences</h2>
+      <ul class="sources">
+        <li data-i18n="bt.sources.photos"><strong>Aerial photos 2014 and 2022:</strong> Datenquelle: Stadt Wien –
+          <a href="https://data.wien.gv.at">data.wien.gv.at</a>, CC BY 4.0 (Orthofoto 2014, Orthofoto 2022), shown live from the city's map service.</li>
+        <li data-i18n="bt.sources.landuse"><strong>Land use 2012–2024:</strong> Datenquelle: Stadt Wien – <a href="https://data.wien.gv.at">data.wien.gv.at</a>,
+          CC BY 4.0 (Realnutzungskartierung).</li>
+        <li data-i18n="bt.sources.surface"><strong>Surface temperature:</strong> Landsat 8/9 Collection 2 Level-2, U.S. Geological Survey, public
+          domain.</li>
+        <li data-i18n="bt.sources.method"><strong>Method and all numbers:</strong> <code>python -m uhi.backtest</code>, results in
+          <a href="https://github.com/GjergjBrestovci/HeatMap-Predict/tree/main/results/backtest">results/backtest</a>.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="core.js"></script>
+<script src="texts.js"></script>
+<script src="backtest.js"></script>
+</body>
+</html>

@@ -423,3 +423,68 @@ summary { padding: 8px 0; min-height: var(--tap); cursor: pointer; }
   .app.sheet-open .ml-foot { display: flex; }
   .leaflet-popup-content { max-height: calc(100vh - 190px); max-height: calc(100dvh - 190px); }
 }
+
+/* ------------------------------------------------------------------ the page "Then and now" (then-and-now.html) */
+.bt-page { height: auto; min-height: 100%; }
+.bt-wrap { max-width: 760px; margin: 0 auto; padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); }
+.bt-header .lede { display: block; max-width: 68ch; } /* the map page hides it on a phone; this page needs it */
+.bt-back { display: inline-flex; align-items: center; min-height: var(--tap); font-size: 14px; }
+.bt-status { margin: 16px 0; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: 8px; }
+.bt-status[hidden] { display: none; }
+.bt-headline { padding: 12px; background: var(--plane); border-radius: 8px; }
+.bt-headline:empty { display: none; }
+
+/* The scatter: as wide as its box (backtest.js draws it at that width), the picked site ringed */
+.bt-scatter svg { display: block; max-width: 100%; height: auto; margin: 8px auto 4px; }
+.bt-grid { stroke: var(--line); }
+.bt-zero { stroke: var(--line-strong); }
+.bt-diagonal { stroke: var(--ink-2); stroke-dasharray: 5 4; }
+.bt-noise { stroke: var(--line-strong); stroke-width: 2; }
+.bt-dot { fill: var(--scenario); fill-opacity: .7; stroke: var(--surface); stroke-width: 1; cursor: pointer; }
+.bt-dot:hover { fill-opacity: 1; }
+.bt-dot.bt-flagged { fill: var(--surface); fill-opacity: 1; stroke: var(--scenario); stroke-width: 2; } /* the photo check flags it */
+.bt-dot.bt-picked { fill-opacity: 1; stroke: var(--ink); stroke-width: 2.5; }
+.bt-dot.bt-flagged.bt-picked { stroke: var(--ink); }
+.bt-tick { font-size: 12px; fill: var(--ink-2); font-variant-numeric: tabular-nums; }
+.bt-axis { font-size: 13px; fill: var(--ink); }
+
+/* The two tables: words left, numbers right */
+.bt-table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.bt-table th, .bt-table td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; vertical-align: top; }
+.bt-table th:first-child { padding-left: 0; text-align: left; }
+.bt-table td:last-child { padding-right: 0; }
+.bt-table thead th { font-size: 12px; font-weight: 400; color: var(--ink-2); border-top: 0; vertical-align: bottom; }
+.bt-table tbody th { font-weight: 400; }
+.bt-table td { white-space: nowrap; }
+.bt-main-row > * { font-weight: 600; background: rgb(var(--grade) / .14); }
+.bt-main-row > th:first-child { padding-left: 8px; }
+.bt-first-guess > * { border-top: 2px solid var(--line-strong); }
+.bt-sites .link { min-height: var(--tap); text-align: left; }
+.bt-sites .link[aria-pressed="true"] { font-weight: 600; text-decoration: none; }
+.bt-picked-row > * { background: rgb(var(--grade) / .14); }
+.bt-picked-row > th:first-child { padding-left: 8px; }
+.bt-use { display: block; font-size: 12px; color: var(--ink-2); }
+.bt-flag { display: block; font-size: 12px; color: var(--ink); font-style: italic; }
+p.bt-flag { font-size: 14px; margin-top: 4px; }
+p.bt-flag[hidden] { display: none; }
+.bt-pm { color: var(--ink-2); }
+
+/* One site: two photos side by side (one above the other on a phone), and its numbers */
+.bt-detail { margin: 8px 0 16px; padding: 12px; background: var(--plane); border-radius: 8px; scroll-margin-top: 8px; }
+.bt-detail[hidden] { display: none; }
+.bt-detail h3 { margin-top: 0; }
+.bt-photos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; margin: 12px 0; }
+.bt-photos figure { margin: 0; min-width: 0; }
+.bt-photo { height: 260px; border-radius: 8px; background: #e9e8e4; }
+.bt-photo .leaflet-tile-pane { filter: none; } /* photos in their own colours: the map page greys its base map */
+.bt-more { min-height: var(--tap); margin-bottom: 12px; }
+.bt-photos figcaption { font-size: 14px; color: var(--ink-2); margin-top: 4px; }
+.bt-numbers { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; margin: 0 0 12px; font-size: 14px; }
+.bt-numbers dt { color: var(--ink-2); }
+.bt-numbers dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.bt-verdict { margin: 0; padding-left: 12px; border-left: 3px solid var(--scenario); }
+@media (max-width: 560px) {
+  .bt-photo { height: 210px; }
+  .bt-numbers { grid-template-columns: 1fr; gap: 0; }
+  .bt-numbers dd { text-align: left; margin-bottom: 8px; font-weight: 600; }
+}

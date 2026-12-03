@@ -318,6 +318,74 @@ gh run download --name results-what-if --dir /tmp/what-if && cp /tmp/what-if/wha
 python -m uhi.site_export --only what-if    # the page's files; stops if the cells do not give the table
 ```
 
+## Then and now: land built over since 2014, observed against the model
+
+`python -m uhi.backtest` (analysis step `backtest`) takes the land that the city's land-use map shows green in
+2012 and 2014 and built in 2022 and 2024, and asks of every site: how did its surface change between the
+satellite summers before and after, and what does the surface model say that change should be? The page
+`then-and-now.html` shows the answer site by site, with the city's aerial photos of 2014 and 2022 (live from the
+city's map service; the page stores none).
+
+**Answer: on average the model is right; per site the noise is as big as the signal.** Local run with the model of
+the Actions model step (bundle `f3265254`); the committed results will come from the Actions run.
+
+| 52 sites of 1.1 to 7.0 ha | Average change | Error per site | r |
+|---|---:|---:|---:|
+| Observed (Landsat 8/9) | +0.59 °C | | |
+| Model, the fold model that never saw the site | +0.49 °C | 0.71 °C | 0.41 |
+| Model, all five (as on the map); observed inside their band at 60 % of the sites | +0.49 °C | 0.75 °C | 0.36 |
+| Model, the four that saw the site (leakage control) | +0.49 °C | 0.77 °C | 0.34 |
+| Model, with other building within 500 m turned back too | +0.53 °C | 0.71 °C | 0.41 |
+| What-if tool, "built over" on the outline (what a planner could have asked in 2014) | +0.45 °C | 0.78 °C | 0.14 |
+| Guess: the same average change everywhere | +0.59 °C | 0.67 °C | |
+| Guess: no change | 0.00 °C | 0.78 °C | |
+
+- **The average.** The mean error, −0.11 °C, is within the ±0.25 °C that chance allows a mean over 52 sites
+  (1.96 standard errors of the errors).
+- **Per site.** Land that did not change, laid in each site's own cells ("placebo sites"), scatters by 1.36 °C
+  (median standard deviation) between the same summers, ±2.7 °C for 95 %. So 50 of the 52 predictions lie
+  inside their site's band, and per site the model does not beat the same average guessed everywhere (0.71
+  against 0.67 °C). It beats "no change" (0.78 °C) and ranks the sites somewhat (r = 0.41). The 16 sites of at
+  least three cells: r = 0.50, error 1.04 °C, the same-average guess 1.03 °C.
+- **Leakage.** The model learnt from 2019–2026, these sites included. The four fold models that saw a site do no
+  better than the one that did not (0.77 against 0.71 °C), so it has not learnt these places by heart.
+- **Fields changed too.** Fields that stayed fields moved by +0.25 °C against the city mean between the same
+  summers. Measured against them, the sites changed by +0.34 °C; the model's +0.49 °C lies between the two
+  readings.
+- **The land-use map lags behind the ground.** A check by eye of every site in the city's aerial photo of the end
+  of its before window (`data/backtest_photos.csv`, with what each photo shows): 8 of the 52 are already built
+  there and 11 a building site, so their "before" holds part of the change; the page marks them. Without them,
+  the 33 left: observed +0.53 °C, predicted +0.45 °C (mean error −0.08 °C, within ±0.27 °C), error per site
+  0.63 °C against 0.59 °C for the same-average guess. Ending every before window a summer earlier instead, all
+  52: observed +0.59 °C, predicted +0.49 °C, error per site 0.90 °C (fewer scenes before).
+
+**Limits.** Surface at late morning on clear summer days, against the city mean, as everywhere here: not the air,
+not the night. The "before" is partly assumed: no 10 m map of 2014 exists, so the model sees today's layout with
+the site turned back into its 2014 cover, at today's typical greenness of that cover. Most sites hold one to three
+cells of 90 m, and one thermal measurement is 100 m wide, so their edges mix with the land around. **One
+direction only:** sealed land made green is left out. The land-use map shows 78 ha of it, 10 sites of at least
+1 ha, few of them dated, and files the large new parks under street space or housing blocks.
+
+**Method** (in detail in the module's docstring). *Sites:* the land-use editions 2012–2024 on the 30 m Landsat
+grid; green (farmland, forest, other green) in 2012 and 2014, built (building land, traffic) in 2022 and 2024;
+eight-connected, at least 1 ha; the editions between date each site (last green, first built). *Observed:* every
+Landsat 8/9 summer scene of 2013–2026 with at least half the city clear (103), surface minus the clear city mean;
+per 90 m cell the median over the summers from 2013 to the last green edition, and from the first built edition
+to 2026; the years between are left out. *Noise:* the same cells in the same arrangement on every place where
+they all fall on land of the site's old kind that never changed; ±1.96 standard deviations of those changes.
+*Predicted:* the scenario tool's own steps: today's layout at 10 m against the same with the site turned back,
+each cell by the fold model that never saw it; the five-model band as on the map. *Guesses:* the observed mean
+for every site, and zero. *Two more readings:* every before window a summer shorter (`BEFORE_LAG`), with its own
+noise; and only the sites the photo check shows green.
+
+**Run it.** `python -m uhi.backtest [--out results/backtest]` after the model step (it needs `data/cache/model`
+or the `model-bundle` artifact) and with the Landsat cache, about 15 minutes; on Actions the step `backtest`.
+It reads the photo check from `data/backtest_photos.csv`; a site the check does not name stays out of that reading.
+Then `python -m uhi.site_export --only backtest` writes `site/data/backtest.json` for the page and stops if a
+number is not that of its sites. `node tests/backtest_smoke.js` checks the page in a browser (see its header).
+`results/backtest` holds `sites.csv`, `cells.csv`, `scenes.csv`, `sites.geojson`, `stats.json` and
+`predicted_against_observed.png`.
+
 ## Multi-scene analysis: parks vs sealed areas, summers 2013–2026
 
 `python -m uhi.multi_scene` repeats the park comparison on every usable summer Landsat scene
@@ -934,7 +1002,9 @@ exist for both dates, is trained on 2013–2016 and asked for 2019–2026:
 The average is right in sign and size; cell by cell it is weak (r = 0.36 with NDVI, 0.13
 without; mean error 0.9 °C). "With NDVI" knows how green the place is afterwards, which a
 planner does not. This is a sanity check on a small sample with a weaker model, not a
-validation of the scenario tool.
+validation of the scenario tool. The page "Then and now" (`python -m uhi.backtest`, see
+[Then and now](#then-and-now-land-built-over-since-2014-observed-against-the-model)) repeats it site by site with the
+full model.
 
 ![Parks and conversions, observed against predicted](results/model/checks.png)
 
