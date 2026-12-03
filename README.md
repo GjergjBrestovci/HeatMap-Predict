@@ -236,6 +236,24 @@ written into the page's address.
   `browser`, in the tests workflow, with the screenshots as an artifact) draws with the mouse, with the keyboard only and on a phone, provokes each message, runs
   exact outlines through the worker and takes the screenshots in `docs/map/draw_*.jpg`.
 
+## Zurich in the browser: the night-air model (in progress)
+
+`python -m uhi.air_browser_export` writes `site/data/air/`: `model.json` (the night-air ridge model, its five fold
+models, and everything `uhi.air_scenario` takes from the bundle and the layout code) and `tiles/` (Zurich at
+10 m in 156 squares of 1.26 km, 9.2 MB together, 61 kB a tile: the cover and the greenness, and per 30 m pixel
+the elevation and its height above the mean within 1 km). The export recomputes the ridge from the stored
+numbers on all 261,360 pixels and stops if it differs from the fitted models by more than 0.000002 °C (it
+differs by at most 0.0000009 °C: the fitted ridge adds up in 32 bits, in its BLAS library's order); every tile
+is read back bit for bit before it is written.
+
+`airEngine` in `site/scenario.js` follows `uhi.air_scenario.run` step by step: cells of 30 m, the means within
+150 m and 500 m as exact sums, "built over" as rows of houses counted from the scenario tool's window, and the
+band from the fold models' spread and the model's error. Against `run` on 124 scenarios in Zurich (the four
+committed examples and 30 shapes of 0.3 to 60 ha, each with the four covers) it gives the same cells and the
+same numbers to 0.000001 °C. Shapes are rasterized as GDAL does, through the inverse geotransform; where an
+outline traced from a raster runs exactly through pixel centres, even a nanometre of projection decides, so the
+tests hand both sides the outlines as PROJ projects them. The page does not use the Zurich files yet.
+
 ## What if: car parks as parks, parks built over
 
 `python -m uhi.what_if` runs the scenario tool of the surface model for 152 sites in Vienna,

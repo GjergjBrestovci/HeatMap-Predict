@@ -1,0 +1,19 @@
+{
+  "check": {
+    "rows": 261360,
+    "worst_difference_c": 8.569652223400226e-07
+  },
+  "tiles": {
+    "written": 156,
+    "side_m": 1260,
+    "bytes_each": 93492,
+    "compressed_bytes": {
+      "total": 9174862,
+      "median": 60983,
+      "largest": 67304
+    },
+    "read_back": "every tile, bit for bit, before it was written"
+  },
+  "model_json_bytes": 8076,
+  "folder_bytes": 9182938
+}
