@@ -26,6 +26,10 @@ on:
         description: Repeat the catalogue searches to pick up new scenes
         type: boolean
         default: false
+      trial:
+        description: "Steps model and what-if: a trial. The fitted model is kept apart (artifact model-bundle-trial, data cache not saved) and what-if runs with that one, to compare before it replaces the stored model"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -114,12 +118,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PYTHONUNBUFFERED: "1"
+          TRIAL: ${{ inputs.trial }}
+          BUNDLE: ${{ inputs.trial && 'model-bundle-trial' || 'model-bundle' }}
         run: |
-          if [ ! -f data/cache/model/bundle.joblib ]; then
-            run_id=$(gh api "repos/$REPO/actions/artifacts?name=model-bundle&per_page=20" \
+          if [ "$TRIAL" = "true" ] || [ ! -f data/cache/model/bundle.joblib ]; then
+            rm -f data/cache/model/bundle.joblib data/cache/model/layers.npz
+            run_id=$(gh api "repos/$REPO/actions/artifacts?name=$BUNDLE&per_page=20" \
               --jq '[.artifacts[] | select(.expired == false)][0].workflow_run.id')
-            echo "model-bundle from run $run_id"
-            gh run download "$run_id" --repo "$REPO" --name model-bundle --dir data/cache/model
+            echo "$BUNDLE from run $run_id"
+            gh run download "$run_id" --repo "$REPO" --name "$BUNDLE" --dir data/cache/model
           fi
           sha256sum data/cache/model/bundle.joblib data/cache/model/layers.npz
           python -m uhi.what_if
@@ -189,7 +196,7 @@ jobs:
           du -sh data/cache
 
       - name: Save data cache
-        if: always() && steps.scenes.outputs.key && steps.restore.outputs.cache-matched-key != steps.scenes.outputs.key
+        if: always() && !inputs.trial && steps.scenes.outputs.key && steps.restore.outputs.cache-matched-key != steps.scenes.outputs.key
         uses: actions/cache/save@v4
         with:
           path: data/cache
@@ -200,7 +207,8 @@ jobs:
         if: inputs.step == 'model'
         uses: actions/upload-artifact@v4
         with:
-          name: model-bundle
+          # a trial fit does not become the model that the what-if, air-model and site steps fetch
+          name: ${{ inputs.trial && 'model-bundle-trial' || 'model-bundle' }}
           path: |
             data/cache/model/bundle.joblib
             data/cache/model/layers.npz
@@ -233,7 +241,7 @@ jobs:
         if: inputs.step != 'site'
         uses: actions/upload-artifact@v4
         with:
-          name: results-${{ inputs.step }}
+          name: results-${{ inputs.step }}${{ inputs.trial && '-trial' || '' }}
           path: results/
           if-no-files-found: error
           retention-days: 30
