@@ -171,8 +171,9 @@ tables' four decimals (worst 0.00005 °C; the page will promise 0.05 °C). `test
 runs six sites on every run, all 304 with `HEATMAP_ALL_SCENARIOS=1`. The outlines come from
 `tests/data/what_if_outlines_utm33.geojson.gz` at full precision: with those of
 `results/what_if/sites.geojson`, rounded to 0.000001°, a few edge pixels fall the other way, and 41
-of the 304 move by more than 0.05 °C in some cell, in Python as in the browser (`--rounded`). Most
-are "built over": one pixel more or less, and every cover drawn after it changes.
+of the 304 move by more than 0.05 °C in some cell (`--rounded`; worst 0.34 °C). That is the input,
+not the browser: Python, given the same rounded outlines, gives the browser's numbers (checked on two
+of them). Most are "built over": one pixel more or less, and every cover drawn after it changes.
 
 ## What if: car parks as parks, parks built over
 
