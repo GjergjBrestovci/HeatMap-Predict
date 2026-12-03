@@ -326,8 +326,8 @@ satellite summers before and after, and what does the surface model say that cha
 `then-and-now.html` shows the answer site by site, with the city's aerial photos of 2014 and 2022 (live from the
 city's map service; the page stores none).
 
-**Answer: on average the model is right; per site the noise is as big as the signal.** Local run with the model of
-the Actions model step (bundle `f3265254`); the committed results will come from the Actions run.
+**Answer: on average the model is right; per site the noise is as big as the signal.** From run 47167207016
+(analysis step `backtest`, with the model of the model step, bundle `f3265254`); a local run gave the same numbers.
 
 | 52 sites of 1.1 to 7.0 ha | Average change | Error per site | r |
 |---|---:|---:|---:|
@@ -379,7 +379,7 @@ for every site, and zero. *Two more readings:* every before window a summer shor
 noise; and only the sites the photo check shows green.
 
 **Run it.** `python -m uhi.backtest [--out results/backtest]` after the model step (it needs `data/cache/model`
-or the `model-bundle` artifact) and with the Landsat cache, about 15 minutes; on Actions the step `backtest`.
+or the `model-bundle` artifact) and with the Landsat cache; on Actions the step `backtest`, about 8 minutes.
 It reads the photo check from `data/backtest_photos.csv`; a site the check does not name stays out of that reading.
 Then `python -m uhi.site_export --only backtest` writes `site/data/backtest.json` for the page and stops if a
 number is not that of its sites. `node tests/backtest_smoke.js` checks the page in a browser (see its header).
