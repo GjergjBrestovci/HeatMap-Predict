@@ -55,6 +55,9 @@ def test_a_site_is_dated_by_the_majority_of_its_pixels():
     assert bt.timing(states) == (2016, 2020)  # before: summers up to 2016; after: from 2020; 2017-2019 left out
     assert bt.timing({2012: "green", 2014: "green", 2016: "built", 2018: "built", 2020: "built", 2022: "built", 2024: "built"}) == (2014, 2016)
     assert bt.timing({2012: "green", 2014: "green", 2016: "green", 2018: "green", 2020: "green", 2022: "built", 2024: "built"}) == (2020, 2022)
+    # the before window, and the second reading's, which ends a summer earlier in case the map lags behind the ground
+    assert bt.before_summers(2016) == (2013, 2016) and bt.before_summers(2016, bt.BEFORE_LAG) == (2013, 2015)
+    assert bt.before_summers(2014, bt.BEFORE_LAG) == (2013, 2013)
 
 
 def test_a_cell_belongs_to_a_site_when_half_of_its_pixels_do():
@@ -121,6 +124,32 @@ def test_scores_and_the_two_baselines():
     assert s["observed_inside_band"] == pytest.approx(0.25) and s["r"] == pytest.approx(np.corrcoef(obs, pred)[0, 1])
     b = bt.baselines(obs)
     assert b["same_average_everywhere_mae_c"] == pytest.approx(1.0) and b["no_change_mae_c"] == pytest.approx(1.0)
+
+
+def test_the_photo_check_names_each_site_and_the_third_reading_keeps_the_green_ones(tmp_path):
+    photos = tmp_path / "photos.csv"
+    photos.write_text("site,photo,seen,note\nsite-1,2014,built,a hall\nsite-2,2016,green,\nsite-3,2014,green,\n"
+                      "site-4,2018,building site,cleared\nsite-5,2014,green,\n", encoding="utf-8")
+    table = pd.DataFrame({"site": [f"site-{k}" for k in (1, 2, 3, 4, 5, 6)], "observed_change_c": [0.0, 1.0, -1.0, 2.0, 0.5, 9.0],
+                          "predicted_change_c": [0.5, 0.5, 0.0, 1.0, 0.5, 0.0], "noise_sd_c": [1.0, 1.2, 0.8, 1.0, 1.4, 1.0]})
+    merged = bt.with_photos(table, bt.load_photos(photos))
+    assert merged["photo_seen"].fillna("unchecked").tolist() == ["built", "green", "green", "building site", "green", "unchecked"]
+    assert merged["photo_year"].tolist()[:5] == [2014, 2016, 2014, 2018, 2014]
+    green = bt.photo_reading(merged)["green_in_the_photo"]
+    assert green["model_out_of_fold"]["sites"] == 3 and green["model_out_of_fold"]["observed_mean_c"] == pytest.approx(0.5 / 3)
+    assert green["noise_sd_median_c"] == pytest.approx(1.2)
+    assert bt.photo_reading(table) == {} and bt.with_photos(table, None) is table  # no check, no reading
+    photos.write_text("site,photo,seen,note\nsite-1,2014,half built,\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="verdicts"):
+        bt.load_photos(photos)
+
+
+@pytest.mark.skipif(not bt.PHOTOS.exists(), reason="no photo check")
+def test_the_committed_photo_check_is_complete_and_says_what_it_saw():
+    photos = bt.load_photos()
+    assert photos["site"].str.fullmatch(r"site-\d+").all() and set(photos["seen"]) <= set(bt.PHOTO_SEEN)
+    assert ((photos["seen"] == "green") == (photos["note"] == "")).all()  # a flagged site says what the photo shows
+    assert photos["photo"].between(2014, 2020).all()
 
 
 def test_within_a_distance_is_a_disc_not_a_diamond():

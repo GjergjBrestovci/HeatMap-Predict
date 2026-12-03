@@ -14,7 +14,11 @@ temperature minus the mean of the clear city, as the model's target is defined; 
 pixels, then per cell the median over the scenes of a window. Before: the summers from 2013 to the last edition that
 shows the site green. After: from the first edition that shows it built, to 2026; the years in between, when it was
 a building site, are left out. A site is the 90 m cells at least half inside it. The observed change is the mean
-over those cells of after minus before.
+over those cells of after minus before. The land-use map can lag behind the ground: the city's aerial photo of a
+site's last green year sometimes shows it built or bared already. So a second reading ends the before window
+`BEFORE_LAG` summer earlier, with its own noise; and `data/backtest_photos.csv` holds a check by eye of every
+measured site in the city's aerial photo of the end of its before window: green, a building site, or built. A
+third reading keeps only the sites that photo shows green.
 
 **Noise.** The same windows on land that did not change: the cells of the site, in the same arrangement, laid on
 every place where all of them fall on land of the site's old kind that stayed so in every edition ("placebo sites").
@@ -68,6 +72,9 @@ PIXEL_HA = 0.09  # a 30 m pixel
 MIN_CELL_SHARE = 0.5  # a 90 m cell belongs to a site when at least half of its pixels do
 MIN_CITY_CLEAR = 0.5  # more scenes before than the model's 0.8, and no more noise (see stats.json, scenes)
 MIN_SCENES_BEFORE, MIN_SCENES_AFTER = 3, 5  # per cell, for its median
+BEFORE_LAG = 1  # the second reading: the before window ends this many summers before the last green edition
+PHOTOS = Path(__file__).resolve().parents[1] / "data" / "backtest_photos.csv"  # the check by eye (third reading)
+PHOTO_SEEN = ("green", "building site", "built")
 MAX_SCENE_CLOUD = 70.0
 NOISE_Z = 1.96
 MIN_PLACEBOS = 50
@@ -136,6 +143,11 @@ def timing(states: dict[int, str]) -> tuple[int, int]:
     return last_green, first_built
 
 
+def before_summers(last_green: int, lag: int = 0) -> tuple[int, int]:
+    """The first and last summer of the before window: from 2013 to the last green edition, `lag` summers fewer."""
+    return FIRST_SUMMER, last_green - lag
+
+
 def cells_of(site30: np.ndarray, min_share: float = MIN_CELL_SHARE) -> np.ndarray:
     """The 90 m cells at least `min_share` inside a site given at 30 m."""
     return ft.block_mean(site30.astype("float32")) >= min_share
@@ -156,6 +168,27 @@ def kind_of(values: np.ndarray) -> int:
     """The site's old kind: the green group that holds most of its pixels."""
     counts = [(np.sum(values == g), g) for g in st.GREEN_GROUPS]
     return max(counts)[1]
+
+
+def load_photos(path: Path = PHOTOS) -> pd.DataFrame | None:
+    """The check by eye: per site the year of the city's aerial photo looked at (the end of its before window) and
+    what it shows there: green, a building site, or built. None when the file is missing."""
+    if not path.exists():
+        return None
+    photos = pd.read_csv(path, dtype={"site": str, "seen": str, "note": str}, keep_default_na=False)
+    unknown = set(photos["seen"]) - set(PHOTO_SEEN)
+    if unknown or photos["site"].duplicated().any():
+        raise ValueError(f"{path.name}: verdicts must be one of {PHOTO_SEEN}, one per site (found {sorted(unknown)})")
+    return photos
+
+
+def with_photos(table: pd.DataFrame, photos: pd.DataFrame | None) -> pd.DataFrame:
+    """The site table with the photo check's year and verdict (`photo_year`, `photo_seen`); a site the check does
+    not name stays empty ("unchecked") and is in no reading of its own."""
+    if photos is None or not len(table):
+        return table
+    named = photos[["site", "photo", "seen"]].rename(columns={"photo": "photo_year", "seen": "photo_seen"})
+    return table.merge(named, on="site", how="left")
 
 
 # ---------------------------------------------------------------------------- observed: scenes, windows, noise
@@ -336,12 +369,15 @@ def run(cache: Path, out: Path, log=print) -> dict:
             continue
         states = {y: edition_state(editions[y][own]) for y in EDITION_YEARS}
         last_green, first_built = timing(states)
-        key = (last_green, first_built)
-        if key not in windows_cache:
-            windows_cache[key] = (composite(stack, summers, FIRST_SUMMER, last_green, MIN_SCENES_BEFORE),
-                                  composite(stack, summers, first_built, LAST_SUMMER, MIN_SCENES_AFTER))
-        before_obs, after_obs = windows_cache[key]
+        for lag in (0, BEFORE_LAG):
+            key = (last_green, first_built, lag)
+            if key not in windows_cache:
+                windows_cache[key] = (composite(stack, summers, *before_summers(last_green, lag), MIN_SCENES_BEFORE),
+                                      composite(stack, summers, first_built, LAST_SUMMER, MIN_SCENES_AFTER))
+        before_obs, after_obs = windows_cache[(last_green, first_built, 0)]
         change = after_obs - before_obs
+        early_before, _ = windows_cache[(last_green, first_built, BEFORE_LAG)]
+        early_change = after_obs - early_before
         measured = cells & np.isfinite(change)
         if not measured.any():
             continue
@@ -353,6 +389,11 @@ def run(cache: Path, out: Path, log=print) -> dict:
         if placebos < MIN_PLACEBOS:  # too little stable land of that kind: any land that stayed green
             spread, placebos = placebo_spread(change, stable_green, r, c)
             reference = "green"
+        # the second reading: the cells of the site that it measures too, and its noise on the same land as the first
+        early = early_change.ravel()[idx]
+        early_ok = np.isfinite(early)
+        early_spread, _ = placebo_spread(early_change, stable_by_kind[kind] if reference != "green" else stable_green,
+                                         r[early_ok], c[early_ok]) if early_ok.any() else (float("nan"), 0)
 
         # predicted: today against the 2014 cover, per model
         own10 = to_fine(own, shape10)
@@ -389,6 +430,12 @@ def run(cache: Path, out: Path, log=print) -> dict:
             "scenes_after": int(((summers >= first_built) & (summers <= LAST_SUMMER)).sum()),
             "before_c": float(before_obs.ravel()[idx].mean()), "after_c": float(after_obs.ravel()[idx].mean()),
             "observed_change_c": float(observed.mean()),
+            "early_before_summers": "{}-{}".format(*before_summers(last_green, BEFORE_LAG)),
+            "early_scenes_before": int(((summers >= FIRST_SUMMER) & (summers <= last_green - BEFORE_LAG)).sum()),
+            "early_cells": int(early_ok.sum()),
+            "early_observed_change_c": float(early[early_ok].mean()) if early_ok.any() else float("nan"),
+            "early_predicted_change_c": float(change_oof[early_ok].mean()) if early_ok.any() else float("nan"),
+            "early_noise_sd_c": early_spread,
             "noise_sd_c": spread, "noise_low_c": float(observed.mean() - NOISE_Z * spread),
             "noise_high_c": float(observed.mean() + NOISE_Z * spread), "placebo_sites": placebos, "noise_reference": reference,
             "stable_farmland_change_c": float(np.median(change[stable_far])),
@@ -410,7 +457,7 @@ def run(cache: Path, out: Path, log=print) -> dict:
         log(f"{site}: {rows_out[-1]['ha']:.1f} ha, {len(idx)} cells, observed {observed.mean():+.2f} °C "
             f"(noise ±{NOISE_Z * spread:.2f}), predicted {change_oof.mean():+.2f} °C, {time.time() - started:.0f} s")
 
-    table = pd.DataFrame(rows_out)
+    table = with_photos(pd.DataFrame(rows_out), load_photos())
     cells_table = pd.DataFrame(cells_out)
     outlines = gpd.GeoDataFrame(polygons, geometry="geometry", crs=data.CRS) if polygons else gpd.GeoDataFrame(geometry=[], crs=data.CRS)
 
@@ -441,6 +488,9 @@ def run(cache: Path, out: Path, log=print) -> dict:
         "noise_2013_2015_against_2022_2026": noise,
         "typical_cover": typical, "model_bundle_sha256": bundle_sha, "held_out_mae_c": float(bundle["held_out_mae"]),
     }
+    if "photo_seen" in table:
+        seen = table["photo_seen"].fillna("unchecked")
+        stats["photo_check"] = {"file": "data/backtest_photos.csv", "seen": {k: int((seen == k).sum()) for k in (*PHOTO_SEEN, "unchecked")}}
     if len(table):
         for label, part in (("all", table), (f"at_least_{MANY_CELLS}_cells", table[table["cells"] >= MANY_CELLS])):
             if not len(part):
@@ -459,9 +509,29 @@ def run(cache: Path, out: Path, log=print) -> dict:
                 "prediction_inside_noise_band": float(((part["predicted_change_c"] >= part["noise_low_c"])
                                                        & (part["predicted_change_c"] <= part["noise_high_c"])).mean()),
             }
+            stats[label].update(photo_reading(part))
+            early = part[np.isfinite(part["early_observed_change_c"])]
+            if len(early) > 2:  # the second reading, on the cells it measures
+                stats[label]["before_a_summer_earlier"] = {
+                    "model_out_of_fold": scores(early["early_observed_change_c"], early["early_predicted_change_c"]),
+                    "baselines": baselines(early["early_observed_change_c"]),
+                    "noise_sd_median_c": float(early["early_noise_sd_c"].median()),
+                }
     write(table, cells_table, outlines, stats, scene_log, out)
     log(f"{len(table)} sites in {(time.time() - started) / 60:.1f} minutes")
     return stats
+
+
+def photo_reading(part: pd.DataFrame) -> dict:
+    """The third reading: only the sites that the photo of the end of their before window shows green."""
+    if "photo_seen" not in part:
+        return {}
+    green = part[part["photo_seen"] == "green"]
+    if len(green) < 3:
+        return {}
+    return {"green_in_the_photo": {"model_out_of_fold": scores(green["observed_change_c"], green["predicted_change_c"]),
+                                   "baselines": baselines(green["observed_change_c"]),
+                                   "noise_sd_median_c": float(green["noise_sd_c"].median())}}
 
 
 def write(table: pd.DataFrame, cells: pd.DataFrame, outlines: gpd.GeoDataFrame, stats: dict, scene_log: pd.DataFrame,
