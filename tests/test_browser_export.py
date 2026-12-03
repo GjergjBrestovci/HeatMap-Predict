@@ -149,6 +149,7 @@ def test_committed_files_are_what_model_json_says():
     there = {p.name: p for p in (MODEL / "tiles").glob("*")}
     assert set(there) == listed and len(listed) == stats["tiles"]["written"]
     sizes = [p.stat().st_size for p in there.values()]
+    assert meta["layers"]["sizes"] == [there[f"r{r:02d}c{c:02d}.bin.gz"].stat().st_size for r, c in meta["layers"]["tiles"]]
     assert sum(sizes) == meta["layers"]["compressed_bytes"]["total"] and max(sizes) == meta["layers"]["compressed_bytes"]["largest"]
     for path in list(there.values()) + [MODEL / "trees.bin.gz"]:
         assert path.read_bytes()[4:8] == b"\0\0\0\0", path.name  # no time stamps

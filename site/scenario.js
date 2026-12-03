@@ -336,7 +336,10 @@
     function tile(r, c) {
       var key = r + '/' + c;
       if (!written[key]) return Promise.resolve(null);
-      if (!cache[key]) cache[key] = Promise.resolve(getTile(r, c)).then(function (bytes) { return bytes && readTile(bytes, L, side); });
+      if (!cache[key]) { // a tile that could not be fetched is asked for again next time
+        cache[key] = Promise.resolve(getTile(r, c)).then(function (bytes) { return bytes && readTile(bytes, L, side); });
+        cache[key].catch(function () { delete cache[key]; });
+      }
       return cache[key];
     }
 
@@ -509,6 +512,25 @@
       return union(runs.map(function (run) { return [Math.floor(run[0] / FINE), Math.floor(run[0] / FINE), Math.floor(run[1] / FINE), Math.floor((run[2] - 1) / FINE)]; }));
     }
 
+    /* While the reader still sets corners: the tiles a shape over these corners ([lon, lat]) will need first, fetched
+       into the cache, and nothing computed. They are those within the reach of the means around the corners' box, the
+       window `run` starts with. A box that would take more than `most` tiles is left alone. Resolves to the number of
+       tiles asked for. */
+    function warm(corners, most) {
+      if (!corners || !corners.length) return Promise.resolve(0);
+      var pts = corners.map(function (c) { return utm33(c[0], c[1]); });
+      var rows = pts.map(function (p) { return Math.floor((y0 - p[1]) / t30[0]); });
+      var cols = pts.map(function (p) { return Math.floor((p[0] - x0) / t30[0]); });
+      var reach = discs[meta.radii_m[meta.radii_m.length - 1]].r, near = 2 * (reach + 1) + FINE, per = side / FINE;
+      var box = grow([Math.min.apply(null, rows), Math.max.apply(null, rows), Math.min.apply(null, cols), Math.max.apply(null, cols)], near);
+      var r0 = Math.max(0, Math.floor(box[0] / per)), r1 = Math.min(Math.ceil(H10 / side) - 1, Math.floor(box[1] / per));
+      var c0 = Math.max(0, Math.floor(box[2] / per)), c1 = Math.min(Math.ceil(W10 / side) - 1, Math.floor(box[3] / per));
+      if (r1 < r0 || c1 < c0 || (r1 - r0 + 1) * (c1 - c0 + 1) > (most || 64)) return Promise.resolve(0);
+      var asked = [];
+      for (var r = r0; r <= r1; r++) for (var c = c0; c <= c1; c++) asked.push(tile(r, c));
+      return Promise.all(asked).then(function () { return asked.length; });
+    }
+
     // The city in the tiles that hold a box, before and after the edit. The box always holds the whole shape.
     function prepare(box, runs, cover, heightM) {
       var per = side / FINE;  // 30 m pixels per tile
@@ -674,7 +696,7 @@
       return summary;
     }
 
-    return { run: run, predict: predict };
+    return { run: run, predict: predict, warm: warm };
   }
 
   return { engine: engine, utm33: utm33, lonlat33: lonlat33, ringsOf: ringsOf, areaHa: areaHa, scanRings: scanRings,

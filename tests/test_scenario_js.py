@@ -277,3 +277,16 @@ def test_the_corners_of_a_drawn_shape_can_be_edited_with_a_pointer_and_without()
             assert texts[lang]["ui"][key].strip(), (lang, key)
     for key in ("draw.delete", "draw.insert", "draw.edit"):
         assert texts["de"]["page"][key].strip()
+
+
+def test_the_worker_fetches_ahead_while_corners_are_set_and_counts_in_megabytes():
+    script = (ROOT / "site" / "app.js").read_text(encoding="utf-8")
+    worker = (ROOT / "site" / "scenario-worker.js").read_text(encoding="utf-8")
+    engine = (ROOT / "site" / "scenario.js").read_text(encoding="utf-8")
+    texts = json.loads((ROOT / "site" / "texts.js").read_text(encoding="utf-8").split("window.HEAT_TEXTS = ", 1)[1].rstrip().rstrip(";"))
+    assert "draw.worker.postMessage({ warm: [] });" in script and "warmSoon();" in script  # the model at once, tiles as corners come
+    assert "e.warm(m.warm, MOST_WARM_TILES)" in worker and "return { run: run, predict: predict, warm: warm };" in engine
+    assert "meta.layers.sizes" in worker  # bytes known before a tile is fetched
+    for lang in ("en", "de"):
+        assert "MB" in texts[lang]["ui"]["draw.progress.tiles"] and "{done}" in texts[lang]["ui"]["draw.progress.tiles"]
+    assert "if (m.error === 'nogzip') $('draw-start').disabled = true;" in script

@@ -277,6 +277,8 @@ def write_tiles(layers: dict, features: dict, wanted: list[tuple[int, int]], out
         "cells": {"height": int(grid[0]), "width": int(grid[1])},
         "height_step_m": HEIGHT_STEP_M, "canopy_values": [float(v) for v in encoded["canopy_values"]],
         "tiles": [[int(r), int(c)] for r, c in wanted],
+        # each tile's size as it lies on the server, in the order of "tiles": the page says how much is still to load
+        "sizes": [int(s) for s in sizes],
         "compressed_bytes": {"total": int(sum(sizes)), "median": int(np.median(sizes)) if sizes else 0,
                              "largest": int(max(sizes)) if sizes else 0},
     }
