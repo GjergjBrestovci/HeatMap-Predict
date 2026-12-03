@@ -1098,7 +1098,18 @@
   // The shape being drawn: its outline, redrawn with every change, and its corners as markers. While corners are set,
   // a corner can be dragged, or reached with Tab and moved with the arrow keys (Delete removes it, + adds one after it);
   // a small circle halfway along each edge adds a corner there. Undo takes back the last change of any kind.
+  // While corners are set, the worker already fetches the model and the tiles around them (half a second after the
+  // last change): the reader spends that time drawing, and less is left to load at "Done".
+  function warmSoon() {
+    if (!draw.worker || !draw.on) return;
+    clearTimeout(draw.warmTimer);
+    draw.warmTimer = setTimeout(function () {
+      if (draw.on && draw.corners.length) draw.worker.postMessage({ warm: draw.corners.map(function (c) { return c.slice(); }) });
+    }, 500);
+  }
+
   function drawOutline() {
+    warmSoon();
     if (draw.layer) draw.layer.clearLayers(); else draw.layer = L.layerGroup().addTo(map);
     var points = draw.corners.map(function (c) { return [c[1], c[0]]; });
     if (points.length >= 3) {
@@ -1265,6 +1276,7 @@
     map.doubleClickZoom.disable();
     $('draw-bar').classList.remove('busy');
     $('draw-bar').hidden = false;
+    draw.worker.postMessage({ warm: [] }); // the model, while the first corners are set
     drawSay(null);
     // every corner in reach: clear of the colour scale above and of the bar below. Without animation, fitBounds also
     // ends a flight to the last result, which would otherwise end by moving the corners away under the pointer.
@@ -1362,7 +1374,8 @@
   }
 
   function progress(p) {
-    if (p.stage === 'tiles' && p.done < p.total) drawSay('draw.progress.tiles', { done: p.done, total: p.total });
+    var mb = function (b) { return plain(b / 1e6, 1); };
+    if (p.stage === 'tiles' && p.done < p.total) drawSay('draw.progress.tiles', { done: mb(p.done), total: mb(p.total) });
     else drawSay(p.stage === 'model' ? 'draw.progress.model' : 'draw.progress.cells');
   }
 
@@ -1388,6 +1401,7 @@
     stopDraw();
     if (m.error) {
       if (m.error === 'load') draw.retry = job.corners;
+      if (m.error === 'nogzip') $('draw-start').disabled = true; // trying again would end the same way
       drawSay('draw.failed.' + (m.error === 'shape' ? 'run' : m.error));
       announce(sayDraw(draw.status));
       $('draw-start').focus({ preventScroll: true });

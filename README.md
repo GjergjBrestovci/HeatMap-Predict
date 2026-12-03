@@ -200,6 +200,12 @@ written into the page's address.
   (each is announced, "Corner 2 of 5"), the arrow keys move the one in focus (Shift for finer steps),
   Delete removes it and + adds one after it. "Done" computes the edited shape and the address follows;
   "Cancel" brings the shape back as it was. Holes and shapes of several parts cannot be drawn.
+- **Loading while drawing.** As soon as "Draw a shape on the map" is pressed, the worker fetches the
+  model; half a second after each change of the corners it fetches the tiles a shape over them will
+  need first (at most 64), so that much of the download happens while the reader is still drawing.
+  The progress line says how much is left in MB ("1.2 of 2.4 MB"), counting tiles fetched ahead that
+  are still on their way. `model.json` lists every tile's size for that. A browser without
+  `DecompressionStream` is told so, and the draw button goes off.
 - **Limits** (`HeatScenario.LIMITS`): from 0.1 ha (ten pixels of 10 m) to 400 ha (just above the
   Prater, the largest prepared site), every corner in Vienna or within 50 m of the page's simplified
   city line, no edges crossing. A shape beyond them is not computed, and the reason is said.

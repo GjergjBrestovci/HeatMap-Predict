@@ -41,6 +41,8 @@ const summary = csv(path.join(ROOT, 'results', 'what_if', 'summary.csv'));
 async function page(browser, viewport, hash) {
   const p = await browser.newPage({ viewport, deviceScaleFactor: 1, hasTouch: viewport.width < 700, isMobile: viewport.width < 700 });
   p.errors = [];
+  p.model = []; // the files of site/data/model the page and its worker asked for
+  p.on('request', r => { if (/\/data\/model\//.test(r.url())) p.model.push(r.url().split('/data/model/')[1]); });
   p.on('pageerror', e => p.errors.push(String(e)));
   p.on('console', m => { if (m.type() === 'error') p.errors.push(m.text()); });
   await p.route(/tile\.openstreetmap\.org|nominatim\.openstreetmap\.org/, r => r.fulfill({ status: 200, contentType: 'image/png', body: BLANK }));
@@ -71,6 +73,10 @@ async function waitResult(p) {
   check('two corners: a message', /three/.test(await hint(d)), await hint(d));
   await d.mouse.click(cx + 90, cy + 70);
   await d.mouse.click(cx - 90, cy + 70);
+  await d.waitForTimeout(1500); // the corners are set: half a second later the worker fetches ahead
+  const ahead = d.model.slice();
+  check('ahead: model and tiles are loading before "Done"', ahead.includes('model.json') && ahead.includes('trees.bin.gz') &&
+        ahead.some(f => f.startsWith('tiles/')), ahead);
   if (SHOTS) await d.screenshot({ path: path.join(SHOTS, 'draw-desktop-corners.png') });
   await d.locator('input[value="trees"]').check({ force: true }).catch(() => {});
   await d.click('#draw-done');
@@ -298,6 +304,22 @@ async function waitResult(p) {
   check('edit (keyboard): a German note', /Gezeichnete Fläche/.test(await note(g)));
   check('keyboard edit page: no errors', g.errors.length === 0, g.errors);
   await g.close();
+
+  // ---------------------------------------------------------------- a browser that cannot unpack the files
+  for (const lang of ['en', 'de']) {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    await ctx.route(/tile\.openstreetmap\.org|nominatim\.openstreetmap\.org/, r => r.fulfill({ status: 200, contentType: 'image/png', body: BLANK }));
+    await ctx.route(/scenario-worker\.js$/, r => r.fulfill({ status: 200, contentType: 'text/javascript',
+      body: 'self.DecompressionStream = undefined;\n' + fs.readFileSync(path.join(ROOT, 'site', 'scenario-worker.js'), 'utf8') }));
+    const n = await ctx.newPage();
+    const nerrors = [];
+    n.on('pageerror', e => nerrors.push(String(e)));
+    await n.goto(BASE + '#lang=' + lang + '&draw=trees&corners=16.420732,48.268747;16.4232,48.2688;16.4232,48.2700;16.4207,48.2700');
+    await n.waitForFunction(() => /(browser|Browser) (cannot|kann)/.test(document.getElementById('draw-status').textContent), null, { timeout: 30000 });
+    check(`no DecompressionStream (${lang}): said, and the draw button is off`, await n.locator('#draw-start').isDisabled() && nerrors.length === 0,
+          { status: await n.locator('#draw-status').innerText(), nerrors });
+    await ctx.close();
+  }
 
   // ---------------------------------------------------------------- the worker on exact outlines
   const results = await k.evaluate(async jobs => {
