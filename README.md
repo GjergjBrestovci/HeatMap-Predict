@@ -161,39 +161,36 @@ them yet; they are the ground for a what-if on a shape the reader draws.
   stamps), so making them anew changes the repository only when the model or the city changed.
 - **For a reader:** nothing until a shape is drawn. Then the model (0.61 MB) and the tiles around
   the shape, measured over the 304 prepared changes (`node tests/scenario_check.js --sizes`): 1.2 MB
-  in the median, 1.0–1.35 MB for a car park, at most 4.2 MB (Wienerberg; the Prater 4.1 MB); 64 of
-  the 304 need more than 1.25 MB, all of them large parks. Where a shape takes water away (a pond),
-  the distance to water can change up to 2 km off: the page then reads the stored distances of the
-  cells within 2 km of the removed water, and searches again, with the tiles around them, only for
-  the cells whose nearest water was removed. Before that refinement the worst case was 8.6 MB.
-
-`site/scenario.js` is the scenario tool in the browser: it reads these files and follows
-`uhi/scenario.py` step by step (the shape on the 10 m grid as GDAL rasterizes it, means within a
-radius as sums of whole numbers, the distance to water, numpy's random draws for "built over", the
-trees on 32-bit features). The page does not use it yet. `node tests/scenario_check.js` runs all 304
-committed what-if scenarios with it: all 304 give the same cells and the committed numbers to the
-tables' four decimals (worst 0.00005 °C; the page will promise 0.05 °C). `tests/test_scenario_js.py`
-runs six sites on every run, all 304 with `HEATMAP_ALL_SCENARIOS=1`. The outlines come from
-`tests/data/what_if_outlines_utm33.geojson.gz` at full precision: with those of
-`results/what_if/sites.geojson`, rounded to 0.000001°, a few edge pixels fall the other way, and 41
-of the 304 move by more than 0.05 °C in some cell (`--rounded`; worst 0.34 °C). That is the input,
-not the browser: Python, given the same rounded outlines, gives the browser's numbers (checked on two
-of them). Most are "built over": one pixel more or less, and every cover drawn after it changes.
-
-## Draw your own
-
-Under "What if", a reader draws a shape on the map and picks what it becomes: a park with trees, a
-lawn, built over (as Vienna builds on green land) or a car park, the covers of the prepared sites.
-`site/scenario-worker.js` runs `site/scenario.js` in a Web Worker, so the map keeps moving; it fetches
-the model once and only the tiles around the shape, and says how far it is. The result is shown like a
-prepared site: the cells before, after and as the change, the number inside with its band, the cells
-beyond the training range with a dark dashed edge. Nothing is sent anywhere, and a drawn shape is not
-written into the page's address.
-
+  in the median, 1.0–1.35 MB for a car park, at most 3.3 MB (the Prater); 58 of the 304 need more
+  than 1.25 MB, all of them large parks. Where a shape adds or takes away water, the distance to
+  water can change up to 2 km off. For that the page fetches `water.bin.gz` (84 kB, only for such a
+  shape): every cell's distance to water and, per 30 m pixel, whether it is at least half water. It
+  searches that map with the shape's own changes, as SciPy's distance transform searches the whole
+  grid, and loads tiles only around the cells whose distance changes. Before this file the worst case
+  was 4.2 MB, and before the narrower search 8.6 MB.
 - **Corners** by a click or a tap, or without a pointer: the arrow keys move the map, and Enter or
-  "Corner at the cross" sets a corner at the cross in its middle. A tap on the first corner, or
-  "Done", closes the shape; "Undo" takes the last corner back; Escape or "Cancel" stops. On a phone
-  the map takes the whole screen while corners are set. Every button is at least 44 px high.
+  "Corner at the cross" sets a corner at the cross in its middle. "Done" closes the shape; "Undo"
+  takes back the last change; Escape or "Cancel" stops. On a phone the map takes the whole screen
+  while corners are set. Every button is at least 44 px high.
+- **Editing corners**, while drawing or with "Change the corners of this shape" on a result: drag a
+  corner (mouse or finger); a small circle halfway along an edge adds a corner there; "Delete corner"
+  and "Add a corner after it" act on the selected corner. Without a pointer, Tab reaches the corners
+  (each is announced, "Corner 2 of 5"), the arrow keys move the one in focus (Shift for finer steps),
+  Delete removes it and + adds one after it. "Done" computes the edited shape and the address follows;
+  "Cancel" brings the shape back as it was.
+- **Cut-out areas and further parts.** Once a ring has three corners, "Cut out an area" starts a ring of
+  corners inside the shape that is left out, and "Add another part" starts a further part beside it; their
+  corners are set, moved, added and deleted like the outline's (a cut-out's line is dashed and its corners
+  hollow). A cut-out must lie inside a part, and no part or cut-out inside another; the size limits count
+  the area without the cut-outs. A link carries the further rings after `~` (`h:` a cut-out, `p:` a part).
+  To keep the bar small on a phone, its instructions show until the first corner is set, the buttons for a
+  selected corner only while one is selected, and those for further rings once the current ring is closed.
+- **Loading while drawing.** As soon as "Draw a shape on the map" is pressed, the worker fetches the
+  model; half a second after each change of the corners it fetches the tiles a shape over them will
+  need first (at most 64), so that much of the download happens while the reader is still drawing.
+  The progress line says how much is left in MB ("1.2 of 2.4 MB"), counting tiles fetched ahead that
+  are still on their way. `model.json` lists every tile's size for that. A browser without
+  `DecompressionStream` is told so, and the draw button goes off.
 - **Limits** (`HeatScenario.LIMITS`): from 0.1 ha (ten pixels of 10 m) to 400 ha (just above the
   Prater, the largest prepared site), every corner in Vienna or within 50 m of the page's simplified
   city line, no edges crossing. A shape beyond them is not computed, and the reason is said.
@@ -215,14 +212,61 @@ written into the page's address.
   forecast; small and thin shapes and a band across zero; cells beyond the training range, with
   their dashed edge, where the model answers as for the most extreme places it knows; and what
   "built over" means.
-- **The same numbers.** `node tests/scenario_check.js --drawn` takes every prepared site a reader
-  could draw (one ring, no hole: 123 of the 152) from its exact outline as corners in longitude and
-  latitude through the page's checks and back: all 246 changes give the committed numbers to the
-  tables' four decimals. `tests/test_scenario_js.py` does it for a few sites on every run, and checks
-  the limits, the cell table against `uhi.site_export` and the page's controls.
+- **The same numbers.** `node tests/scenario_check.js --drawn` takes every prepared site from its exact
+  outline, as a reader would draw it (the outline, further parts and cut-out areas), with its corners in
+  longitude and latitude, through the page's checks and back: all 304 changes of the 152 sites, the 29 with
+  holes or several parts among them, give the committed numbers to the tables' four decimals.
+  `tests/test_scenario_js.py` does it for a few sites on every run, and checks the limits, the cell table
+  against `uhi.site_export` and the page's controls.
 - **In a browser:** `tests/draw_smoke.js` (headless Chromium through playwright-core; its own job,
   `browser`, in the tests workflow, with the screenshots as an artifact) draws with the mouse, with the keyboard only and on a phone, provokes each message, runs
   exact outlines through the worker and takes the screenshots in `docs/map/draw_*.jpg`.
+
+## Zurich in the browser: the night-air model
+
+`python -m uhi.air_browser_export` writes `site/data/air/`: `model.json` (the night-air ridge model, its five fold
+models, and everything `uhi.air_scenario` takes from the bundle and the layout code) and `tiles/` (Zurich at
+10 m in 156 squares of 1.26 km, 9.2 MB together, 61 kB a tile: the cover and the greenness, and per 30 m pixel
+the elevation and its height above the mean within 1 km). The export recomputes the ridge from the stored
+numbers on all 261,360 pixels and stops if it differs from the fitted models by more than 0.000002 °C (it
+differs by at most 0.0000009 °C: the fitted ridge adds up in 32 bits, in its BLAS library's order); every tile
+is read back bit for bit before it is written.
+
+`airEngine` in `site/scenario.js` follows `uhi.air_scenario.run` step by step: cells of 30 m, the means within
+150 m and 500 m as exact sums, "built over" as rows of houses counted from the scenario tool's window, and the
+band from the fold models' spread and the model's error. Against `run` on 124 scenarios in Zurich (the four
+committed examples and 30 shapes of 0.3 to 60 ha, each with the four covers) it gives the same cells and the
+same numbers to 0.000001 °C. Shapes are rasterized as GDAL does, through the inverse geotransform; where an
+outline traced from a raster runs exactly through pixel centres, even a nanometre of projection decides, so the
+tests hand both sides the outlines as PROJ projects them.
+
+**On the page,** "Draw your own" works in the city the map shows. In Zurich the worker loads `data/air` instead of
+`data/model` and the shape goes to the night-air model: the bar says so ("Zurich: the air at night."), the result
+shows as the night-air examples do (30 m cells on the night-air layer, against the mean of Zurich's sensor
+network, labelled "air at night, transferred from other cities"), and a fifth point under the draw button says
+what that model can and cannot say. A link's city follows from its corners, so links from before stay Vienna's.
+
+**The bar for Zurich** is `results/air_what_if`: `python -m uhi.air_what_if` runs OSM car parks (at least 0.5 ha)
+as trees and lawn and OSM parks (at least 1 ha) built over and as a car park through `uhi.air_scenario`, in the
+analysis step `air-what-if`, which also writes `site/data/air` from the same model. `node tests/air_check.js`
+holds the browser to it; `tests/test_air_browser_export.py` runs a few sites on every run.
+
+From run 47154823051 (air model bundle `45835669…`, the one the committed `site/data/air` comes from; the files
+that run wrote for the page are those committed, byte for byte once unpacked): 48 sites, 96 changes.
+
+| Sites | Change | Smallest | Median | Largest | Whole band on one side of zero |
+|---|---|---|---|---|---|
+| 10 car parks, 0.5 to 1.7 ha | park with trees (`trees`) | −0.16 °C | −0.30 °C | −0.70 °C | 0 of 10 |
+| | lawn (`lawn`) | −0.16 °C | −0.29 °C | −0.69 °C | 0 of 10 |
+| 38 parks, 1.0 to 10.8 ha | built over (`housing`) | −0.27 °C | +0.20 °C | +0.67 °C | 0 of 38 |
+| | car park (`car_park`) | −0.10 °C | +0.44 °C | +1.55 °C | 4 of 38 |
+
+Predicted change of the air at 2–3 m on hot, calm, clear nights, mean of the 30 m cells inside the site; "air,
+night, transferred from other cities". The changes are small, and the band of the five models takes in zero
+for 92 of the 96. Three of the ten car parks are mostly under a roof (multi-storey).
+
+`node tests/air_check.js` against these: all 96 within 0.05 °C, the same cells in every one, the largest
+difference of a cell 0.00005 °C, which is the rounding of `cells.csv`.
 
 ## What if: car parks as parks, parks built over
 

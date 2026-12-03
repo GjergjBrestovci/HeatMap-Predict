@@ -41,6 +41,8 @@ const summary = csv(path.join(ROOT, 'results', 'what_if', 'summary.csv'));
 async function page(browser, viewport, hash) {
   const p = await browser.newPage({ viewport, deviceScaleFactor: 1, hasTouch: viewport.width < 700, isMobile: viewport.width < 700 });
   p.errors = [];
+  p.model = []; // the files of site/data/model the page and its worker asked for
+  p.on('request', r => { if (/\/data\/model\//.test(r.url())) p.model.push(r.url().split('/data/model/')[1]); });
   p.on('pageerror', e => p.errors.push(String(e)));
   p.on('console', m => { if (m.type() === 'error') p.errors.push(m.text()); });
   await p.route(/tile\.openstreetmap\.org|nominatim\.openstreetmap\.org/, r => r.fulfill({ status: 200, contentType: 'image/png', body: BLANK }));
@@ -71,6 +73,10 @@ async function waitResult(p) {
   check('two corners: a message', /three/.test(await hint(d)), await hint(d));
   await d.mouse.click(cx + 90, cy + 70);
   await d.mouse.click(cx - 90, cy + 70);
+  await d.waitForTimeout(1500); // the corners are set: half a second later the worker fetches ahead
+  const ahead = d.model.slice();
+  check('ahead: model and tiles are loading before "Done"', ahead.includes('model.json') && ahead.includes('trees.bin.gz') &&
+        ahead.some(f => f.startsWith('tiles/')), ahead);
   if (SHOTS) await d.screenshot({ path: path.join(SHOTS, 'draw-desktop-corners.png') });
   await d.locator('input[value="trees"]').check({ force: true }).catch(() => {});
   await d.click('#draw-done');
@@ -182,7 +188,8 @@ async function waitResult(p) {
   await d.reload(); await d.waitForFunction(() => document.getElementById('load-error').hidden);
   await d.click('#draw-start');
   b = await mapBox(d);
-  for (const [dx, dy] of [[-5, -5], [5, -5], [5, 5], [-5, 5]]) await d.mouse.click(b.x + b.width / 2 + dx, b.y + b.height / 2 + dy);
+  // about 20 m by 20 m at zoom 18; the corners lie 50 px apart, so that a click does not land on the last corner
+  for (const [dx, dy] of [[-25, -25], [25, -25], [25, 25], [-25, 25]]) await d.mouse.click(b.x + b.width / 2 + dx, b.y + b.height / 2 + dy);
   await d.click('#draw-done');
   check('too small: a message', /less than 0.1 ha/.test(await hint(d)), await hint(d));
   await d.click('#draw-cancel');
@@ -225,6 +232,195 @@ async function waitResult(p) {
   await waitResult(k);
   check('keyboard: a result', /Drawn shape as a lawn/.test(await note(k)), await note(k));
   check('keyboard: no errors', k.errors.length === 0, k.errors);
+
+  // ---------------------------------------------------------------- editing the corners of a drawn shape
+  const cornersIn = async p => (await p.evaluate(() => location.hash)).split('&corners=')[1].split('&')[0];
+  const cornerCount = async p => Number((await hint(p)).match(/(?:Corners|Ecken): (\d+)/)[1]);
+  // the mouse: drag a corner, add one on an edge, delete one, undo, and Cancel brings the old result back
+  const e = await page(browser, { width: 1280, height: 800 }, '#at=16/48.2160/16.3930');
+  await e.click('#draw-start');
+  b = await mapBox(e);
+  for (const [dx, dy] of [[-90, -70], [90, -70], [90, 70], [-90, 70]]) await e.mouse.click(b.x + b.width / 2 + dx, b.y + b.height / 2 + dy);
+  await e.click('#draw-done');
+  await waitResult(e);
+  const firstCorners = await cornersIn(e), firstNote = await note(e);
+  await e.click('#draw-edit');
+  check('edit: the corners are back on the map', await e.locator('.corner').count() === 4 && await cornerCount(e) === 4);
+  const c2 = await e.locator('.corner').nth(1).boundingBox();
+  await e.mouse.move(c2.x + c2.width / 2, c2.y + c2.height / 2);
+  await e.mouse.down();
+  for (let s = 1; s <= 8; s++) await e.mouse.move(c2.x + c2.width / 2 + 5 * s, c2.y + c2.height / 2 + 4 * s);
+  await e.mouse.up();
+  const mid = await e.locator('.corner-mid').first().boundingBox();
+  await e.mouse.click(mid.x + mid.width / 2, mid.y + mid.height / 2);
+  check('edit: a circle on an edge adds a corner', await cornerCount(e) === 5 && await e.locator('.corner').count() === 5, await hint(e));
+  await e.locator('.corner').nth(4).click();
+  await e.click('#draw-delete');
+  check('edit: Delete corner removes the selected one', await cornerCount(e) === 4);
+  await e.click('#draw-undo');
+  check('edit: Undo brings it back', await cornerCount(e) === 5);
+  await e.click('#draw-done');
+  await waitResult(e);
+  const edited = await cornersIn(e);
+  check('edit (mouse): the address and the result follow', edited.split(';').length === 5 && edited !== firstCorners && await note(e) !== firstNote,
+        { firstCorners, edited });
+  await e.click('#draw-edit');
+  const c1 = await e.locator('.corner').first().boundingBox();
+  await e.mouse.move(c1.x + 22, c1.y + 22); await e.mouse.down(); await e.mouse.move(c1.x + 70, c1.y + 60, { steps: 6 }); await e.mouse.up();
+  await e.click('#draw-cancel');
+  check('edit: Cancel brings the shape back as it was', await cornersIn(e) === edited && /Drawn shape/.test(await note(e)));
+  if (SHOTS) {
+    await e.click('#draw-edit');
+    await e.locator('.corner').nth(2).click();
+    await e.screenshot({ path: path.join(SHOTS, 'draw-desktop-edit.png') });
+    await e.click('#draw-cancel');
+  }
+  check('edit page: no errors', e.errors.length === 0, e.errors);
+  await e.close();
+
+  // the keyboard, in German: Tab to a corner, the arrow keys, + and Delete
+  const g = await page(browser, { width: 1280, height: 800 }, '#lang=de&at=16/48.2160/16.3930');
+  await g.focus('#draw-start'); await g.keyboard.press('Enter');
+  for (const keys of moves) { for (const key of keys) { await g.keyboard.press(key); await g.waitForTimeout(150); } await g.keyboard.press('Enter'); }
+  await g.focus('#draw-done'); await g.keyboard.press('Enter');
+  await waitResult(g);
+  const gBefore = await cornersIn(g);
+  await g.focus('#draw-edit'); await g.keyboard.press('Enter');
+  await g.keyboard.press('Tab');
+  const focused = () => g.evaluate(() => [document.activeElement.className, document.activeElement.getAttribute('aria-label')].join('|'));
+  check('keyboard: Tab reaches the first corner', /corner/.test(await focused()) && /Ecke 1 von 4/.test(await focused()), await focused());
+  check('keyboard: the corner is announced in German', /^Ecke 1 von 4 ausgewählt/.test(await g.locator('#announce').textContent()),
+        await g.locator('#announce').textContent());
+  for (let s = 0; s < 4; s++) await g.keyboard.press('ArrowRight');
+  await g.keyboard.press('+');
+  check('keyboard: + adds a corner and takes the focus to it', /Ecke 2 von 5/.test(await focused()) && await cornerCount(g) === 5, await focused());
+  await g.keyboard.press('Delete');
+  check('keyboard: Delete removes it', await cornerCount(g) === 4);
+  await g.focus('#draw-done'); await g.keyboard.press('Enter');
+  await waitResult(g);
+  const gAfter = await cornersIn(g), lon = s => Number(s.split(';')[0].split(',')[0]);
+  check('edit (keyboard): the first corner moved east, the others stayed', lon(gAfter) > lon(gBefore) &&
+        gAfter.split(';').slice(1).join(';') === gBefore.split(';').slice(1).join(';'), { gBefore, gAfter });
+  check('edit (keyboard): a German note', /Gezeichnete Fläche/.test(await note(g)));
+  check('keyboard edit page: no errors', g.errors.length === 0, g.errors);
+  await g.close();
+
+  // ---------------------------------------------------------------- cut-out areas and further parts
+  const ringsOf = h => h.split('&corners=')[1].split('&')[0].split('~');
+  const hp = await page(browser, { width: 1280, height: 800 }, '#at=15.5/48.2160/16.3930');
+  await hp.click('#draw-start');
+  b = await mapBox(hp);
+  const at = (dx, dy) => hp.mouse.click(b.x + b.width / 2 + dx, b.y + b.height / 2 + dy);
+  for (const [dx, dy] of [[-120, -100], [120, -100], [120, 100], [-120, 100]]) await at(dx, dy);
+  await hp.click('#draw-hole');
+  check('cut-out: the bar says what is drawn now', /Now: cut-out 1\. Corners: 0\./.test(await hint(hp)), await hint(hp));
+  for (const [dx, dy] of [[-40, -30], [40, -30], [40, 30], [-40, 30]]) await at(dx, dy);
+  await hp.click('#draw-done');
+  await waitResult(hp);
+  const holeHash = await hp.evaluate(() => location.hash), holeNote = await note(hp);
+  const holeHa = Number(holeNote.match(/, ([\d.]+) ha\./)[1]);
+  check('cut-out (mouse): computed, and the link carries it', ringsOf(holeHash).length === 2 && ringsOf(holeHash)[1].startsWith('h:'), holeHash);
+  // the same outline without the cut-out is larger by the cut-out's area
+  await hp.click('#draw-start');
+  b = await mapBox(hp);
+  for (const [dx, dy] of [[-120, -100], [120, -100], [120, 100], [-120, 100]]) await at(dx, dy);
+  await hp.click('#draw-part');
+  check('part: the bar says what is drawn now', /Now: part 2\./.test(await hint(hp)), await hint(hp));
+  for (const [dx, dy] of [[160, -60], [260, -60], [260, 60], [160, 60]]) await at(dx, dy);
+  await hp.click('#draw-done');
+  await waitResult(hp);
+  const partHash = await hp.evaluate(() => location.hash), partHa = Number((await note(hp)).match(/, ([\d.]+) ha\./)[1]);
+  check('part (mouse): computed, the link carries it, and it adds area', ringsOf(partHash).length === 2 && ringsOf(partHash)[1].startsWith('p:') &&
+        partHa > holeHa, { partHash, holeHa, partHa });
+  // a cut-out outside the shape is refused, with its reason
+  await hp.click('#draw-start');
+  b = await mapBox(hp);
+  for (const [dx, dy] of [[-120, -100], [0, -100], [0, 0], [-120, 0]]) await at(dx, dy);
+  await hp.click('#draw-hole');
+  for (const [dx, dy] of [[60, 40], [120, 40], [120, 90]]) await at(dx, dy);
+  await hp.click('#draw-done');
+  check('cut-out outside the shape: refused, with its reason', /A cut-out area must lie inside a part/.test(await hint(hp)), await hint(hp));
+  await hp.click('#draw-cancel');
+  check('rings page: no errors', hp.errors.length === 0, hp.errors);
+  await hp.close();
+  // the link of the shape with a cut-out gives the same note
+  const hl = await page(browser, { width: 1280, height: 800 }, holeHash);
+  await waitResult(hl);
+  check('cut-out: the link gives the same note', await note(hl) === holeNote, { first: holeNote, again: await note(hl) });
+  await hl.close();
+  // the keyboard, in German: an outline with the arrow keys, then a cut-out inside it
+  const gk = await page(browser, { width: 1280, height: 800 }, '#lang=de&at=16/48.2160/16.3930');
+  await gk.focus('#draw-start'); await gk.keyboard.press('Enter');
+  // each press waits for the map's pan to end (a quarter second), so that every step is a whole one
+  for (const keys of moves) { for (const key of keys) { await gk.keyboard.press(key); await gk.waitForTimeout(400); } await gk.keyboard.press('Enter'); }
+  await gk.focus('#draw-hole'); await gk.keyboard.press('Enter');
+  check('keyboard: after "cut out", the map has the focus', await gk.evaluate(() => document.activeElement === document.getElementById('map')));
+  for (const keys of [['ArrowUp', 'ArrowRight'], ['ArrowRight'], ['ArrowUp']]) {
+    for (const key of keys) { await gk.keyboard.press(key); await gk.waitForTimeout(400); }
+    await gk.keyboard.press('Enter');
+  }
+  check('keyboard (German): the bar names the cut-out', /Jetzt: Aussparung 1\. Ecken: 3\./.test(await hint(gk)), await hint(gk));
+  await gk.focus('#draw-done'); await gk.keyboard.press('Enter');
+  await waitResult(gk);
+  check('cut-out (keyboard, German): computed', /Gezeichnete Fläche/.test(await note(gk)) &&
+        ringsOf(await gk.evaluate(() => location.hash))[1].startsWith('h:'), await note(gk));
+  check('keyboard rings page: no errors', gk.errors.length === 0, gk.errors);
+  await gk.close();
+
+  // ---------------------------------------------------------------- a browser that cannot unpack the files
+  for (const lang of ['en', 'de']) {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    await ctx.route(/tile\.openstreetmap\.org|nominatim\.openstreetmap\.org/, r => r.fulfill({ status: 200, contentType: 'image/png', body: BLANK }));
+    await ctx.route(/scenario-worker\.js$/, r => r.fulfill({ status: 200, contentType: 'text/javascript',
+      body: 'self.DecompressionStream = undefined;\n' + fs.readFileSync(path.join(ROOT, 'site', 'scenario-worker.js'), 'utf8') }));
+    const n = await ctx.newPage();
+    const nerrors = [];
+    n.on('pageerror', e => nerrors.push(String(e)));
+    await n.goto(BASE + '#lang=' + lang + '&draw=trees&corners=16.420732,48.268747;16.4232,48.2688;16.4232,48.2700;16.4207,48.2700');
+    await n.waitForFunction(() => /(browser|Browser) (cannot|kann)/.test(document.getElementById('draw-status').textContent), null, { timeout: 30000 });
+    check(`no DecompressionStream (${lang}): said, and the draw button is off`, await n.locator('#draw-start').isDisabled() && nerrors.length === 0,
+          { status: await n.locator('#draw-status').innerText(), nerrors });
+    await ctx.close();
+  }
+
+  // ---------------------------------------------------------------- Zurich: the night air
+  const zu = await page(browser, { width: 1280, height: 800 }, '#at=17/47.3990/8.4807');
+  await zu.click('#draw-start');
+  check('Zurich: the bar names the city and its model', /^Zurich: the air at night\./.test(await hint(zu)), await hint(zu));
+  b = await mapBox(zu);
+  for (const [dx, dy] of [[-80, -60], [80, -60], [80, 60], [-80, 60]]) await zu.mouse.click(b.x + b.width / 2 + dx, b.y + b.height / 2 + dy);
+  await zu.locator('label:has(input[value="trees"])').click();
+  await zu.click('#draw-done');
+  await waitResult(zu);
+  const zNote = await note(zu);
+  check('Zurich: a night-air result', /Drawn shape as a park with trees/.test(zNote) && /Zurich/.test(zNote) && /cells of 30 m/.test(zNote) &&
+        /Air at night, transferred from other cities\./.test(zNote) && /against the mean of Zurich's sensor network/.test(zNote) &&
+        /from a model trained on Zurich's street sensors/.test(zNote), zNote);
+  check('Zurich: the night-air layer is on', await zu.locator('input[name="raster"][value="air_night"]').isChecked());
+  await zu.click('#sum-drawn');
+  check('Zurich: the table says Zurich at night', /Shape 1, as a park with trees, Zurich at night/.test(await zu.locator('#table-drawn').innerText()));
+  const zHash = await zu.evaluate(() => location.hash);
+  if (SHOTS) { await zu.locator('#scenario-note').scrollIntoViewIfNeeded(); await zu.waitForTimeout(400); await zu.screenshot({ path: path.join(SHOTS, 'draw-zurich-result.png') }); }
+  check('Zurich page: no errors', zu.errors.length === 0, zu.errors);
+  await zu.close();
+  const zde = await page(browser, { width: 1280, height: 800 }, '#lang=de' + zHash.slice(zHash.indexOf('&draw=')));
+  await waitResult(zde);
+  check('Zurich: the link in German', /Luft in der Nacht, aus anderen Städten übertragen\./.test(await note(zde)) &&
+        (await note(zde)).includes(zNote.match(/Inside: (\S+)/)[1].replace('.', ',')), await note(zde));
+  check('Zurich link page: no errors', zde.errors.length === 0, zde.errors);
+  // the committed example through the real worker: its numbers again, to the example's three decimals
+  const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'results', 'air_model', 'scenarios', 'examples.geojson'), 'utf8')).features[0];
+  const exampleSummary = JSON.parse(fs.readFileSync(path.join(ROOT, 'results', 'air_model', 'scenarios', example.properties.name + '_zurich_night.json'), 'utf8'));
+  const zr = await zde.evaluate(async job => new Promise(resolve => {
+    const w = new Worker('scenario-worker.js');
+    w.onmessage = e => { if (e.data.result || e.data.error) { w.terminate(); resolve(e.data); } };
+    w.postMessage(job);
+  }), { id: 'zurich-example', corners: example.geometry.coordinates[0].slice(0, -1), cover: example.properties.cover, city: 'zurich' });
+  const zi = zr.result && zr.result.summary.inside;
+  check('Zurich: the committed example through the worker', zi && zr.result.summary.cells_changed === exampleSummary.cells_changed &&
+        Math.abs(zi.mean_change_c - exampleSummary.inside.mean_change_c) < 1e-3 && Math.abs(zi.mean_high_c - exampleSummary.inside.mean_high_c) < 1e-3,
+        { got: zi, want: exampleSummary.inside, error: zr.error });
+  await zde.close();
 
   // ---------------------------------------------------------------- the worker on exact outlines
   const results = await k.evaluate(async jobs => {
@@ -278,6 +474,39 @@ async function waitResult(p) {
     const fromLink = await page(browser, { width: 390, height: 844 }, await ph.evaluate(() => location.hash));
     await waitResult(fromLink);
     check('phone: a link gives the same note', await note(fromLink) === await note(ph));
+    // a finger: drag a corner and tap a circle on an edge
+    await fromLink.locator('#draw-edit').scrollIntoViewIfNeeded();
+    const before = await cornersIn(fromLink); // while editing, the address holds no shape
+    await fromLink.tap('#draw-edit');
+    const cdp = await fromLink.context().newCDPSession(fromLink);
+    const k = await fromLink.locator('.corner').nth(2).boundingBox(), x0 = k.x + k.width / 2, y0 = k.y + k.height / 2;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y: y0 }] });
+    for (let s = 1; s <= 8; s++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 + 4 * s, y: y0 + 3 * s }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    const m = await fromLink.locator('.corner-mid').first().boundingBox();
+    await fromLink.tap('#map', { position: { x: m.x + m.width / 2 - (await mapBox(fromLink)).x, y: m.y + m.height / 2 - (await mapBox(fromLink)).y } });
+    check('phone: a circle on an edge adds a corner', await cornerCount(fromLink) === 5, await hint(fromLink));
+    await fromLink.screenshot({ path: path.join(SHOTS, 'draw-phone-edit.png') });
+    await fromLink.tap('#draw-done');
+    await waitResult(fromLink);
+    const after = await cornersIn(fromLink);
+    const third = s => s.split(';')[2];
+    check('edit (touch): the dragged corner moved, and the address follows', after.split(';').length === 5 && !after.split(';').includes(third(before)),
+          { before, after });
+    check('phone edit: no errors', fromLink.errors.length === 0, fromLink.errors);
+    // a finger: a further part
+    await fromLink.locator('#sheet-toggle').tap().catch(() => {});
+    await fromLink.locator('#draw-start').scrollIntoViewIfNeeded();
+    await fromLink.tap('#draw-start');
+    b = await mapBox(fromLink);
+    for (const [dx, dy] of [[-120, -150], [-20, -150], [-20, -50], [-120, -50]]) await fromLink.tap('#map', { position: { x: b.width / 2 + dx, y: b.height / 2 + dy } });
+    await fromLink.tap('#draw-part');
+    for (const [dx, dy] of [[30, -150], [130, -150], [130, -50]]) await fromLink.tap('#map', { position: { x: b.width / 2 + dx, y: b.height / 2 + dy } });
+    await fromLink.screenshot({ path: path.join(SHOTS, 'draw-phone-part.png') });
+    await fromLink.tap('#draw-done');
+    await waitResult(fromLink);
+    check('part (touch): computed, and the link carries it', ringsOf(await fromLink.evaluate(() => location.hash))[1].startsWith('p:'));
+    check('phone rings: no errors', fromLink.errors.length === 0, fromLink.errors);
     check('phone: no errors', ph.errors.length === 0, ph.errors);
   }
   await browser.close();

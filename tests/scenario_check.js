@@ -2,7 +2,7 @@
    fitted model wrote through uhi/scenario.py: every site and cover of results/what_if/summary.csv,
    run from the outlines in results/what_if/sites.geojson and the files in site/data/model.
 
-   node tests/scenario_check.js [--sites a,b,...] [--tolerance 0.05] [--rounded] [--drawn] [--sizes]
+   node tests/scenario_check.js [--sites a,b,...] [--tolerance 0.05] [--rounded] [--drawn] [--sizes] [--no-water]
    prints one JSON object: per scenario the worst difference of every column, the cells that one side
    has and the other has not, and whether it matches within the tolerance; and a summary over all.
    tests/test_scenario_js.py runs it on a few sites; on all 304 it takes a few minutes. */
@@ -40,15 +40,21 @@ const meta = JSON.parse(fs.readFileSync(path.join(MODEL, 'model.json'), 'utf8'))
 const trees = zlib.gunzipSync(fs.readFileSync(path.join(MODEL, meta.trees.file)));
 const tileFile = (r, c) => path.join(MODEL, meta.layers.folder, `r${String(r).padStart(2, '0')}c${String(c).padStart(2, '0')}.bin.gz`);
 // With --sizes, every scenario gets an engine of its own, as a reader's first shape does, and the bytes it
-// fetches are counted: model.json, the trees and the tiles, as they lie on the server.
+// fetches are counted: model.json, the trees, the tiles and, when a shape changes water, water.bin.gz.
 const sizes = args.includes('--sizes');
+// With --no-water the engine goes without water.bin.gz, as before it existed: the tiles within 2 km of removed water.
+const useWater = !args.includes('--no-water') && meta.water;
 const fixedBytes = fs.statSync(path.join(MODEL, 'model.json')).size + fs.statSync(path.join(MODEL, meta.trees.file)).size;
 let fetched = 0;
 const fresh = () => S.engine(meta, new Uint8Array(trees), (r, c) => {
   const packed = fs.readFileSync(tileFile(r, c));
   fetched += packed.length;
   return new Uint8Array(zlib.gunzipSync(packed));
-});
+}, useWater ? () => {
+  const packed = fs.readFileSync(path.join(MODEL, meta.water.file));
+  fetched += packed.length;
+  return new Uint8Array(zlib.gunzipSync(packed));
+} : null);
 const shared = fresh();
 
 // The outlines as uhi.what_if ran them: in UTM 33N at full precision (tests/data). With --rounded, those of
@@ -63,8 +69,9 @@ const rings = geometry => {
 const outlines = Object.fromEntries(rounded
   ? JSON.parse(fs.readFileSync(path.join(WHAT_IF, 'sites.geojson'), 'utf8')).features.map(f => [f.properties.site, S.ringsOf(f.geometry)])
   : JSON.parse(zlib.gunzipSync(fs.readFileSync(exact))).features.map(f => [f.properties.site, rings(f.geometry)]));
-// With --drawn, the way of a shape a reader draws on the page: the sites with one ring and no hole, their corners
-// as longitude and latitude, through the checks of `drawnShape` (inside Vienna, size, no crossing) and back.
+// With --drawn, the way of a shape a reader draws on the page: every site as rings (its outline, further parts and
+// cut-out areas), the corners as longitude and latitude, through the checks of `drawnShape` (inside Vienna, size,
+// no crossing, cut-outs inside a part) and back.
 const drawn = args.includes('--drawn'), refused = {};
 if (drawn) {
   const city = JSON.parse(fs.readFileSync(path.join(ROOT, 'site', 'data', 'boundary.geojson'), 'utf8'))
@@ -72,8 +79,13 @@ if (drawn) {
   for (const f of JSON.parse(zlib.gunzipSync(fs.readFileSync(exact))).features) {
     const site = f.properties.site;
     delete outlines[site];
-    if (f.geometry.type !== 'Polygon' || f.geometry.coordinates.length !== 1) { refused[site] = 'parts or holes'; continue; }
-    const shape = S.drawnShape(f.geometry.coordinates[0].slice(0, -1).map(p => S.lonlat33(p[0], p[1])), city);
+    // as a reader would draw it: the first part's outline, further parts, and their holes as cut-out areas
+    const polygons = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
+    const rings = [];
+    polygons.forEach((polygon, k) => polygon.forEach((ring, j) => rings.push({
+      kind: j ? 'hole' : k ? 'part' : 'outer', corners: ring.slice(0, -1).map(p => S.lonlat33(p[0], p[1]))
+    })));
+    const shape = S.drawnShape(rings, city);
     if (shape.ok) outlines[site] = shape.rings; else refused[site] = shape.reason;
   }
 }

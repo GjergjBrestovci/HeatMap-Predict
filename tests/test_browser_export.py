@@ -119,7 +119,7 @@ def test_the_same_input_gives_the_same_bytes(tmp_path):
     for folder in (tmp_path / "a", tmp_path / "b"):
         be.write(bundle, layers, [(0, 0), (1, 2)], folder)
         files.append({p.relative_to(folder).as_posix(): p.read_bytes() for p in sorted(folder.rglob("*")) if p.is_file()})
-    assert files[0] == files[1] and set(files[0]) == {"model.json", "trees.bin.gz", "tiles/r00c00.bin.gz", "tiles/r01c02.bin.gz"}
+    assert files[0] == files[1] and set(files[0]) == {"model.json", "trees.bin.gz", "water.bin.gz", "tiles/r00c00.bin.gz", "tiles/r01c02.bin.gz"}
     for name, content in files[0].items():
         if name.endswith(".gz"):
             assert content[4:8] == b"\0\0\0\0", name  # no time stamp in the compressed file
@@ -149,6 +149,7 @@ def test_committed_files_are_what_model_json_says():
     there = {p.name: p for p in (MODEL / "tiles").glob("*")}
     assert set(there) == listed and len(listed) == stats["tiles"]["written"]
     sizes = [p.stat().st_size for p in there.values()]
+    assert meta["layers"]["sizes"] == [there[f"r{r:02d}c{c:02d}.bin.gz"].stat().st_size for r, c in meta["layers"]["tiles"]]
     assert sum(sizes) == meta["layers"]["compressed_bytes"]["total"] and max(sizes) == meta["layers"]["compressed_bytes"]["largest"]
     for path in list(there.values()) + [MODEL / "trees.bin.gz"]:
         assert path.read_bytes()[4:8] == b"\0\0\0\0", path.name  # no time stamps
@@ -188,3 +189,23 @@ def test_tiles_and_trees_give_the_committed_what_if_results_before_any_change(si
     blob = gzip.decompress((MODEL / "trees.bin.gz").read_bytes())
     before = be.predict(meta["trees"], blob, mine).mean(axis=0)
     assert len(cells) > 100 and np.abs(before - cells["before_c"].to_numpy()).max() < 1e-3  # the table has four decimals
+
+
+def test_the_water_file_is_the_water_the_tiles_and_the_model_know():
+    """water.bin.gz: every cell's distance to water as the tiles hold it, and the "at least half water" pixels that
+    the tiles' cover gives (checked on a block of tiles)."""
+    meta = _meta()
+    w = meta["water"]
+    blob = gzip.decompress((MODEL / w["file"]).read_bytes())
+    assert len(blob) == w["bytes"] and hashlib.sha256(blob).hexdigest() == w["sha256"]
+    assert (MODEL / w["file"]).stat().st_size == w["compressed_bytes"] and (MODEL / w["file"]).read_bytes()[4:8] == b"\0\0\0\0"
+    ch, cw = w["cells"]
+    ph, pw = w["pixels"]
+    dist = np.frombuffer(blob, dtype="<f4", count=ch * cw).reshape(ch, cw)
+    mask = np.frombuffer(blob, dtype="u1", offset=4 * ch * cw).reshape(ph, pw)
+    assert (ch, cw) == (meta["layers"]["cells"]["height"], meta["layers"]["cells"]["width"]) and (ph, pw) == (meta["grid30"]["height"], meta["grid30"]["width"])
+    tiles = _from_tiles(meta, range(6, 9), range(13, 16))
+    r0, c0 = 6 * 14, 13 * 14
+    np.testing.assert_array_equal(tiles["water_dist_m"], dist[r0:r0 + 42, c0:c0 + 42])
+    water = (ft.cover_fractions(tiles["cover"])["water"] >= 0.5).astype("u1")
+    np.testing.assert_array_equal(water, mask[r0 * 3:r0 * 3 + 126, c0 * 3:c0 * 3 + 126])

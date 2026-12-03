@@ -120,7 +120,8 @@ def test_built_over_draws_the_covers_as_numpy_does():
 def test_prepared_sites_drawn_corner_for_corner_give_the_committed_numbers():
     """The draw path: corners in longitude and latitude, the page's checks, back to the grid, the engine, the cell table.
 
-    car_park-17197 has a corner half a metre beyond the page's simplified city line: it must still be taken.
+    car_park-17197 has a corner half a metre beyond the page's simplified city line: it must still be taken. Schönbrunn
+    (park-3) has holes and park-5 several parts: drawn as cut-out areas and further parts, they give their numbers too.
     """
     sites = SAMPLE + ["car_park-17197"]
     run = subprocess.run([NODE, str(CHECK), "--drawn", "--sites", ",".join(sites)], capture_output=True, text=True,
@@ -128,7 +129,7 @@ def test_prepared_sites_drawn_corner_for_corner_give_the_committed_numbers():
     assert run.returncode == 0, run.stderr
     out = json.loads(run.stdout)
     drawable = {r["site"] for r in out["results"]}
-    assert {s for s, why in out["refused"].items() if why != "parts or holes"} == set()
+    assert out["refused"] == {}
     assert drawable == set(sites) - {s for s in out["refused"]} and "car_park-17197" in drawable
     assert out["within"] == out["scenarios"] == 2 * len(drawable) and out["same_cells"] == out["scenarios"]
     assert out["worst_cell_c"] <= ROUNDING_C and out["worst_summary_c"] <= ROUNDING_C
@@ -205,15 +206,15 @@ def test_a_drawn_shape_can_be_passed_on_as_a_link_and_its_limits_are_said():
     script = (ROOT / "site" / "app.js").read_text(encoding="utf-8")
     texts = json.loads((ROOT / "site" / "texts.js").read_text(encoding="utf-8").split("window.HEAT_TEXTS = ", 1)[1].rstrip().rstrip(";"))
     # the link: corners kept to 0.000001° as they are set, so that the link holds exactly the corners computed
-    assert "draw.corners.push([sixth(latlng.lng), sixth(latlng.lat)]);" in script
-    assert "'&draw=' + s.cover + '&corners='" in script and "drawn: readDrawn(found)," in script
-    assert "MAX_LINK_CORNERS = 200" in script and "COVERS = ['trees', 'lawn', 'housing', 'car_park']" in script
+    assert "ring().corners.push([sixth(latlng.lng), sixth(latlng.lat)]);" in script
+    assert "'&draw=' + s.cover + '&corners=' + s.rings.map(" in script and "drawn: readDrawn(found)," in script
+    assert "MAX_LINK_CORNERS = 400" in script and "RING_MARK = { hole: 'h:', part: 'p:' }" in script and "COVERS = ['trees', 'lawn', 'housing', 'car_park']" in script
     assert re.search(r'<button class="link draw-share" type="button" id="draw-share" data-i18n="draw.share" hidden>', html)
     assert re.search(r'<input class="draw-link" id="draw-link" type="text" readonly hidden aria-label="[^"]+" data-i18n-aria-label="draw.linkLabel">', html)
     assert 'id="draw-link-status" role="status"' in html
     # the limits of a drawn shape, in both languages: training range and dashed cells among them
     limits = re.findall(r'<li data-i18n="(draw\.limit\.\w+)">', html)
-    assert limits == ["draw.limit.what", "draw.limit.small", "draw.limit.beyond", "draw.limit.built"]
+    assert limits == ["draw.limit.what", "draw.limit.small", "draw.limit.beyond", "draw.limit.built", "draw.limit.zurich"]
     assert all(key in texts["de"]["page"] for key in limits)
     beyond = html.split('data-i18n="draw.limit.beyond">')[1].split("</li>")[0]
     assert "trained on" in beyond and "dark dashed edge" in beyond
@@ -224,7 +225,8 @@ def test_a_shape_that_removes_water_loads_only_the_tiles_it_needs():
     """Ponds in the sample: the distance to water is searched again only around the cells whose nearest water went.
 
     The bytes a first shape fetches (model, trees, tiles), measured with an engine of its own per scenario. Before
-    the narrower search Schönbrunn needed 5.6 MB, Wasserpark 4.6 MB and Florian-Berndl-Gasse 4.6 MB.
+    the narrower search Schönbrunn needed 5.6 MB, Wasserpark 4.6 MB and Florian-Berndl-Gasse 4.6 MB; before
+    water.bin.gz, 2.9, 2.2 and 1.9 MB.
     """
     run = subprocess.run([NODE, str(CHECK), "--sizes", "--sites", "park-3,park-14,park-75,car_park-18058"],
                          capture_output=True, text=True, timeout=900, cwd=ROOT)
@@ -232,7 +234,8 @@ def test_a_shape_that_removes_water_loads_only_the_tiles_it_needs():
     out = json.loads(run.stdout)
     assert out["within"] == out["scenarios"] == 8 and out["worst_cell_c"] <= ROUNDING_C
     sizes = {r["site"]: r["download_bytes"] for r in out["results"]}
-    assert sizes["park-3"] < 3.0e6 and sizes["park-14"] < 2.2e6 and sizes["park-75"] < 1.9e6
+    # with water.bin.gz (fetched only for these, as they change water): 1.75, 1.46 and 1.09 MB
+    assert sizes["park-3"] < 1.8e6 and sizes["park-14"] < 1.5e6 and sizes["park-75"] < 1.1e6
     assert sizes["car_park-18058"] < 1.25e6
 
 
@@ -249,10 +252,44 @@ def test_cells_can_be_read_without_a_pointer_and_drawn_shapes_are_listed():
         assert set(re.findall(r"\{(\w+)\}", texts[lang]["ui"]["cell.read"])) == {"before", "after", "change", "low", "high"}
     # the drawn shapes in the tables, and another cover computes the same corners again
     assert 'id="details-drawn" hidden' in html and 'id="table-drawn"' in html and "'table-drawn'" in script
-    assert "if (!draw.on && s && s.drawn && input.checked && input.value !== s.cover) computeDrawn(s.corners, input.value, false);" in script
+    assert "if (!draw.on && s && s.drawn && input.checked && input.value !== s.cover) computeDrawn(s.rings, input.value, false, s.city);" in script
 
 
 def test_the_draw_tool_is_tested_in_a_browser_on_every_run():
     workflow = (ROOT / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
     job = workflow.split("\n  browser:\n", 1)[1]
     assert "playwright-core@" in job and "node tests/draw_smoke.js" in job and "python3 -m http.server 8765" in job
+
+
+def test_the_corners_of_a_drawn_shape_can_be_edited_with_a_pointer_and_without():
+    html = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
+    script = (ROOT / "site" / "app.js").read_text(encoding="utf-8")
+    css = (ROOT / "site" / "style.css").read_text(encoding="utf-8")
+    texts = json.loads((ROOT / "site" / "texts.js").read_text(encoding="utf-8").split("window.HEAT_TEXTS = ", 1)[1].rstrip().rstrip(";"))
+    for button in ("draw-delete", "draw-insert"):
+        assert re.search(rf'<button type="button" id="{button}" data-i18n="[\w.]+" hidden>', html), button  # shown with a selected corner
+    assert re.search(r'<button class="link draw-share" type="button" id="draw-edit" data-i18n="draw.edit" hidden>', html)
+    # corners: draggable markers that Tab reaches first, 44 px targets, moved by the arrow keys; Delete and + on them
+    assert "pane: 'corners', draggable: true, keyboard: true" in script and "iconSize: [44, 44]" in script
+    assert script.index("['corners', 650]") < script.index("['mask', 340]")
+    for key in ("ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "'Delete'", "'+'"):
+        assert key in script, key
+    assert ".corner.selected span {" in css  # the selected corner is larger and ringed, not only another colour
+    for lang in ("en", "de"):
+        for key in ("draw.cornerLabel", "draw.cornerSelected", "draw.cornerMoved", "draw.cornerDeleted", "draw.cornerAdded"):
+            assert texts[lang]["ui"][key].strip(), (lang, key)
+    for key in ("draw.delete", "draw.insert", "draw.edit"):
+        assert texts["de"]["page"][key].strip()
+
+
+def test_the_worker_fetches_ahead_while_corners_are_set_and_counts_in_megabytes():
+    script = (ROOT / "site" / "app.js").read_text(encoding="utf-8")
+    worker = (ROOT / "site" / "scenario-worker.js").read_text(encoding="utf-8")
+    engine = (ROOT / "site" / "scenario.js").read_text(encoding="utf-8")
+    texts = json.loads((ROOT / "site" / "texts.js").read_text(encoding="utf-8").split("window.HEAT_TEXTS = ", 1)[1].rstrip().rstrip(";"))
+    assert "draw.worker.postMessage({ warm: [], city: draw.place });" in script and "warmSoon();" in script  # the model at once, tiles as corners come
+    assert "e.warm(m.warm, MOST_WARM_TILES)" in worker and "return { run: run, predict: predict, warm: warm };" in engine
+    assert "meta.layers.sizes" in worker  # bytes known before a tile is fetched
+    for lang in ("en", "de"):
+        assert "MB" in texts[lang]["ui"]["draw.progress.tiles"] and "{done}" in texts[lang]["ui"]["draw.progress.tiles"]
+    assert "if (m.error === 'nogzip') $('draw-start').disabled = true;" in script

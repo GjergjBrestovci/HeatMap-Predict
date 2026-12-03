@@ -130,8 +130,8 @@
           seen.</li>
       </ul>
       <h3 data-i18n="draw.title">Draw your own</h3>
-      <p data-i18n="draw.intro">Draw a shape anywhere in Vienna and pick what it becomes. Your browser runs the surface model on it,
-        the same model and the same steps as for the prepared sites; nothing is sent anywhere.</p>
+      <p data-i18n="draw.intro">Draw a shape in Vienna or Zurich and pick what it becomes. Your browser runs the city's model on it, with
+        the same steps as for the prepared sites: in Vienna the surface by day, in Zurich the air at night. Nothing is sent anywhere.</p>
       <fieldset class="draw-covers" id="draw-covers">
         <legend data-i18n="draw.cover">The shape becomes</legend>
         <label><input type="radio" name="draw-cover" value="trees" checked> <span data-i18n="draw.cover.trees">a park with trees</span></label>
@@ -142,8 +142,8 @@
       <button class="action" type="button" id="draw-start" data-i18n="draw.start">Draw a shape on the map</button>
       <p class="note draw-status" id="draw-status" role="status"></p>
       <p class="note" data-i18n="draw.rules">Between 0.1 and 400 ha, with every
-        corner inside Vienna. The first shape loads model and map, mostly 1 to 2 MB; a large park up to about
-        4 MB. Every result is read like those of the prepared sites, with its band and these limits:</p>
+        corner inside the city whose map is shown. The first shape loads model and map, mostly 1 to 2 MB; a large park up to about
+        3.5 MB. Every result is read like those of the prepared sites, with its band and these limits:</p>
       <ul class="groups" id="draw-limits">
         <li data-i18n="draw.limit.what"><strong>What it says about your shape.</strong> How its surface on a summer late morning would compare
           with places in Vienna that already look like the new cover, per cell of 90 m, with a band. Not the air, not the
@@ -157,6 +157,10 @@
         <li data-i18n="draw.limit.built"><strong>Built over</strong> means built as Vienna has built on green land since 2014: houses, paths
           and lawn scattered in that mix. The scatter is fixed, so the same shape always gives the same answer, but in a
           small shape it moves the number itself. The direction is safer than the size.</li>
+        <li data-i18n="draw.limit.zurich"><strong>In Zurich</strong> the tool uses the night-air model: the air at 2–3 m on hot, calm, clear
+          nights, in cells of 30 m, learnt from the city's street sensors. Its band is wider, as it holds the model's typical error
+          (<span data-n="air_band">0.75</span> °C), and the model comes from one city only: the ranking of places carries further than
+          the size of the differences. "Built over" there means rows of 20 m house, 10 m path and 20 m lawn in every 50 m.</li>
       </ul>
       <h3 data-i18n="whatif.examples">Examples</h3>
       <p data-i18n="scenarios.intro">Chosen by rule: the largest car park and the largest field. Pick one to see the cells before and after.
@@ -176,6 +180,7 @@
         </div>
         <p class="key" id="scenario-note"></p>
         <button class="link cell-read" type="button" id="cell-read" data-i18n="cells.read">Read the cell in the middle of the map</button>
+        <button class="link draw-share" type="button" id="draw-edit" data-i18n="draw.edit" hidden>Change the corners of this shape</button>
         <button class="link draw-share" type="button" id="draw-share" data-i18n="draw.share" hidden>Copy a link to this shape</button>
         <input class="draw-link" id="draw-link" type="text" readonly hidden aria-label="Link to this shape" data-i18n-aria-label="draw.linkLabel">
         <p class="note" id="draw-link-status" role="status"></p>
@@ -222,8 +227,9 @@
       </details>
       <details id="details-drawn" hidden>
         <summary id="sum-drawn" data-i18n="tables.drawn">What if: your drawn shapes</summary>
-        <p class="key" data-i18n="tables.drawn.key">The shapes drawn on this visit, the latest first: predicted change of the surface temperature
-          by day inside the shape, in °C, with its band. They are not kept when the page is closed; a shape's link keeps it.</p>
+        <p class="key" data-i18n="tables.drawn.key">The shapes drawn on this visit, the latest first: predicted change inside the shape, in °C,
+          with its band; in Vienna the surface by day, in Zurich the air at night. They are not kept when the page is closed; a shape's
+          link keeps it.</p>
         <div id="table-drawn"></div>
       </details>
     </section>
@@ -416,6 +422,10 @@
       <p class="draw-hint" id="draw-hint"></p>
       <div class="draw-buttons">
         <button type="button" id="draw-add" data-i18n="draw.add">Corner at the cross</button>
+        <button type="button" id="draw-delete" data-i18n="draw.delete" hidden>Delete corner</button>
+        <button type="button" id="draw-insert" data-i18n="draw.insert" hidden>Add a corner after it</button>
+        <button type="button" id="draw-hole" data-i18n="draw.hole" hidden>Cut out an area</button>
+        <button type="button" id="draw-part" data-i18n="draw.part" hidden>Add another part</button>
         <button type="button" id="draw-undo" data-i18n="draw.undo">Undo</button>
         <button type="button" id="draw-done" class="primary" data-i18n="draw.done">Done</button>
         <button type="button" id="draw-cancel" data-i18n="draw.cancel">Cancel</button>
