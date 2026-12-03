@@ -15,19 +15,19 @@
         "lawn": {
           "with_a_cell_inside": 56,
           "without_a_cell_inside": 1,
-          "min_change_c": -2.846378084168524,
-          "median_change_c": -0.9618017400789449,
-          "max_change_c": 0.6031811032415079,
-          "band_excludes_zero": 35,
+          "min_change_c": -2.8192746502907524,
+          "median_change_c": -0.9174632826717297,
+          "max_change_c": 0.509971094061552,
+          "band_excludes_zero": 33,
           "cells": 8072
         },
         "trees": {
           "with_a_cell_inside": 56,
           "without_a_cell_inside": 1,
-          "min_change_c": -3.658907738866885,
-          "median_change_c": -1.4015721929993,
-          "max_change_c": 0.17285217337208386,
-          "band_excludes_zero": 45,
+          "min_change_c": -3.5180298846704794,
+          "median_change_c": -1.3931166188129795,
+          "max_change_c": 0.16781256386906557,
+          "band_excludes_zero": 46,
           "cells": 8077
         }
       },
@@ -44,19 +44,19 @@
         "car_park": {
           "with_a_cell_inside": 95,
           "without_a_cell_inside": 0,
-          "min_change_c": 0.23751319300489576,
-          "median_change_c": 2.0262959120990893,
-          "max_change_c": 8.505339727565865,
-          "band_excludes_zero": 93,
+          "min_change_c": 0.17170100637479685,
+          "median_change_c": 1.9929477147339913,
+          "max_change_c": 8.429434617688248,
+          "band_excludes_zero": 89,
           "cells": 20839
         },
         "housing": {
           "with_a_cell_inside": 95,
           "without_a_cell_inside": 0,
-          "min_change_c": -0.4327826306254952,
-          "median_change_c": 1.2866260127004003,
-          "max_change_c": 6.795381451780499,
-          "band_excludes_zero": 68,
+          "min_change_c": -0.2749009380580231,
+          "median_change_c": 1.3777116093791046,
+          "max_change_c": 6.809314261913097,
+          "band_excludes_zero": 75,
           "cells": 20774
         }
       }
