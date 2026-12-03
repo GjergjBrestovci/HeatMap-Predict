@@ -1,12 +1,14 @@
-"""The page in site/: its two languages and its place search. No network, no browser.
+"""The pages in site/: their two languages, the map's place search, and "Then and now". No network, no browser.
 
 The German texts are checked against the English page they stand for: the same keys, the same gaps, the same
-numbers. The parts of the script that need no page (site/core.js) are run with Node where it is installed.
+numbers. The parts of the scripts that need no page (site/core.js, site/backtest.js) are run with Node where it is
+installed.
 """
 
 import json
 import re
 import shutil
+import statistics
 import subprocess
 from collections import Counter
 from html.parser import HTMLParser
@@ -70,9 +72,9 @@ class _Page(HTMLParser):
             self.texts[inside] += data
 
 
-def _page():
+def _page(name="index.html"):
     page = _Page()
-    page.feed(_read("index.html"))
+    page.feed(_read(name))
     return page
 
 
@@ -102,7 +104,7 @@ def test_script_texts_have_both_languages_and_the_same_gaps():
 
 
 def test_every_text_the_script_asks_for_exists_and_none_is_left_over():
-    texts, script = _texts()["en"]["ui"], _read("app.js")
+    texts, script = _texts()["en"]["ui"], _read("app.js") + _read("backtest.js")
     asked = set(re.findall(r"\bt\('([\w.]+)'", script))
     families = {k for k in asked if k.endswith(".")}  # built from data: t('kind.' + p.size_class)
     families |= set(re.findall(r"'([\w.]+\.)' \+", script))  # and handed on: drawSay('draw.why.' + shape.reason)
@@ -338,3 +340,97 @@ def test_calls_to_the_address_service_are_at_least_a_second_apart(core):
     # at 0 ms, twice at 300 ms, once at 5000 ms: the second waits 800 ms, the third 1900 ms, the last not at all
     assert core["waits"] == [0, 800, 1900, 0] and core["later"] == [800, 1900]
     assert int(re.search(r"gap: (\d+)", _read("app.js")).group(1)) >= 1000
+
+
+# ---------------------------------------------------------------------------- then and now
+
+
+def test_then_and_now_has_a_german_text_for_every_key_of_its_english_page_with_the_same_numbers():
+    page, texts = _page("then-and-now.html"), _texts()
+    german = texts["de"]["then_and_now"]
+    assert set(page.texts) == set(german) and not page.attributes and not any(page.numbers.values())
+    assert not set(page.texts) & set(_page().texts)  # its keys are its own, apart from the map page's
+    for key, html in german.items():
+        plain = _plain(html)
+        assert plain.strip(), key
+        assert _numbers(page.texts[key], german=False) == _numbers(plain, german=True), (key, page.texts[key], plain)
+        assert not re.search(r"\d\.\d", re.sub(r"(BY|CC0) \d\.0", "", plain)), (key, plain)
+
+
+def test_then_and_now_loads_its_scripts_says_what_it_leaves_out_and_credits_the_photos():
+    html, script, texts = _read("then-and-now.html"), _read("backtest.js"), _texts()
+    assert re.findall(r'<script src="([^"]+)"></script>', html) == ["vendor/leaflet/leaflet.js", "core.js", "texts.js", "backtest.js"]
+    assert {"de", "en"} == set(re.findall(r'data-lang="(\w+)"', html))
+    assert "'lang=' + state.lang" in script and script.count("fetch(") == 1 and "fetch('data/backtest.json')" in script
+    # the photos come live from the city's map service, credited on each photo and among the sources
+    assert re.findall(r"'https://maps\.wien\.gv\.at/wmts/(\w+)/farbe/google3857/\{z\}/\{y\}/\{x\}\.jpeg'", script) == ["lb2014", "lb"]
+    assert "Datenquelle: Stadt Wien – " in script and "attribution: CREDIT" in script
+    for credit in (" ".join(_page("then-and-now.html").texts["bt.sources.photos"].split()),
+                   _plain(texts["de"]["then_and_now"]["bt.sources.photos"])):
+        assert "Orthofoto 2014" in credit and "Orthofoto 2022" in credit and "data.wien.gv.at" in credit
+    # one line on why the reverse direction is left out
+    assert "too few dated cases" in " ".join(_page("then-and-now.html").texts["bt.limit.reverse"].split())
+    assert "zu wenige datierte Fälle" in texts["de"]["then_and_now"]["bt.limit.reverse"]
+    # a check of the model, not a proof: the word is nowhere on the page, in either language
+    words = [html] + list(texts["de"]["then_and_now"].values())
+    words += [v for lang in ("en", "de") for k, v in texts[lang]["ui"].items() if k.startswith("bt.")]
+    assert not re.search(r"prove|proof|bewei", " ".join(words), re.I)
+    # the map page links to it, in the language it is in
+    assert 'href="then-and-now.html"' in _read("index.html") and "'then-and-now.html' + (state.lang === 'en'" in _read("app.js")
+
+
+@pytest.mark.skipif(not (SITE / "data" / "backtest.json").exists(), reason="site/data/backtest.json comes with the Actions results")
+def test_then_and_now_data_has_an_english_name_for_every_land_use_and_its_entry_in_meta():
+    data, texts = json.loads(_read("data/backtest.json")), _texts()
+    uses = {s["class_2014"] for s in data["sites"]} | {s["class_2024"] for s in data["sites"]}
+    assert {f"bt.use.{u}" for u in uses} <= set(texts["en"]["ui"]), sorted(uses)
+    assert json.loads(_read("data/meta.json"))["backtest"] == {"file": "backtest.json", "sites": len(data["sites"])}
+
+
+BACKTEST = r"""
+const B = require(process.argv[1]);
+const site = (o, p, sd) => ({ observed_change_c: o, predicted_change_c: p, noise_sd_c: sd });
+const sites = [site(1, 0.5, 0.3), site(-1, 0, 0.6), site(2, 1, 0.2), site(0, 1.5, 1)];  // errors -0.5, +1, -1, +1.5
+const s = (mean, mae, r, extra) => Object.assign({ predicted_mean_c: mean, mae_c: mae, r: r }, extra || {});
+const all = { model_out_of_fold: s(0.75, 1, 0.2, { sites: 4, observed_mean_c: 0.5 }), model_five_with_band: s(0.8, 0.9, 0.3, { observed_inside_band: 0.5 }),
+  model_seen_by_four: s(0.7, 1.1, 0.1), model_with_nearby_out_of_fold: s(0.9, 1, 0.2), planner_out_of_fold: s(0.4, 1.2, 0),
+  baselines: { same_average_everywhere_mae_c: 1, no_change_mae_c: 0.9 } };
+console.log(JSON.stringify({
+  verdict: sites.map(x => B.verdict(x, 1.96)),
+  average: B.onAverage(sites, 1.96), off: B.onAverage(sites.map(x => site(x.observed_change_c, x.predicted_change_c + 3, 0)), 1.96).verdict,
+  comparison: [B.comparison(0.71, 0.67), B.comparison(0.69, 0.67), B.comparison(0.6, 0.67)],
+  extent: B.extent(sites, 1.96), rows: B.scoreRows(all)
+}));
+"""
+
+
+@pytest.fixture(scope="module")
+def backtest_js():
+    if not NODE:
+        pytest.skip("Node is not installed")
+    run = subprocess.run([NODE, "-e", BACKTEST, str(SITE / "backtest.js")], capture_output=True, text=True, timeout=60)
+    assert run.returncode == 0, run.stderr
+    return json.loads(run.stdout)
+
+
+def test_then_and_now_judges_each_site_and_the_average_by_their_noise(backtest_js):
+    # a site: is the prediction within the noise band of its observation?
+    assert backtest_js["verdict"] == ["inside", "inside", "outside", "inside"]
+    # the average: is the mean error within what chance allows that mean (1.96 standard errors)?
+    average = backtest_js["average"]
+    assert average["mean"] == pytest.approx(0.25) and average["verdict"] == "right"
+    assert average["margin"] == pytest.approx(1.96 * statistics.stdev([-0.5, 1, -1, 1.5]) / 2)
+    assert backtest_js["off"] == "off"
+    # the model's error per site against a guess: the same within 0.03 °C
+    assert backtest_js["comparison"] == ["larger", "same", "smaller"]
+    assert backtest_js["extent"] == [-3, 3]  # whole degrees around every noise band and every prediction
+
+
+def test_then_and_now_puts_the_model_between_the_observation_and_the_two_guesses(backtest_js):
+    rows = backtest_js["rows"]
+    assert [r["key"] for r in rows] == ["observed", "oof", "five", "seen", "nearby", "planner", "same", "none"]
+    assert rows[0] == {"key": "observed", "average": 0.5}
+    assert rows[1]["main"] and (rows[1]["average"], rows[1]["mae"], rows[1]["r"]) == (0.75, 1, 0.2)
+    assert rows[2]["inside"] == 0.5 and rows[3]["mae"] == 1.1
+    assert rows[6] == {"key": "same", "average": 0.5, "mae": 1, "guess": True, "first": True}  # the observed mean itself
+    assert rows[7] == {"key": "none", "average": 0, "mae": 0.9, "guess": True}

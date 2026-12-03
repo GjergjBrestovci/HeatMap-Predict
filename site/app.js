@@ -1830,6 +1830,7 @@
     document.title = document.querySelector('h1').textContent;
     document.querySelector('meta[name="description"]').setAttribute('content', other ? t('doc.description') : english.description);
     pressOnly($('lang'), 'data-lang', state.lang);
+    $('then-and-now-link').setAttribute('href', 'then-and-now.html' + (state.lang === 'en' ? '' : '#lang=' + state.lang)); // in the same language
     if (failure !== null) $('load-error').textContent = t('error.load', { message: failure });
   }
 

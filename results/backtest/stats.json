@@ -1,0 +1,273 @@
+{
+  "label": "surface, late morning, clear summer days; change of the anomaly against the city mean",
+  "land_use": {
+    "source": "Stadt Wien, Realnutzungskartierung (WFS), editions 2012, 2014, 2016, 2018, 2020, 2022, 2024",
+    "built_over_ha": 250.56,
+    "sites_min_ha": 1.0,
+    "sites_at_least_min_ha": 66,
+    "sites_measured": 52
+  },
+  "reverse": {
+    "greened_ha": 77.76,
+    "sites_at_least_min_ha": 10,
+    "left_out": "too few dated cases: the land-use map shows little sealed land turned green, and not the large new parks, which it files under street space or housing blocks"
+  },
+  "scenes": {
+    "min_city_clear": 0.5,
+    "used": 103,
+    "per_summer": {
+      "2013": 4,
+      "2014": 2,
+      "2015": 7,
+      "2016": 4,
+      "2017": 4,
+      "2018": 7,
+      "2019": 4,
+      "2020": 4,
+      "2021": 7,
+      "2022": 12,
+      "2023": 9,
+      "2024": 15,
+      "2025": 16,
+      "2026": 8
+    },
+    "by_rule": {
+      "80% of the city clear": {
+        "2013-2015": 9,
+        "2013-2016": 11,
+        "2022-2026": 42
+      },
+      "50% of the city clear": {
+        "2013-2015": 13,
+        "2013-2016": 17,
+        "2022-2026": 60
+      }
+    }
+  },
+  "noise_2013_2015_against_2022_2026": {
+    "farmland": {
+      "cells": 3364,
+      "median_c": -0.0266,
+      "sd_c": 1.6651
+    },
+    "green": {
+      "cells": 14930,
+      "median_c": 0.105,
+      "sd_c": 0.9932
+    },
+    "built": {
+      "cells": 14685,
+      "median_c": 0.0475,
+      "sd_c": 0.5514
+    }
+  },
+  "typical_cover": {
+    "field": 0.2841,
+    "forest": 0.8844,
+    "lawn": 0.5828,
+    "forest_canopy": 0.0
+  },
+  "model_bundle_sha256": "f32652542f8da88e732aafd8c4468aa3a8c93dcd6d016294fcb8568c30d96a45",
+  "held_out_mae_c": 0.6684,
+  "photo_check": {
+    "file": "data/backtest_photos.csv",
+    "seen": {
+      "green": 33,
+      "building site": 11,
+      "built": 8,
+      "unchecked": 0
+    }
+  },
+  "all": {
+    "model_out_of_fold": {
+      "sites": 52,
+      "observed_mean_c": 0.5916,
+      "predicted_mean_c": 0.486,
+      "mean_error_c": -0.1056,
+      "mae_c": 0.7126,
+      "r": 0.4056
+    },
+    "model_five_with_band": {
+      "sites": 52,
+      "observed_mean_c": 0.5916,
+      "predicted_mean_c": 0.4879,
+      "mean_error_c": -0.1038,
+      "mae_c": 0.7458,
+      "r": 0.3597,
+      "observed_inside_band": 0.5962
+    },
+    "model_seen_by_four": {
+      "sites": 52,
+      "observed_mean_c": 0.5916,
+      "predicted_mean_c": 0.4884,
+      "mean_error_c": -0.1033,
+      "mae_c": 0.7674,
+      "r": 0.3423
+    },
+    "planner_out_of_fold": {
+      "sites": 52,
+      "observed_mean_c": 0.5916,
+      "predicted_mean_c": 0.4453,
+      "mean_error_c": -0.1463,
+      "mae_c": 0.779,
+      "r": 0.1424
+    },
+    "planner_five_with_band": {
+      "sites": 52,
+      "observed_mean_c": 0.5916,
+      "predicted_mean_c": 0.4797,
+      "mean_error_c": -0.1119,
+      "mae_c": 0.7631,
+      "r": 0.1217,
+      "observed_inside_band": 0.6538
+    },
+    "model_with_nearby_out_of_fold": {
+      "sites": 52,
+      "observed_mean_c": 0.5916,
+      "predicted_mean_c": 0.5287,
+      "mean_error_c": -0.063,
+      "mae_c": 0.7126,
+      "r": 0.413
+    },
+    "against_stable_farmland_out_of_fold": {
+      "sites": 52,
+      "observed_mean_c": 0.3398,
+      "predicted_mean_c": 0.486,
+      "mean_error_c": 0.1462,
+      "mae_c": 0.744,
+      "r": 0.4037
+    },
+    "baselines": {
+      "same_average_everywhere_mae_c": 0.6746,
+      "no_change_mae_c": 0.7761
+    },
+    "noise_sd_median_c": 1.36,
+    "prediction_inside_noise_band": 0.9615,
+    "green_in_the_photo": {
+      "model_out_of_fold": {
+        "sites": 33,
+        "observed_mean_c": 0.5273,
+        "predicted_mean_c": 0.4513,
+        "mean_error_c": -0.076,
+        "mae_c": 0.6337,
+        "r": 0.4463
+      },
+      "baselines": {
+        "same_average_everywhere_mae_c": 0.5912,
+        "no_change_mae_c": 0.6976
+      },
+      "noise_sd_median_c": 1.3388
+    },
+    "before_a_summer_earlier": {
+      "model_out_of_fold": {
+        "sites": 52,
+        "observed_mean_c": 0.5934,
+        "predicted_mean_c": 0.486,
+        "mean_error_c": -0.1073,
+        "mae_c": 0.9002,
+        "r": 0.3154
+      },
+      "baselines": {
+        "same_average_everywhere_mae_c": 0.886,
+        "no_change_mae_c": 0.9602
+      },
+      "noise_sd_median_c": 1.4313
+    }
+  },
+  "at_least_3_cells": {
+    "model_out_of_fold": {
+      "sites": 16,
+      "observed_mean_c": 0.7439,
+      "predicted_mean_c": 0.5138,
+      "mean_error_c": -0.2301,
+      "mae_c": 1.0384,
+      "r": 0.5012
+    },
+    "model_five_with_band": {
+      "sites": 16,
+      "observed_mean_c": 0.7439,
+      "predicted_mean_c": 0.444,
+      "mean_error_c": -0.2999,
+      "mae_c": 1.0468,
+      "r": 0.469,
+      "observed_inside_band": 0.375
+    },
+    "model_seen_by_four": {
+      "sites": 16,
+      "observed_mean_c": 0.7439,
+      "predicted_mean_c": 0.4266,
+      "mean_error_c": -0.3174,
+      "mae_c": 1.0675,
+      "r": 0.4566
+    },
+    "planner_out_of_fold": {
+      "sites": 16,
+      "observed_mean_c": 0.7439,
+      "predicted_mean_c": 0.433,
+      "mean_error_c": -0.3109,
+      "mae_c": 1.0353,
+      "r": 0.3444
+    },
+    "planner_five_with_band": {
+      "sites": 16,
+      "observed_mean_c": 0.7439,
+      "predicted_mean_c": 0.4941,
+      "mean_error_c": -0.2499,
+      "mae_c": 1.053,
+      "r": 0.3028,
+      "observed_inside_band": 0.4375
+    },
+    "model_with_nearby_out_of_fold": {
+      "sites": 16,
+      "observed_mean_c": 0.7439,
+      "predicted_mean_c": 0.5391,
+      "mean_error_c": -0.2048,
+      "mae_c": 1.0496,
+      "r": 0.4967
+    },
+    "against_stable_farmland_out_of_fold": {
+      "sites": 16,
+      "observed_mean_c": 0.4071,
+      "predicted_mean_c": 0.5138,
+      "mean_error_c": 0.1067,
+      "mae_c": 1.0071,
+      "r": 0.5235
+    },
+    "baselines": {
+      "same_average_everywhere_mae_c": 1.0339,
+      "no_change_mae_c": 1.1476
+    },
+    "noise_sd_median_c": 1.4726,
+    "prediction_inside_noise_band": 0.9375,
+    "green_in_the_photo": {
+      "model_out_of_fold": {
+        "sites": 8,
+        "observed_mean_c": 0.5615,
+        "predicted_mean_c": 0.4283,
+        "mean_error_c": -0.1333,
+        "mae_c": 0.7542,
+        "r": 0.7292
+      },
+      "baselines": {
+        "same_average_everywhere_mae_c": 0.9762,
+        "no_change_mae_c": 1.026
+      },
+      "noise_sd_median_c": 1.4438
+    },
+    "before_a_summer_earlier": {
+      "model_out_of_fold": {
+        "sites": 16,
+        "observed_mean_c": 0.5833,
+        "predicted_mean_c": 0.5138,
+        "mean_error_c": -0.0695,
+        "mae_c": 1.0804,
+        "r": 0.4954
+      },
+      "baselines": {
+        "same_average_everywhere_mae_c": 1.0678,
+        "no_change_mae_c": 1.1312
+      },
+      "noise_sd_median_c": 1.5996
+    }
+  }
+}

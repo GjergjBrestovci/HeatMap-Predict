@@ -11,7 +11,7 @@ on:
       step:
         description: Which analysis to run
         type: choice
-        options: [multi-scene, stations, night-stations, warming-split, model, scenario, what-if, air-model, air-scenario, air-what-if, site]
+        options: [multi-scene, stations, night-stations, warming-split, model, scenario, what-if, backtest, air-model, air-scenario, air-what-if, site]
         default: multi-scene
       years:
         description: "First and last summer, e.g. 2013-2026; for warming-split 1981-2026"
@@ -33,7 +33,7 @@ on:
 
 permissions:
   contents: read
-  actions: read  # air-model, what-if, air-what-if and site: download the model artifacts of earlier runs
+  actions: read  # air-model, what-if, backtest, air-what-if and site: download the model artifacts of earlier runs
 
 concurrency:
   group: analysis-${{ inputs.step }}-${{ inputs.years }}
@@ -130,6 +130,26 @@ jobs:
           fi
           sha256sum data/cache/model/bundle.joblib data/cache/model/layers.npz
           python -m uhi.what_if
+
+      # Then and now: land the city's land-use map shows green in 2012 and 2014 and built in 2022 and 2024, its surface
+      # before and after in the Landsat 8/9 summers, and what the surface model predicts for it (python -m uhi.backtest).
+      # Needs the fitted model (cache, or the model-bundle artifact of the last model run) and the Landsat windows of
+      # 2013-2026 (cache, or downloaded again); fetches seven editions of the land-use map. About 15 minutes.
+      - name: Backtest
+        if: inputs.step == 'backtest'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PYTHONUNBUFFERED: "1"
+        run: |
+          if [ ! -f data/cache/model/bundle.joblib ]; then
+            run_id=$(gh api "repos/$REPO/actions/artifacts?name=model-bundle&per_page=20" \
+              --jq '[.artifacts[] | select(.expired == false)][0].workflow_run.id')
+            echo "model-bundle from run $run_id"
+            gh run download "$run_id" --repo "$REPO" --name model-bundle --dir data/cache/model
+          fi
+          sha256sum data/cache/model/bundle.joblib data/cache/model/layers.npz
+          python -m uhi.backtest
 
       # Night-time air model. Downloads: street-sensor data (about 140 MB raw, only summers
       # kept), OSM for Zurich and Winterthur through Overpass (about 150 MB raw, slow when the
