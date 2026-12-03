@@ -81,7 +81,7 @@
       <div class="choices">
         <label><input type="checkbox" id="show-sites" checked> <span data-i18n="top.sites">Parks and sealed sites</span></label>
         <label><input type="checkbox" id="show-stations" checked> <span data-i18n="top.stations">Weather stations and street sensors</span></label>
-        <label><input type="checkbox" id="show-scenarios" checked> <span data-i18n="top.scenarios">Scenario sites</span></label>
+        <label><input type="checkbox" id="show-scenarios" checked> <span data-i18n="top.scenarios">What-if sites: car parks and examples</span></label>
       </div>
 
       <div class="legend" id="sites-legend">
@@ -109,7 +109,25 @@
     </section>
 
     <section aria-labelledby="h-scenarios">
-      <h2 id="h-scenarios" data-i18n="scenarios.title">Example scenarios</h2>
+      <h2 id="h-scenarios" data-i18n="scenarios.title">What if</h2>
+      <p data-i18n="whatif.intro">Click a car park (dashed violet outline) to see what the surface model says if it became a park with
+        trees or a lawn. Click a park to see what building on it would do. Picking a change redraws the cells of the
+        map before and after. Prepared are the <span data-n="whatif_car_parks">57</span> car parks of at least 1 ha and
+        the <span data-n="whatif_parks">95</span> parks of the study, every change computed with the full model.</p>
+      <ul class="groups">
+        <li data-i18n="whatif.limit.what"><strong>What it says.</strong> How the surface of such a place on a summer morning compares with
+          places that already look like the changed one. Not the air, not the night; and a new park is not that
+          green for years.</li>
+        <li data-i18n="whatif.limit.small"><strong>Small sites.</strong> A car park here is often only one to three cells of 90 m. For
+          <span data-n="whatif_trees_unclear">12</span> of the <span data-n="whatif_car_parks">57</span> car parks the model
+          cannot tell the park with trees from no change: the band reaches across zero, or no cell lies inside.</li>
+        <li data-i18n="whatif.limit.built"><strong>Building over.</strong> The direction is safer than the size. Where Vienna really built on
+          green land since 2014, the surface became <span data-n="conv_observed">0.6</span> °C warmer on average; the model
+          had said <span data-n="conv_predicted">1.0</span> °C for those places. "Built over" here means built as it was
+          there: houses, paths and lawn mixed. A whole park as one single car park is beyond anything the model has
+          seen.</li>
+      </ul>
+      <h3 data-i18n="whatif.examples">Examples</h3>
       <p data-i18n="scenarios.intro">Chosen by rule: the largest car park and the largest field. Pick one to see the cells before and after.
         The number is the mean change inside the area; its band stands below it. The more a change cools, the
         deeper the blue of its card.</p>
@@ -153,6 +171,19 @@
         <p class="key" data-i18n="tables.sensors.key">Night air (02–04 h) against the mean of the sensor network, in °C: what the sensor measured
           and what the model said. The blue behind a number is deeper the cooler the air.</p>
         <div id="table-sensors"></div>
+      </details>
+      <details>
+        <summary id="sum-carparks" data-i18n="tables.carparks">What if: car parks as parks</summary>
+        <p class="key" data-i18n="tables.carparks.key">Predicted change of the surface temperature by day inside the site, in °C, as a
+          park with trees and as a lawn; the largest car parks first. "No value": no cell of the model lies inside
+          the site. The band is in the site's popup.</p>
+        <div id="table-carparks"></div>
+      </details>
+      <details>
+        <summary id="sum-parks" data-i18n="tables.parks">What if: parks built over</summary>
+        <p class="key" data-i18n="tables.parks.key">Predicted change of the surface temperature by day inside the park, in °C, built over
+          and as a car park; the largest parks first. The band is in the park's popup.</p>
+        <div id="table-parks"></div>
       </details>
     </section>
 

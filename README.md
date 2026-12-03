@@ -60,6 +60,11 @@ in German ([auf Deutsch](https://gjergjbrestovci.github.io/HeatMap-Predict/#lang
   the air layer only; on the surface layers they show the number.
 - **Scenarios:** the four examples of each model where they are, with the cells before and
   after and the change with its band.
+- **What if:** click one of the 57 car parks of at least 1 ha (dashed violet outline) to see
+  what the surface model says if it became a park with trees or a lawn; click one of the 95
+  parks to see what building on it would do. The popup gives today's value, the value after
+  and the change with its band for both choices; picking one redraws the cells of the map
+  before, after and as a change, as the examples do. See "What if" below.
 - **Tables:** parks, sealed sites, stations and sensors as numbers, each row a button that
   finds the place on the map, for anyone who cannot point at a colour.
 - **Place search:** the field in the corner of the map (a button on a phone) finds the
@@ -135,6 +140,53 @@ numbers in the side panel and the exported sites and scenarios are the ones in `
 one with the same numbers and gaps, and, with Node, the number formats, the name matching and
 the address question (`tests/test_site_page.py`). The page itself was checked in a headless
 browser; that is not part of the test suite.
+
+## What if: car parks as parks, parks built over
+
+`python -m uhi.what_if` runs the scenario tool of the surface model for 152 sites in Vienna,
+two changes each, and writes `results/what_if/`: `summary.csv` (one row per site and change:
+the mean change inside the site with its band, today's value, the cells around), `cells.csv`
+(every changed 90 m cell of every row), `sites.geojson` (the outlines) and `stats.json`.
+
+| Sites | Change | Smallest | Median | Largest | Whole band on one side of zero |
+|---|---|---|---|---|---|
+| 57 car parks, 1.0 to 5.9 ha | park with trees (`trees`) | +0.2 °C | −1.4 °C | −3.7 °C | 45 of 57 |
+| | lawn (`lawn`) | +0.6 °C | −1.0 °C | −2.8 °C | 35 of 57 |
+| 95 parks, 1.0 to 374 ha | built over (`housing`) | −0.4 °C | +1.3 °C | +6.8 °C | 68 of 95 |
+| | car park (`car_park`) | +0.2 °C | +2.0 °C | +8.5 °C | 93 of 95 |
+
+Predicted change of the late-morning summer surface temperature, mean of the 90 m cells whose
+centre lies inside the site. It is not air temperature.
+
+- **Car parks** are the polygons of at least 1 ha in the class "Parkplätze u. Parkhäuser" of
+  the city's 2022 land-use map (Realnutzungskartierung), not OpenStreetMap: it is the map the
+  example "the largest car park" was chosen from, one rule for the whole city, and already in
+  the pipeline. It has no names: a car park goes by district and rank by size ("Parkplatz
+  Simmering 1"). Four of the 57 are mostly a building (multi-storey); they are kept and marked,
+  and the change takes the building away too. One holds no cell centre and has no number of
+  its own.
+- **Parks** are the 95 of the multi-scene study, with its outlines. `housing` is the scenario
+  tool's cover of that name: built over the way Vienna has built on green land since 2014 (in
+  those places about 28 % buildings of 13 m, 36 % grass, the rest mostly paved), not dense housing.
+- **Every change is one call of `uhi.scenario.run`**, as a GeoJSON file given to
+  `python -m uhi.scenario` would be; the unchanged city's features are computed once for all
+  304 runs. Four rows were checked against that tool run on its own from the outline in
+  `sites.geojson`: Parkplatz Favoriten 1 as trees (−2.5459 °C, band −3.3457 to −1.7461),
+  Parkplatz Donaustadt 10 as lawn (+0.5196, −0.2005 to +1.2398) and Volksgarten built over
+  (+1.2866, +0.3947 to +2.1786) are the same to four decimals; the Prater as a car park differs
+  by 0.0002 °C, because the outline file rounds its corners to 0.1 m.
+- **Limits.** The model compares places; it does not forecast. A car park here is often one to
+  three cells: for 12 of the 57 the tree park cannot be told from no change. Where Vienna
+  really built on green land since 2014 the surface warmed by 0.6 °C on average and the model
+  said 1.0 °C for those places, so the direction of "built over" is safer than its size. A
+  whole park as one car park is beyond anything the model was trained on (the Prater: 617 of
+  1,647 cells have a feature outside the training range).
+
+```bash
+gh workflow run analysis.yml -f step=what-if -f years=2013-2026   # about 12 minutes
+gh run download --name results-what-if --dir /tmp/what-if && cp /tmp/what-if/what_if/* results/what_if/
+python -m uhi.site_export --only what-if    # the page's files; stops if the cells do not give the table
+```
 
 ## Multi-scene analysis: parks vs sealed areas, summers 2013–2026
 

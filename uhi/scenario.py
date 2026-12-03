@@ -49,10 +49,21 @@ def bundle_grid(bundle: dict) -> data.Grid:
     return data.Grid(Affine(*bundle["grid30"]["transform"]), bundle["grid30"]["width"], bundle["grid30"]["height"])
 
 
-def predict_change(bundle: dict, layers: dict, edited: dict, grid30: data.Grid) -> pd.DataFrame:
-    """Per 90 m cell whose features changed: prediction before, change, band, warnings."""
+def features_of(bundle: dict, layers: dict) -> np.ndarray:
+    """The model's feature table of the city as `layers` describe it."""
+    return ft.matrix(ft.build_features(layers), bundle["features"])
+
+
+def predict_change(bundle: dict, layers: dict, edited: dict, grid30: data.Grid,
+                   before: np.ndarray | None = None) -> pd.DataFrame:
+    """Per 90 m cell whose features changed: prediction before, change, band, warnings.
+
+    `before` is `features_of(bundle, layers)`; whoever runs many scenarios on the same
+    city computes it once and hands it in.
+    """
     names = bundle["features"]
-    before = ft.matrix(ft.build_features(layers), names)
+    if before is None:
+        before = features_of(bundle, layers)
     after = ft.matrix(ft.build_features(edited), names)
     touched = np.flatnonzero(np.nanmax(np.abs(after - before), axis=1) > MIN_CHANGE)
     cells = layout.cell_grid(grid30)
@@ -72,8 +83,12 @@ def predict_change(bundle: dict, layers: dict, edited: dict, grid30: data.Grid) 
     )
 
 
-def run(bundle: dict, layers: dict, edits: gpd.GeoDataFrame, grid30: data.Grid) -> tuple[pd.DataFrame, dict]:
-    """Apply all polygons of `edits` (columns cover, height_m; in `data.CRS`) and predict."""
+def run(bundle: dict, layers: dict, edits: gpd.GeoDataFrame, grid30: data.Grid,
+        before: np.ndarray | None = None) -> tuple[pd.DataFrame, dict]:
+    """Apply all polygons of `edits` (columns cover, height_m; in `data.CRS`) and predict.
+
+    `before`: see `predict_change`.
+    """
     grid10 = layout.fine_grid(grid30)
     cells_grid = layout.cell_grid(grid30)
     edited = layers
@@ -85,7 +100,7 @@ def run(bundle: dict, layers: dict, edits: gpd.GeoDataFrame, grid30: data.Grid) 
             height = DEFAULT_HEIGHT_M
         edited = ft.apply_edit(edited, layout.polygon_mask(row.geometry, grid10), row.cover,
                                bundle["ndvi_of"], height, recipe)
-    cells = predict_change(bundle, layers, edited, grid30)
+    cells = predict_change(bundle, layers, edited, grid30, before)
     shape = edits.geometry.union_all()
     inside = layout.polygon_mask(shape, cells_grid)
     cells["inside"] = inside[cells["row"], cells["col"]] if len(cells) else []
