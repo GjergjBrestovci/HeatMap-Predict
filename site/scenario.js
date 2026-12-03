@@ -39,8 +39,9 @@
 
   // Transverse Mercator after Krüger, to the sixth power of the third flattening (as PROJ's etmerc):
   // well below a millimetre from PROJ within the zone.
-  var utm33 = (function () {
-    var a = 6378137, f = 1 / 298.257223563, n = f / (2 - f), k0 = 0.9996, lon0 = 15 * Math.PI / 180;
+  // A projector to any northern UTM zone; Vienna lies in zone 33, Zurich in zone 32.
+  function utm(zone) {
+    var a = 6378137, f = 1 / 298.257223563, n = f / (2 - f), k0 = 0.9996, lon0 = (zone * 6 - 183) * Math.PI / 180;
     var n2 = n * n, n3 = n2 * n, n4 = n3 * n, n5 = n4 * n, n6 = n5 * n;
     var A = a / (1 + n) * (1 + n2 / 4 + n4 / 64 + n6 / 256);
     var alpha = [
@@ -63,7 +64,8 @@
       }
       return [500000 + k0 * A * eta, k0 * A * xi];
     };
-  })();
+  }
+  var utm33 = utm(33);
 
   // A GeoJSON Polygon or MultiPolygon geometry (longitude, latitude) as a list of rings in UTM 33N.
   function ringsOf(geometry) {
@@ -88,7 +90,10 @@
 
   // UTM 33N back to longitude and latitude: Krüger's series to the third power for a start, then Newton steps
   // on `utm33`, so that the two are each other's inverse to far below a millimetre.
-  function lonlat33(x, y) {
+  function lonlat33(x, y) { return lonlatUtm(33, x, y); }
+
+  function lonlatUtm(zone, x, y) {
+    var forward = zone === 33 ? utm33 : utm(zone);
     var a = 6378137, f = 1 / 298.257223563, n = f / (2 - f), k0 = 0.9996, e2 = f * (2 - f), e = Math.sqrt(e2);
     var A = a / (1 + n) * (1 + n * n / 4 + Math.pow(n, 4) / 64);
     var beta = [n / 2 - 2 / 3 * n * n + 37 / 96 * n * n * n, n * n / 48 + n * n * n / 15, 17 / 480 * n * n * n];
@@ -103,9 +108,9 @@
       var ti = tau * Math.sqrt(1 + s * s) - s * Math.sqrt(1 + tau * tau);
       tau += (tau1 - ti) / Math.sqrt(1 + ti * ti) * (1 + (1 - e2) * tau * tau) / ((1 - e2) * Math.sqrt(1 + tau * tau));
     }
-    var lon = 15 + Math.atan2(Math.sinh(eta1), Math.cos(xi1)) * 180 / Math.PI, lat = Math.atan(tau) * 180 / Math.PI;
+    var lon = zone * 6 - 183 + Math.atan2(Math.sinh(eta1), Math.cos(xi1)) * 180 / Math.PI, lat = Math.atan(tau) * 180 / Math.PI;
     for (var step = 0; step < 3; step++) {
-      var p = utm33(lon, lat), h = 1e-6, px = utm33(lon + h, lat), py = utm33(lon, lat + h);
+      var p = forward(lon, lat), h = 1e-6, px = forward(lon + h, lat), py = forward(lon, lat + h);
       var a11 = (px[0] - p[0]) / h, a12 = (py[0] - p[0]) / h, a21 = (px[1] - p[1]) / h, a22 = (py[1] - p[1]) / h;
       var dx = x - p[0], dy = y - p[1], det = a11 * a22 - a12 * a21;
       lon += (a22 * dx - a12 * dy) / det; lat += (a11 * dy - a21 * dx) / det;
@@ -148,10 +153,11 @@
   /* The corners a reader set ([lon, lat], in order, not closed) as a shape the engine takes, or why not:
      `reason` is "corners" (fewer than three), "crossing" (edges cross each other), "outside" (a corner lies in
      `city`, a ring of [lon, lat], nor within LIMITS.city_margin_m of it), "small" or "big" (see LIMITS). */
-  function drawnShape(corners, city, limits) {
+  function drawnShape(corners, city, limits, zone) {
     limits = limits || LIMITS;
+    var project = !zone || zone === 33 ? utm33 : utm(zone);
     if (corners.length < 3) return { ok: false, reason: 'corners' };
-    var ring = corners.map(function (c) { return utm33(c[0], c[1]); });
+    var ring = corners.map(function (c) { return project(c[0], c[1]); });
     ring.push(ring[0]);
     var area = areaHa([ring]);
     var n = ring.length - 1;
@@ -162,7 +168,9 @@
       }
     }
     if (city) {
-      if (cityCache.ring !== city) { cityCache.ring = city; cityCache.utm = city.map(function (c) { return utm33(c[0], c[1]); }); }
+      if (cityCache.ring !== city || cityCache.zone !== zone) {
+        cityCache.ring = city; cityCache.zone = zone; cityCache.utm = city.map(function (c) { return project(c[0], c[1]); });
+      }
       var away = corners.some(function (c, k) {
         return !insideRing(city, c[0], c[1]) && !nearRing(cityCache.utm, ring[k], limits.city_margin_m);
       });
@@ -175,17 +183,18 @@
 
   /* The cells of a result as the page draws them (uhi.site_export.cell_table): rows of [lon, lat, before,
      change, low, high, inside, features outside the training range], and two half-edge vectors in degrees. */
-  function cellTable(cells, cellM) {
+  function cellTable(cells, cellM, zone) {
+    var back = function (x, y) { return lonlatUtm(zone || 33, x, y); };
     var out = { columns: ['lon', 'lat', 'before_c', 'change_c', 'low_c', 'high_c', 'inside', 'outside_training'],
                 cell_m: cellM, u: [0, 0], v: [0, 0], cells: [] };
     if (!cells.length) return out;
     var cx = 0, cy = 0;
     cells.forEach(function (c) { cx += c.x / cells.length; cy += c.y / cells.length; });
-    var o = lonlat33(cx, cy), e = lonlat33(cx + cellM / 2, cy), nn = lonlat33(cx, cy + cellM / 2);
+    var o = back(cx, cy), e = back(cx + cellM / 2, cy), nn = back(cx, cy + cellM / 2);
     out.u = [e[0] - o[0], e[1] - o[1]];
     out.v = [nn[0] - o[0], nn[1] - o[1]];
     out.cells = cells.map(function (c) {
-      var p = lonlat33(c.x, c.y);
+      var p = back(c.x, c.y);
       return [p[0], p[1], c.before_c, c.change_c, c.low_c, c.high_c, c.inside ? 1 : 0, c.features_outside_training];
     });
     return out;
@@ -197,10 +206,14 @@
   // `rasterize`, which uhi.layout.polygon_mask uses): a scan line through the centres of each row, the
   // crossings of all edges sorted, and the pixels from one crossing to the next filled.
   // `grid` is {x0, y0, size, width, height}. Returns, row by row, [row, firstCol, endCol) stretches.
+  // Map coordinates become pixel coordinates as GDAL makes them, through the inverse geotransform
+  // (-x0 / size + x * (1 / size)): where an edge runs exactly through a pixel centre, as the diagonal edges of an
+  // outline traced from a raster do, (x - x0) / size can round the other way.
   function scanRings(rings, grid) {
     var edges = [], top = Infinity, bottom = -Infinity;
+    var ix0 = -grid.x0 / grid.size, ix1 = 1 / grid.size, iy0 = -grid.y0 / -grid.size, iy1 = 1 / -grid.size;
     rings.forEach(function (ring) {
-      var px = ring.map(function (p) { return [(p[0] - grid.x0) / grid.size, (grid.y0 - p[1]) / grid.size]; });
+      var px = ring.map(function (p) { return [ix0 + p[0] * ix1, iy0 + p[1] * iy1]; });
       for (var i = 0; i < px.length - 1; i++) {
         var p = px[i], q = px[i + 1];
         if (p[1] === q[1]) continue;
@@ -699,6 +712,259 @@
     return { run: run, predict: predict, warm: warm };
   }
 
-  return { engine: engine, utm33: utm33, lonlat33: lonlat33, ringsOf: ringsOf, areaHa: areaHa, scanRings: scanRings,
+  // ------------------------------------------------------------------ Zurich: the night air
+
+  /* The scenario tool of the night-air model (uhi/air_scenario.py) on the files of `python -m uhi.air_browser_export`
+     (site/data/air). A cell is a 30 m pixel. The model is linear: per model, intercept + sum(coef * z) with
+     z = (x - mean) / scale kept in 32 bits; the change is the full model's, the band combines the five fold models'
+     spread with the model's error. `run(rings, cover)` takes rings in the city's UTM zone (meta.utm_zone). */
+  function airEngine(meta, getTile) {
+    var L = meta.layers, side = L.pixels, t30 = meta.grid30.transform, px = t30[0], x0 = t30[2], y0 = t30[5];
+    var H10 = L.grid10.height, W10 = L.grid10.width, H30 = meta.grid30.height, W30 = meta.grid30.width;
+    var codes = meta.covers.codes, sealed = meta.covers.sealed, names = meta.features;
+    var parts = ['trees', 'water'].concat(sealed);
+    var codeOf = {};
+    parts.forEach(function (name) { codeOf[name] = codes.indexOf(name); });
+    var discs = {};
+    meta.radii_m.forEach(function (r) {
+      var radius = r / px, half = Math.floor(radius), offsets = [];
+      for (var dy = -half; dy <= half; dy++) {
+        var w = Math.floor(Math.sqrt(radius * radius - dy * dy));
+        for (var dx = -w; dx <= w; dx++) offsets.push([dy, dx]);
+      }
+      discs[r] = { r: half, offsets: offsets };
+    });
+    var reach = discs[meta.radii_m[meta.radii_m.length - 1]].r;
+    var ref = f32(meta.elevation_ref_m), lim = meta.training_range;
+    var models = [meta.models.full].concat(meta.models.folds).map(function (m) {
+      return { mean: m.mean.map(f32), scale: m.scale.map(f32), coef: m.coef, intercept: m.intercept };
+    });
+    var written = {}, cache = {};
+    L.tiles.forEach(function (rc) { written[rc[0] + '/' + rc[1]] = true; });
+
+    function readTile(bytes) {
+      var n = side * side, n30 = (side / FINE) * (side / FINE), at = 0;
+      function plane(count) {
+        var raw = new Uint8Array(4 * count);
+        for (var b = 0; b < 4; b++) for (var i = 0; i < count; i++) raw[i * 4 + b] = bytes[at + b * count + i];
+        at += 4 * count;
+        return new Float32Array(raw.buffer);
+      }
+      var cover = bytes.subarray(0, n); at = n;
+      var out = { cover: cover, ndvi: plane(n), elevation: plane(n30), elevation_rel_1km: plane(n30) };
+      if (at !== bytes.length) throw new Error('A Zurich tile has ' + bytes.length + ' bytes, not ' + at + '.');
+      return out;
+    }
+
+    function tile(r, c) {
+      var key = r + '/' + c;
+      if (!written[key]) return Promise.resolve(null);
+      if (!cache[key]) {
+        cache[key] = Promise.resolve(getTile(r, c)).then(function (bytes) { return bytes && readTile(bytes); });
+        cache[key].catch(function () { delete cache[key]; });
+      }
+      return cache[key];
+    }
+
+    // The 30 m layers the features need, over the tiles that hold a box of 30 m pixels: NaN where absent.
+    function prepare(box, runs, cover, phase) {
+      var per = side / FINE;
+      var r0 = Math.max(0, Math.floor(box[0] / per)), r1 = Math.min(Math.ceil(H10 / side) - 1, Math.floor(box[1] / per));
+      var c0 = Math.max(0, Math.floor(box[2] / per)), c1 = Math.min(Math.ceil(W10 / side) - 1, Math.floor(box[3] / per));
+      var wanted = [];
+      for (var r = r0; r <= r1; r++) for (var c = c0; c <= c1; c++) wanted.push([r, c]);
+      return Promise.all(wanted.map(function (rc) { return tile(rc[0], rc[1]); })).then(function (tiles) {
+        var h = (r1 - r0 + 1) * side, w = (c1 - c0 + 1) * side, h30 = h / FINE, w30 = w / FINE, s30 = side / FINE;
+        var b = { row0: r0 * side, col0: c0 * side, h: h, w: w, cover: new Uint8Array(h * w), ndvi: new Float32Array(h * w).fill(NaN),
+                  present: new Uint8Array(h * w), elevation: new Float32Array(h30 * w30).fill(NaN), erel: new Float32Array(h30 * w30).fill(NaN) };
+        tiles.forEach(function (tl, k) {
+          if (!tl) return;
+          var tr = wanted[k][0] - r0, tc = wanted[k][1] - c0;
+          for (var i = 0; i < side && wanted[k][0] * side + i < H10; i++) {
+            for (var j = 0; j < side && wanted[k][1] * side + j < W10; j++) {
+              var dst = (tr * side + i) * w + tc * side + j, src = i * side + j;
+              b.cover[dst] = tl.cover[src]; b.ndvi[dst] = tl.ndvi[src]; b.present[dst] = 1;
+            }
+          }
+          for (var ci = 0; ci < s30; ci++) for (var cj = 0; cj < s30; cj++) {
+            b.elevation[(tr * s30 + ci) * w30 + tc * s30 + cj] = tl.elevation[ci * s30 + cj];
+            b.erel[(tr * s30 + ci) * w30 + tc * s30 + cj] = tl.elevation_rel_1km[ci * s30 + cj];
+          }
+        });
+        return { b: b, s0: thirty(b), s1: thirty(edit(b, runs, cover, phase)) };
+      });
+    }
+
+    // uhi.eu_layout.apply_edit: "housing" lays rows of building, paving and lawn, counted from the scenario window.
+    function edit(b, runs, cover, phase) {
+      var out = { cover: b.cover.slice(), ndvi: b.ndvi.slice(), present: b.present, h: b.h, w: b.w, row0: b.row0, col0: b.col0 };
+      var hs = meta.housing;
+      if (cover !== 'housing' && !meta.edits[cover]) throw new Error('Unknown cover "' + cover + '".');
+      runs.forEach(function (run) {
+        var row = run[0], kind = cover;
+        if (cover === 'housing') {
+          var k = ((row - phase) % hs.period_px + hs.period_px) % hs.period_px;
+          kind = k < hs.building_px ? 'building' : k < hs.building_px + hs.paved_px ? 'paved' : 'lawn';
+        }
+        var e = meta.edits[kind], code = codes.indexOf(e.cover), ndvi = f32(e.ndvi);
+        for (var c = run[1]; c < run[2]; c++) {
+          var p = (row - b.row0) * b.w + (c - b.col0);
+          out.cover[p] = code;
+          out.ndvi[p] = ndvi;
+        }
+      });
+      return out;
+    }
+
+    function thirty(b) {
+      var h = b.h / FINE, w = b.w / FINE, out = { h: h, w: w, row0: b.row0 / FINE, col0: b.col0 / FINE };
+      parts.concat(['ndvi']).forEach(function (q) { out[q] = new Float32Array(h * w).fill(NaN); });
+      var counts = new Int32Array(codes.length);
+      for (var r = 0; r < h; r++) for (var c = 0; c < w; c++) {
+        var top = (r * FINE) * b.w + c * FINE;
+        if (!b.present[top]) continue;
+        counts.fill(0);
+        var ns = 0, nn = 0;
+        for (var i = 0; i < FINE; i++) for (var j = 0; j < FINE; j++) {
+          var p = top + i * b.w + j;
+          counts[b.cover[p]]++;
+          var v = b.ndvi[p];
+          if (v === v) { ns += v; nn++; }
+        }
+        var k = r * w + c;
+        for (var q = 0; q < parts.length; q++) out[parts[q]][k] = f32(counts[codeOf[parts[q]]] / 9);
+        out.ndvi[k] = nn ? f32(ns / nn) : NaN;
+      }
+      return out;
+    }
+
+    function discMean(a, s, r, c, d) {
+      var total = 0, count = 0;
+      for (var k = 0; k < d.offsets.length; k++) {
+        var rr = r + d.offsets[k][0], cc = c + d.offsets[k][1];
+        if (rr < 0 || cc < 0 || rr >= s.h || cc >= s.w) continue;
+        var v = a[rr * s.w + cc];
+        if (v !== v) continue;
+        total += Math.floor(v / MEAN_STEP + 0.5); count++;
+      }
+      return count ? f32(total / count * MEAN_STEP) : NaN;
+    }
+
+    // The model's features of the 30 m pixel (r, c) of the window: uhi.air_model_stats.derive and map_matrix.
+    function features(s, b, r, c) {
+      var f = {};
+      meta.radii_m.forEach(function (radius) {
+        var d = discs[radius], sfx = '_' + radius + 'm';
+        f['ndvi' + sfx] = discMean(s.ndvi, s, r, c, d);
+        parts.forEach(function (q) { f[q + sfx] = discMean(s[q], s, r, c, d); });
+        var sum = 0; // Python's sum(): 0, then each share added in 32 bits, in the order of SEALED_PARTS
+        sealed.forEach(function (q) { sum = f32(sum + f[q + sfx]); });
+        f['sealed' + sfx] = sum;
+      });
+      f.elevation_rel_1km = b.erel[r * s.w + c];
+      f.elevation_above_ref = f32(b.elevation[r * s.w + c] - ref);
+      return names.map(function (n) { return f32(f[n]); });
+    }
+
+    function predict(x) {
+      return models.map(function (m) {
+        var y = 0;
+        for (var i = 0; i < x.length; i++) y += f32(f32(x[i] - m.mean[i]) / m.scale[i]) * m.coef[i];
+        return y + m.intercept;
+      });
+    }
+
+    // The scenario tool's window around the rings (uhi.air_scenario.window_of): first row and column, rows and columns.
+    function windowOf(rings) {
+      var b = [Infinity, Infinity, -Infinity, -Infinity], m = meta.scenario_margin_m;
+      rings.forEach(function (ring) {
+        ring.forEach(function (p) { b = [Math.min(b[0], p[0]), Math.min(b[1], p[1]), Math.max(b[2], p[0]), Math.max(b[3], p[1])]; });
+      });
+      var c0 = Math.max(Math.floor((b[0] - m - x0) / px), 0), c1 = Math.min(Math.ceil((b[2] + m - x0) / px), W30);
+      var r0 = Math.max(Math.floor((b[3] + m - y0) / -px), 0), r1 = Math.min(Math.ceil((b[1] - m - y0) / -px), H30);
+      return { r0: r0, c0: c0, rows: r1 - r0, cols: c1 - c0 };
+    }
+
+    // Pixels whose centre lies in the rings, found on the window's own grid as the scenario tool does (its origin is
+    // not the city grid's, and a point right on an edge falls the same way only if it is computed from the same one).
+    function scanWindow(rings, win, size) {
+      var k = px / size, origin = { x0: x0 + win.c0 * px, y0: y0 - win.r0 * px, size: size, width: win.cols * k, height: win.rows * k };
+      return scanRings(rings, origin).map(function (run) { return [run[0] + win.r0 * k, run[1] + win.c0 * k, run[2] + win.c0 * k]; });
+    }
+
+    function run(rings, cover) {
+      var win = windowOf(rings), runs = scanWindow(rings, win, px / FINE), area = areaHa(rings);
+      if (!runs.length) return Promise.resolve({ cells: [], summary: summary([], area) });
+      var phase = FINE * win.r0; // the rows of houses are counted from the window's first row
+      var box = runs.reduce(function (u, run) {
+        return [Math.min(u[0], Math.floor(run[0] / FINE)), Math.max(u[1], Math.floor(run[0] / FINE)),
+                Math.min(u[2], Math.floor(run[1] / FINE)), Math.max(u[3], Math.floor((run[2] - 1) / FINE))];
+      }, [Infinity, -Infinity, Infinity, -Infinity]);
+      var m = 2 * reach + 1;
+      return prepare([box[0] - m, box[1] + m, box[2] - m, box[3] + m], runs, cover, phase).then(function (w) {
+        var s0 = w.s0, s1 = w.s1, lo = null, all = parts.concat(['ndvi']);
+        for (var r = 0; r < s0.h; r++) for (var c = 0; c < s0.w; c++) {
+          var k = r * s0.w + c, moved = false;
+          for (var q = 0; q < all.length && !moved; q++) {
+            var a = s0[all[q]][k], z = s1[all[q]][k];
+            moved = a !== z && (a === a || z === z);
+          }
+          if (!moved) continue;
+          lo = lo ? [Math.min(lo[0], r), Math.max(lo[1], r), Math.min(lo[2], c), Math.max(lo[3], c)] : [r, r, c, c];
+        }
+        if (!lo) return [];
+        var inside30 = {};
+        scanWindow(rings, win, px).forEach(function (run) {
+          for (var c = run[1]; c < run[2]; c++) inside30[run[0] * W30 + c] = true;
+        });
+        var cells = [];
+        for (var rr = Math.max(0, lo[0] - reach); rr <= Math.min(s0.h - 1, lo[1] + reach); rr++) {
+          for (var cc = Math.max(0, lo[2] - reach); cc <= Math.min(s0.w - 1, lo[3] + reach); cc++) {
+            var row = s0.row0 + rr, col = s0.col0 + cc;
+            if (row >= H30 || col >= W30 || !w.b.present[(rr * FINE) * w.b.w + cc * FINE]) continue;
+            var xb = features(s0, w.b, rr, cc), xa = features(s1, w.b, rr, cc), most = 0, ok = true;
+            for (var i = 0; i < xb.length; i++) {
+              if (xb[i] !== xb[i] || xa[i] !== xa[i]) { ok = false; break; }
+              most = Math.max(most, Math.abs(xa[i] - xb[i]));
+            }
+            if (!ok || !(most > meta.min_change)) continue;
+            cells.push(airCell(row, col, xb, xa, inside30[row * W30 + col]));
+          }
+        }
+        return cells;
+      }).then(function (cells) { return { cells: cells, summary: summary(cells, area) }; });
+    }
+
+    function airCell(row, col, xb, xa, inside) {
+      var pb = predict(xb), pa = predict(xa), n = pb.length - 1, change = pa[0] - pb[0], folds = [];
+      for (var j = 1; j <= n; j++) folds.push(pa[j] - pb[j]);
+      var mean = folds.reduce(function (a, v) { return a + v; }, 0) / n;
+      var sd = Math.sqrt(folds.reduce(function (a, v) { return a + (v - mean) * (v - mean); }, 0) / n);
+      var half = Math.sqrt(Math.pow(1.96 * sd, 2) + Math.pow(meta.error_c, 2)), outside = 0;
+      xa.forEach(function (v, i) { if (v < lim.low[i] - lim.tolerance || v > lim.high[i] + lim.tolerance) outside++; });
+      return { row: row, col: col, x: x0 + (col + 0.5) * px, y: y0 - (row + 0.5) * px, before_c: pb[0], change_c: change,
+               low_c: change - half, high_c: change + half, features_outside_training: outside, inside: !!inside };
+    }
+
+    function summary(cells, area) {
+      var out = { label: meta.label, area_ha: area, cells_changed: cells.length };
+      [['inside', true], ['around', false]].forEach(function (part) {
+        var some = cells.filter(function (c) { return c.inside === part[1]; });
+        if (!some.length) return;
+        var mean = function (key) { return some.reduce(function (s, c) { return s + c[key]; }, 0) / some.length; };
+        var strongest = some.reduce(function (best, c) { return Math.abs(c.change_c) > Math.abs(best.change_c) ? c : best; }, some[0]);
+        out[part[0]] = { cells: some.length, mean_change_c: mean('change_c'), mean_low_c: mean('low_c'), mean_high_c: mean('high_c'),
+                         strongest_change_c: strongest.change_c, before_c: mean('before_c') };
+      });
+      out.cells_outside_training_range = cells.filter(function (c) { return c.features_outside_training > 0; }).length;
+      if (!out.inside) out.note = 'The polygon holds no 30 m cell centre; its effect is spread over neighbours.';
+      return out;
+    }
+
+    return { run: run, predict: predict, meta: meta };
+  }
+
+  return { engine: engine, airEngine: airEngine, utm: utm, lonlatUtm: lonlatUtm, utm33: utm33, lonlat33: lonlat33,
+           ringsOf: ringsOf, areaHa: areaHa, scanRings: scanRings,
            pcg64: pcg64, choices: choices, LIMITS: LIMITS, drawnShape: drawnShape, cellTable: cellTable };
 });
