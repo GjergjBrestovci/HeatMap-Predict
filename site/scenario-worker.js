@@ -4,7 +4,8 @@
 
    In:  { warm: [[lon, lat], ...], city }           while corners are set: fetch the model, and the tiles the
                                                     shape will need first, so that less is left to load at "Done"
-        { id, corners: [[lon, lat], ...], cover, city }   a shape to compute (checked by the page)
+        { id, shape: [{ kind, corners }, ...], cover, city }   a shape to compute (checked by the page): its outline,
+                                                    cut-outs ("hole") and further parts ("part")
    Out: { id, progress: { stage: 'model' | 'tiles' | 'cells', done, total } }   for tiles: bytes still on their
                                                     way when the shape was asked for, and those it asked for since
         { id, result: { summary, table } }          table: the cells as the page draws them
@@ -95,7 +96,7 @@ onmessage = function (event) {
   job = { asked: bytes.asked, arrived: bytes.arrived, waiting: bytes.asked - bytes.arrived };
   say({ stage: 'model', done: 0, total: 1 });
   load(m.city).then(function (c) {
-    var shape = HeatScenario.drawnShape(m.corners, null, null, c.zone);
+    var shape = HeatScenario.drawnShape(m.shape || m.corners, null, null, c.zone); // rings {kind, corners}, or one ring
     if (!shape.ok) throw new Error('shape');
     if (bytes.asked > bytes.arrived) sayTiles(); // tiles fetched ahead are still on their way
     return c.engine.run(shape.rings, m.cover).then(function (result) {

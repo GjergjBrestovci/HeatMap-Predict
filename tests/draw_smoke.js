@@ -305,6 +305,68 @@ async function waitResult(p) {
   check('keyboard edit page: no errors', g.errors.length === 0, g.errors);
   await g.close();
 
+  // ---------------------------------------------------------------- cut-out areas and further parts
+  const ringsOf = h => h.split('&corners=')[1].split('&')[0].split('~');
+  const hp = await page(browser, { width: 1280, height: 800 }, '#at=15.5/48.2160/16.3930');
+  await hp.click('#draw-start');
+  b = await mapBox(hp);
+  const at = (dx, dy) => hp.mouse.click(b.x + b.width / 2 + dx, b.y + b.height / 2 + dy);
+  for (const [dx, dy] of [[-120, -100], [120, -100], [120, 100], [-120, 100]]) await at(dx, dy);
+  await hp.click('#draw-hole');
+  check('cut-out: the bar says what is drawn now', /Now: cut-out 1\. Corners: 0\./.test(await hint(hp)), await hint(hp));
+  for (const [dx, dy] of [[-40, -30], [40, -30], [40, 30], [-40, 30]]) await at(dx, dy);
+  await hp.click('#draw-done');
+  await waitResult(hp);
+  const holeHash = await hp.evaluate(() => location.hash), holeNote = await note(hp);
+  const holeHa = Number(holeNote.match(/, ([\d.]+) ha\./)[1]);
+  check('cut-out (mouse): computed, and the link carries it', ringsOf(holeHash).length === 2 && ringsOf(holeHash)[1].startsWith('h:'), holeHash);
+  // the same outline without the cut-out is larger by the cut-out's area
+  await hp.click('#draw-start');
+  b = await mapBox(hp);
+  for (const [dx, dy] of [[-120, -100], [120, -100], [120, 100], [-120, 100]]) await at(dx, dy);
+  await hp.click('#draw-part');
+  check('part: the bar says what is drawn now', /Now: part 2\./.test(await hint(hp)), await hint(hp));
+  for (const [dx, dy] of [[160, -60], [260, -60], [260, 60], [160, 60]]) await at(dx, dy);
+  await hp.click('#draw-done');
+  await waitResult(hp);
+  const partHash = await hp.evaluate(() => location.hash), partHa = Number((await note(hp)).match(/, ([\d.]+) ha\./)[1]);
+  check('part (mouse): computed, the link carries it, and it adds area', ringsOf(partHash).length === 2 && ringsOf(partHash)[1].startsWith('p:') &&
+        partHa > holeHa, { partHash, holeHa, partHa });
+  // a cut-out outside the shape is refused, with its reason
+  await hp.click('#draw-start');
+  b = await mapBox(hp);
+  for (const [dx, dy] of [[-120, -100], [0, -100], [0, 0], [-120, 0]]) await at(dx, dy);
+  await hp.click('#draw-hole');
+  for (const [dx, dy] of [[60, 40], [120, 40], [120, 90]]) await at(dx, dy);
+  await hp.click('#draw-done');
+  check('cut-out outside the shape: refused, with its reason', /A cut-out area must lie inside a part/.test(await hint(hp)), await hint(hp));
+  await hp.click('#draw-cancel');
+  check('rings page: no errors', hp.errors.length === 0, hp.errors);
+  await hp.close();
+  // the link of the shape with a cut-out gives the same note
+  const hl = await page(browser, { width: 1280, height: 800 }, holeHash);
+  await waitResult(hl);
+  check('cut-out: the link gives the same note', await note(hl) === holeNote, { first: holeNote, again: await note(hl) });
+  await hl.close();
+  // the keyboard, in German: an outline with the arrow keys, then a cut-out inside it
+  const gk = await page(browser, { width: 1280, height: 800 }, '#lang=de&at=16/48.2160/16.3930');
+  await gk.focus('#draw-start'); await gk.keyboard.press('Enter');
+  // each press waits for the map's pan to end (a quarter second), so that every step is a whole one
+  for (const keys of moves) { for (const key of keys) { await gk.keyboard.press(key); await gk.waitForTimeout(400); } await gk.keyboard.press('Enter'); }
+  await gk.focus('#draw-hole'); await gk.keyboard.press('Enter');
+  check('keyboard: after "cut out", the map has the focus', await gk.evaluate(() => document.activeElement === document.getElementById('map')));
+  for (const keys of [['ArrowUp', 'ArrowRight'], ['ArrowRight'], ['ArrowUp']]) {
+    for (const key of keys) { await gk.keyboard.press(key); await gk.waitForTimeout(400); }
+    await gk.keyboard.press('Enter');
+  }
+  check('keyboard (German): the bar names the cut-out', /Jetzt: Aussparung 1\. Ecken: 3\./.test(await hint(gk)), await hint(gk));
+  await gk.focus('#draw-done'); await gk.keyboard.press('Enter');
+  await waitResult(gk);
+  check('cut-out (keyboard, German): computed', /Gezeichnete Fläche/.test(await note(gk)) &&
+        ringsOf(await gk.evaluate(() => location.hash))[1].startsWith('h:'), await note(gk));
+  check('keyboard rings page: no errors', gk.errors.length === 0, gk.errors);
+  await gk.close();
+
   // ---------------------------------------------------------------- a browser that cannot unpack the files
   for (const lang of ['en', 'de']) {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
@@ -432,6 +494,19 @@ async function waitResult(p) {
     check('edit (touch): the dragged corner moved, and the address follows', after.split(';').length === 5 && !after.split(';').includes(third(before)),
           { before, after });
     check('phone edit: no errors', fromLink.errors.length === 0, fromLink.errors);
+    // a finger: a further part
+    await fromLink.locator('#sheet-toggle').tap().catch(() => {});
+    await fromLink.locator('#draw-start').scrollIntoViewIfNeeded();
+    await fromLink.tap('#draw-start');
+    b = await mapBox(fromLink);
+    for (const [dx, dy] of [[-120, -150], [-20, -150], [-20, -50], [-120, -50]]) await fromLink.tap('#map', { position: { x: b.width / 2 + dx, y: b.height / 2 + dy } });
+    await fromLink.tap('#draw-part');
+    for (const [dx, dy] of [[30, -150], [130, -150], [130, -50]]) await fromLink.tap('#map', { position: { x: b.width / 2 + dx, y: b.height / 2 + dy } });
+    await fromLink.screenshot({ path: path.join(SHOTS, 'draw-phone-part.png') });
+    await fromLink.tap('#draw-done');
+    await waitResult(fromLink);
+    check('part (touch): computed, and the link carries it', ringsOf(await fromLink.evaluate(() => location.hash))[1].startsWith('p:'));
+    check('phone rings: no errors', fromLink.errors.length === 0, fromLink.errors);
     check('phone: no errors', ph.errors.length === 0, ph.errors);
   }
   await browser.close();

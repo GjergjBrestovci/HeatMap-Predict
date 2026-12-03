@@ -211,7 +211,14 @@ window.HEAT_TEXTS = {
    "draw.airLabel": "Air at night, transferred from other cities.",
    "draw.todayAfterAir": "Today the cells inside stand at {before} °C against the mean of Zurich's sensor network, after the change at {after} °C.",
    "draw.airFoot": "Air at 2–3 m on hot, calm, clear nights, from a model trained on Zurich's street sensors: a comparison of places, not a forecast.",
-   "draw.rowAir": "Shape {n}, {change}, Zurich at night"
+   "draw.rowAir": "Shape {n}, {change}, Zurich at night",
+   "draw.ring.outer": "the outline",
+   "draw.ring.hole": "cut-out {n}",
+   "draw.ring.part": "part {n}",
+   "draw.drawing": "Now: {ring}.",
+   "draw.started.hole": "Cutting out an area: set its corners inside the shape.",
+   "draw.started.part": "A further part: set its corners beside the shape.",
+   "draw.why.hole": "A cut-out area must lie inside a part, and no part or cut-out may lie inside another."
   }
  },
  "de": {
@@ -421,7 +428,14 @@ window.HEAT_TEXTS = {
    "draw.airLabel": "Luft in der Nacht, aus anderen Städten übertragen.",
    "draw.todayAfterAir": "Heute liegen die Zellen innerhalb bei {before} °C gegenüber dem Mittel des Zürcher Sensornetzes, nach der Änderung bei {after} °C.",
    "draw.airFoot": "Luft in 2–3 m Höhe in heißen, windstillen, klaren Nächten, aus einem Modell, das an den Zürcher Straßensensoren gelernt hat: ein Vergleich von Orten, keine Vorhersage.",
-   "draw.rowAir": "Fläche {n}, {change}, Zürich in der Nacht"
+   "draw.rowAir": "Fläche {n}, {change}, Zürich in der Nacht",
+   "draw.ring.outer": "der Umriss",
+   "draw.ring.hole": "Aussparung {n}",
+   "draw.ring.part": "Teil {n}",
+   "draw.drawing": "Jetzt: {ring}.",
+   "draw.started.hole": "Eine Fläche aussparen: ihre Ecken innerhalb der Fläche setzen.",
+   "draw.started.part": "Ein weiterer Teil: seine Ecken neben der Fläche setzen.",
+   "draw.why.hole": "Eine Aussparung muss innerhalb eines Teils liegen, und kein Teil und keine Aussparung darf in einer anderen liegen."
   },
   "page": {
    "skip.search": "Zur Ortssuche springen",
@@ -571,7 +585,9 @@ window.HEAT_TEXTS = {
    "draw.delete": "Ecke löschen",
    "draw.insert": "Danach eine Ecke einfügen",
    "draw.edit": "Die Ecken dieser Fläche ändern",
-   "draw.limit.zurich": "<strong>In Zürich</strong> rechnet das Werkzeug mit dem Modell für die Nachtluft: die Luft in 2–3 m Höhe in heißen, windstillen, klaren Nächten, in Zellen von 30 m, gelernt an den Straßensensoren der Stadt. Seine Spanne ist breiter, weil sie den typischen Fehler des Modells enthält (<span data-n=\"air_band\"></span> °C), und das Modell stammt aus einer einzigen Stadt: Die Reihenfolge der Orte trägt weiter als die Größe der Unterschiede. „Verbaut“ heißt dort: je 50 m eine Reihe aus 20 m Haus, 10 m Weg und 20 m Rasen."
+   "draw.limit.zurich": "<strong>In Zürich</strong> rechnet das Werkzeug mit dem Modell für die Nachtluft: die Luft in 2–3 m Höhe in heißen, windstillen, klaren Nächten, in Zellen von 30 m, gelernt an den Straßensensoren der Stadt. Seine Spanne ist breiter, weil sie den typischen Fehler des Modells enthält (<span data-n=\"air_band\"></span> °C), und das Modell stammt aus einer einzigen Stadt: Die Reihenfolge der Orte trägt weiter als die Größe der Unterschiede. „Verbaut“ heißt dort: je 50 m eine Reihe aus 20 m Haus, 10 m Weg und 20 m Rasen.",
+   "draw.hole": "Eine Fläche aussparen",
+   "draw.part": "Einen weiteren Teil hinzufügen"
   },
   "attributes": {
    "panel.label": "Ebenen und Ergebnisse",

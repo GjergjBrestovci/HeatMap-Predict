@@ -120,7 +120,8 @@ def test_built_over_draws_the_covers_as_numpy_does():
 def test_prepared_sites_drawn_corner_for_corner_give_the_committed_numbers():
     """The draw path: corners in longitude and latitude, the page's checks, back to the grid, the engine, the cell table.
 
-    car_park-17197 has a corner half a metre beyond the page's simplified city line: it must still be taken.
+    car_park-17197 has a corner half a metre beyond the page's simplified city line: it must still be taken. Schönbrunn
+    (park-3) has holes and park-5 several parts: drawn as cut-out areas and further parts, they give their numbers too.
     """
     sites = SAMPLE + ["car_park-17197"]
     run = subprocess.run([NODE, str(CHECK), "--drawn", "--sites", ",".join(sites)], capture_output=True, text=True,
@@ -128,7 +129,7 @@ def test_prepared_sites_drawn_corner_for_corner_give_the_committed_numbers():
     assert run.returncode == 0, run.stderr
     out = json.loads(run.stdout)
     drawable = {r["site"] for r in out["results"]}
-    assert {s for s, why in out["refused"].items() if why != "parts or holes"} == set()
+    assert out["refused"] == {}
     assert drawable == set(sites) - {s for s in out["refused"]} and "car_park-17197" in drawable
     assert out["within"] == out["scenarios"] == 2 * len(drawable) and out["same_cells"] == out["scenarios"]
     assert out["worst_cell_c"] <= ROUNDING_C and out["worst_summary_c"] <= ROUNDING_C
@@ -205,9 +206,9 @@ def test_a_drawn_shape_can_be_passed_on_as_a_link_and_its_limits_are_said():
     script = (ROOT / "site" / "app.js").read_text(encoding="utf-8")
     texts = json.loads((ROOT / "site" / "texts.js").read_text(encoding="utf-8").split("window.HEAT_TEXTS = ", 1)[1].rstrip().rstrip(";"))
     # the link: corners kept to 0.000001° as they are set, so that the link holds exactly the corners computed
-    assert "draw.corners.push([sixth(latlng.lng), sixth(latlng.lat)]);" in script
-    assert "'&draw=' + s.cover + '&corners='" in script and "drawn: readDrawn(found)," in script
-    assert "MAX_LINK_CORNERS = 200" in script and "COVERS = ['trees', 'lawn', 'housing', 'car_park']" in script
+    assert "ring().corners.push([sixth(latlng.lng), sixth(latlng.lat)]);" in script
+    assert "'&draw=' + s.cover + '&corners=' + s.rings.map(" in script and "drawn: readDrawn(found)," in script
+    assert "MAX_LINK_CORNERS = 400" in script and "RING_MARK = { hole: 'h:', part: 'p:' }" in script and "COVERS = ['trees', 'lawn', 'housing', 'car_park']" in script
     assert re.search(r'<button class="link draw-share" type="button" id="draw-share" data-i18n="draw.share" hidden>', html)
     assert re.search(r'<input class="draw-link" id="draw-link" type="text" readonly hidden aria-label="[^"]+" data-i18n-aria-label="draw.linkLabel">', html)
     assert 'id="draw-link-status" role="status"' in html
@@ -251,7 +252,7 @@ def test_cells_can_be_read_without_a_pointer_and_drawn_shapes_are_listed():
         assert set(re.findall(r"\{(\w+)\}", texts[lang]["ui"]["cell.read"])) == {"before", "after", "change", "low", "high"}
     # the drawn shapes in the tables, and another cover computes the same corners again
     assert 'id="details-drawn" hidden' in html and 'id="table-drawn"' in html and "'table-drawn'" in script
-    assert "if (!draw.on && s && s.drawn && input.checked && input.value !== s.cover) computeDrawn(s.corners, input.value, false, s.city);" in script
+    assert "if (!draw.on && s && s.drawn && input.checked && input.value !== s.cover) computeDrawn(s.rings, input.value, false, s.city);" in script
 
 
 def test_the_draw_tool_is_tested_in_a_browser_on_every_run():
@@ -266,7 +267,7 @@ def test_the_corners_of_a_drawn_shape_can_be_edited_with_a_pointer_and_without()
     css = (ROOT / "site" / "style.css").read_text(encoding="utf-8")
     texts = json.loads((ROOT / "site" / "texts.js").read_text(encoding="utf-8").split("window.HEAT_TEXTS = ", 1)[1].rstrip().rstrip(";"))
     for button in ("draw-delete", "draw-insert"):
-        assert re.search(rf'<button type="button" id="{button}" data-i18n="[\w.]+" disabled>', html), button
+        assert re.search(rf'<button type="button" id="{button}" data-i18n="[\w.]+" hidden>', html), button  # shown with a selected corner
     assert re.search(r'<button class="link draw-share" type="button" id="draw-edit" data-i18n="draw.edit" hidden>', html)
     # corners: draggable markers that Tab reaches first, 44 px targets, moved by the arrow keys; Delete and + on them
     assert "pane: 'corners', draggable: true, keyboard: true" in script and "iconSize: [44, 44]" in script

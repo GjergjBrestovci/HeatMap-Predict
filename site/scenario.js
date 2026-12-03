@@ -150,35 +150,65 @@
     return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
   }
 
-  /* The corners a reader set ([lon, lat], in order, not closed) as a shape the engine takes, or why not:
-     `reason` is "corners" (fewer than three), "crossing" (edges cross each other), "outside" (a corner lies in
-     `city`, a ring of [lon, lat], nor within LIMITS.city_margin_m of it), "small" or "big" (see LIMITS). */
-  function drawnShape(corners, city, limits, zone) {
+  function signedArea(ring) {  // closed ring; positive when its corners turn anticlockwise (x east, y north)
+    var s = 0;
+    for (var i = 0; i + 1 < ring.length; i++) s += ring[i][0] * ring[i + 1][1] - ring[i + 1][0] * ring[i][1];
+    return s / 2;
+  }
+
+  /* A shape a reader drew, as rings the engine takes, or why not. `shape` is the corners of one ring ([lon, lat], in
+     order, not closed), or a list of rings {kind, corners}: "outer" (the outline), "hole" (an area cut out of a part)
+     and "part" (a further part). `reason` is "corners" (a ring with fewer than three), "crossing" (edges cross, within
+     a ring or between two), "hole" (a cut-out not inside a part, or a part or cut-out inside another), "outside"
+     (a corner lies in `city`, a ring of [lon, lat], nor within LIMITS.city_margin_m of it), "small" or "big" (the
+     area without the cut-outs, see LIMITS). The rings come back closed, parts anticlockwise and cut-outs clockwise,
+     so that their signed areas add up to the shape's. */
+  function drawnShape(shape, city, limits, zone) {
     limits = limits || LIMITS;
     var project = !zone || zone === 33 ? utm33 : utm(zone);
-    if (corners.length < 3) return { ok: false, reason: 'corners' };
-    var ring = corners.map(function (c) { return project(c[0], c[1]); });
-    ring.push(ring[0]);
-    var area = areaHa([ring]);
-    var n = ring.length - 1;
-    for (var i = 0; i < n; i++) {
-      for (var j = i + 2; j < n; j++) {
-        if (i === 0 && j === n - 1) continue;  // the first and the last edge share a corner
-        if (crosses(ring[i], ring[i + 1], ring[j], ring[j + 1])) return { ok: false, reason: 'crossing', area_ha: area };
+    var parts = shape.length && typeof shape[0][0] === 'number' ? [{ kind: 'outer', corners: shape }] : shape;
+    if (!parts.length || parts.some(function (p) { return p.corners.length < 3; })) return { ok: false, reason: 'corners' };
+    var rings = parts.map(function (p) {
+      var ring = p.corners.map(function (c) { return project(c[0], c[1]); });
+      ring.push(ring[0]);
+      var a = signedArea(ring);
+      return (p.kind === 'hole') === (a > 0) ? ring.slice().reverse() : ring;
+    });
+    var area = rings.reduce(function (s, r) { return s + signedArea(r); }, 0) / 1e4;
+    // no two edges cross: within a ring (neighbours share a corner) and between rings
+    var edges = [];
+    rings.forEach(function (r, k) { for (var i = 0; i + 1 < r.length; i++) edges.push([k, i, r[i], r[i + 1], r.length - 1]); });
+    for (var a1 = 0; a1 < edges.length; a1++) {
+      var e = edges[a1];
+      for (var b1 = a1 + 1; b1 < edges.length; b1++) {
+        var f = edges[b1];
+        if (e[0] === f[0] && (f[1] === e[1] + 1 || (e[1] === 0 && f[1] === e[4] - 1))) continue;
+        if (crosses(e[2], e[3], f[2], f[3])) return { ok: false, reason: 'crossing', area_ha: area };
       }
+    }
+    // a cut-out lies in one part and in no other cut-out; a part lies in no other part
+    for (var k = 0; k < rings.length; k++) {
+      var p0 = rings[k][0], inParts = 0, inHoles = 0;
+      for (var j = 0; j < rings.length; j++) {
+        if (j === k || !insideRing(rings[j], p0[0], p0[1])) continue;
+        if (parts[j].kind === 'hole') inHoles++; else inParts++;
+      }
+      if (parts[k].kind === 'hole' ? inParts !== 1 || inHoles : inParts || inHoles) return { ok: false, reason: 'hole', area_ha: area };
     }
     if (city) {
       if (cityCache.ring !== city || cityCache.zone !== zone) {
         cityCache.ring = city; cityCache.zone = zone; cityCache.utm = city.map(function (c) { return project(c[0], c[1]); });
       }
-      var away = corners.some(function (c, k) {
-        return !insideRing(city, c[0], c[1]) && !nearRing(cityCache.utm, ring[k], limits.city_margin_m);
+      var away = parts.some(function (p) {
+        return p.corners.some(function (c) {
+          return !insideRing(city, c[0], c[1]) && !nearRing(cityCache.utm, project(c[0], c[1]), limits.city_margin_m);
+        });
       });
       if (away) return { ok: false, reason: 'outside', area_ha: area };
     }
     if (area < limits.min_ha) return { ok: false, reason: 'small', area_ha: area };
     if (area > limits.max_ha) return { ok: false, reason: 'big', area_ha: area };
-    return { ok: true, rings: [ring], area_ha: area };
+    return { ok: true, rings: rings, area_ha: area };
   }
 
   /* The cells of a result as the page draws them (uhi.site_export.cell_table): rows of [lon, lat, before,
