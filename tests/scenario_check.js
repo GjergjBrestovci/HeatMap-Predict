@@ -2,7 +2,7 @@
    fitted model wrote through uhi/scenario.py: every site and cover of results/what_if/summary.csv,
    run from the outlines in results/what_if/sites.geojson and the files in site/data/model.
 
-   node tests/scenario_check.js [--sites a,b,...] [--tolerance 0.05] [--rounded] [--drawn] [--sizes]
+   node tests/scenario_check.js [--sites a,b,...] [--tolerance 0.05] [--rounded] [--drawn] [--sizes] [--no-water]
    prints one JSON object: per scenario the worst difference of every column, the cells that one side
    has and the other has not, and whether it matches within the tolerance; and a summary over all.
    tests/test_scenario_js.py runs it on a few sites; on all 304 it takes a few minutes. */
@@ -40,15 +40,21 @@ const meta = JSON.parse(fs.readFileSync(path.join(MODEL, 'model.json'), 'utf8'))
 const trees = zlib.gunzipSync(fs.readFileSync(path.join(MODEL, meta.trees.file)));
 const tileFile = (r, c) => path.join(MODEL, meta.layers.folder, `r${String(r).padStart(2, '0')}c${String(c).padStart(2, '0')}.bin.gz`);
 // With --sizes, every scenario gets an engine of its own, as a reader's first shape does, and the bytes it
-// fetches are counted: model.json, the trees and the tiles, as they lie on the server.
+// fetches are counted: model.json, the trees, the tiles and, when a shape changes water, water.bin.gz.
 const sizes = args.includes('--sizes');
+// With --no-water the engine goes without water.bin.gz, as before it existed: the tiles within 2 km of removed water.
+const useWater = !args.includes('--no-water') && meta.water;
 const fixedBytes = fs.statSync(path.join(MODEL, 'model.json')).size + fs.statSync(path.join(MODEL, meta.trees.file)).size;
 let fetched = 0;
 const fresh = () => S.engine(meta, new Uint8Array(trees), (r, c) => {
   const packed = fs.readFileSync(tileFile(r, c));
   fetched += packed.length;
   return new Uint8Array(zlib.gunzipSync(packed));
-});
+}, useWater ? () => {
+  const packed = fs.readFileSync(path.join(MODEL, meta.water.file));
+  fetched += packed.length;
+  return new Uint8Array(zlib.gunzipSync(packed));
+} : null);
 const shared = fresh();
 
 // The outlines as uhi.what_if ran them: in UTM 33N at full precision (tests/data). With --rounded, those of

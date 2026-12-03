@@ -358,8 +358,24 @@ def check(models: list, trees: dict, blob: bytes, X: np.ndarray) -> dict:
     return {"rows": int(len(rows)), "worst_difference_c": worst, "worst_difference_of_the_mean_c": mean}
 
 
+def water_bytes(layers: dict, features: dict) -> tuple[bytes, dict]:
+    """The water of the whole grid in one small file: every 90 m cell's distance to water as the model was given it
+    (32-bit, row by row) and, per 30 m pixel, whether it is at least half water (one byte, 1 or 0).
+
+    A shape that takes water away changes the distance up to 2 km off. With this file the page finds the cells
+    whose nearest water was removed, and their new distance, without the tiles around them: it searches this map
+    with the shape's own changes applied, as SciPy's distance transform searches the whole grid.
+    """
+    dist = features["water_dist_m"].astype("<f4")
+    water = (ft.cover_fractions(layers["cover"])["water"] >= 0.5).astype("u1")
+    entry = {"file": "water.bin.gz", "cells": list(dist.shape), "pixels": list(water.shape),
+             "layout": [{"name": "water_dist_m", "type": "f4", "values": int(dist.size)},
+                        {"name": "water", "type": "u1", "values": int(water.size)}]}
+    return dist.tobytes() + water.tobytes(), entry
+
+
 def write(bundle: dict, layers: dict, wanted: list[tuple[int, int]], out: Path) -> dict:
-    """`model.json`, `trees.bin.gz` and the tiles in `out`; returns what `model.json` holds."""
+    """`model.json`, `trees.bin.gz`, `water.bin.gz` and the tiles in `out`; returns what `model.json` holds."""
     out.mkdir(parents=True, exist_ok=True)
     features = ft.build_features(layers)
     X = ft.matrix(features, bundle["features"])
@@ -367,7 +383,11 @@ def write(bundle: dict, layers: dict, wanted: list[tuple[int, int]], out: Path) 
     packed = gzip.compress(blob, compresslevel=9, mtime=0)  # no time stamp: the same model gives the same file
     (out / "trees.bin.gz").write_bytes(packed)
     trees.update(file="trees.bin.gz", compressed_bytes=len(packed), sha256=hashlib.sha256(blob).hexdigest())
-    meta = {"format": FORMAT, "trees": trees, "check": check(bundle["models"], trees, blob, X),
+    water, water_entry = water_bytes(layers, features)
+    packed_water = gzip.compress(water, compresslevel=9, mtime=0)
+    (out / water_entry["file"]).write_bytes(packed_water)
+    water_entry.update(bytes=len(water), compressed_bytes=len(packed_water), sha256=hashlib.sha256(water).hexdigest())
+    meta = {"format": FORMAT, "trees": trees, "check": check(bundle["models"], trees, blob, X), "water": water_entry,
             "layers": write_tiles(layers, features, wanted, out), **describe(bundle)}
     (out / "model.json").write_text(json.dumps(meta, ensure_ascii=False, separators=(",", ":"), sort_keys=True) + "\n",
                                     encoding="utf-8")

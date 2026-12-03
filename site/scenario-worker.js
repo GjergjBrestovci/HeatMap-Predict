@@ -65,8 +65,19 @@ function load(name) {
       city.sizes = {};
       meta.layers.tiles.forEach(function (rc, i) { city.sizes[tileName(rc[0], rc[1])] = meta.layers.sizes ? meta.layers.sizes[i] : 0; });
       if (city === CITIES.zurich) return { engine: HeatScenario.airEngine(meta, getter(city)), meta: meta, zone: meta.utm_zone, cellM: city.cellM };
+      // the water of the whole grid, fetched only for a shape that adds or takes away water; counted as tiles are
+      var getWater = meta.water ? function () {
+        var size = meta.water.compressed_bytes || 0;
+        bytes.asked += size;
+        sayTiles();
+        return fetch(city.base + meta.water.file).then(bytesOf).then(function (b) {
+          bytes.arrived += size;
+          sayTiles();
+          return b;
+        }, function (error) { bytes.arrived += size; throw error; });
+      } : null;
       return fetch(city.base + meta.trees.file).then(bytesOf).then(function (trees) {
-        return { engine: HeatScenario.engine(meta, trees, getter(city)), meta: meta, zone: 33, cellM: city.cellM };
+        return { engine: HeatScenario.engine(meta, trees, getter(city), getWater), meta: meta, zone: 33, cellM: city.cellM };
       });
     });
     city.ready.catch(function () { city.ready = null; }); // a failed load is tried again with the next shape
