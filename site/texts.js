@@ -187,7 +187,11 @@ window.HEAT_TEXTS = {
    "draw.failed.nogzip": "This browser cannot unpack the model files. A current browser can.",
    "draw.failed.run": "The computation failed. Please draw the shape again.",
    "draw.noWorker": "This browser cannot run the model in the background, so the drawing tool is off.",
-   "draw.empty": "No 10 m pixel has its centre inside this shape, so nothing changes. Press “Draw a shape on the map” to make it wider."
+   "draw.empty": "No 10 m pixel has its centre inside this shape, so nothing changes. Press “Draw a shape on the map” to make it wider.",
+   "draw.copied": "Link copied. Whoever opens it sees the same shape, computed again in their own browser.",
+   "draw.copyHand": "The link stands in the field above: copy it from there.",
+   "draw.linkBad": "The shape of this link cannot be computed. {why}",
+   "draw.linkBroken": "The shape in this link is incomplete or damaged, so nothing was computed."
   }
  },
  "de": {
@@ -373,7 +377,11 @@ window.HEAT_TEXTS = {
    "draw.failed.nogzip": "Dieser Browser kann die Dateien des Modells nicht entpacken. Ein aktueller Browser kann es.",
    "draw.failed.run": "Die Berechnung ist fehlgeschlagen. Bitte die Fläche noch einmal zeichnen.",
    "draw.noWorker": "Dieser Browser kann das Modell nicht im Hintergrund rechnen; das Zeichnen ist daher aus.",
-   "draw.empty": "Kein Pixel von 10 m hat seinen Mittelpunkt in dieser Fläche, also ändert sich nichts. „Eine Fläche auf der Karte zeichnen“ drücken, um sie breiter zu machen."
+   "draw.empty": "Kein Pixel von 10 m hat seinen Mittelpunkt in dieser Fläche, also ändert sich nichts. „Eine Fläche auf der Karte zeichnen“ drücken, um sie breiter zu machen.",
+   "draw.copied": "Link kopiert. Wer ihn öffnet, sieht dieselbe Fläche, im eigenen Browser neu berechnet.",
+   "draw.copyHand": "Der Link steht im Feld darüber: von dort kopieren.",
+   "draw.linkBad": "Die Fläche dieses Links lässt sich nicht berechnen. {why}",
+   "draw.linkBroken": "Die Fläche in diesem Link ist unvollständig oder beschädigt; es wurde nichts berechnet."
   },
   "page": {
    "skip.search": "Zur Ortssuche springen",
@@ -507,11 +515,16 @@ window.HEAT_TEXTS = {
    "draw.cover.housing": "verbaut, so wie Wien auf Grünland baut",
    "draw.cover.car_park": "ein Parkplatz",
    "draw.start": "Eine Fläche auf der Karte zeichnen",
-   "draw.rules": "Zwischen 0,1 und 400 ha, jede Ecke innerhalb Wiens. Die erste Fläche lädt Modell und Karte, meist 1 bis 2 MB, ein großer Park mit Wasser bis zu 9 MB. Jedes Ergebnis liest sich wie die der vorbereiteten Orte, mit seiner Spanne und den Grenzen oben.",
+   "draw.rules": "Zwischen 0,1 und 400 ha, jede Ecke innerhalb Wiens. Die erste Fläche lädt Modell und Karte, meist 1 bis 2 MB, ein großer Park mit Wasser bis zu 9 MB. Jedes Ergebnis liest sich wie die der vorbereiteten Orte, mit seiner Spanne und diesen Grenzen:",
    "draw.add": "Ecke beim Kreuz",
    "draw.undo": "Zurück",
    "draw.done": "Fertig",
-   "draw.cancel": "Abbrechen"
+   "draw.cancel": "Abbrechen",
+   "draw.share": "Link zu dieser Fläche kopieren",
+   "draw.limit.what": "<strong>Was es über die eigene Fläche sagt.</strong> Wie ihre Oberfläche an einem Sommervormittag im Vergleich zu Orten in Wien wäre, die schon so aussehen wie die neue Bedeckung, je Zelle von 90 m, mit einer Spanne. Nicht die Luft, nicht die Nacht, keine Vorhersage; und ein neuer Park ist jahrelang nicht so grün.",
+   "draw.limit.small": "<strong>Kleine und schmale Flächen.</strong> Das Modell sieht Zellen von 90 m. Eine Fläche von ein, zwei Zellen oder ein schmaler Streifen mischt sich mit dem, was um sie herum liegt; unter etwa 1 ha ist die Änderung meist kleiner als die Spanne. Wo die Spanne über null hinweg reicht, kann das Modell die Änderung nicht von keiner unterscheiden.",
+   "draw.limit.beyond": "<strong>Jenseits dessen, was es gesehen hat.</strong> Wo der neue Aufbau einer Zelle außerhalb von allem liegt, was das Modell beim Trainieren gesehen hat (ein ganzer großer Park als Asphalt etwa), hat die Zelle einen dunklen gestrichelten Rand. Dort antwortet das Modell wie für die extremsten Orte, die es kennt; die wirkliche Änderung kann größer oder kleiner sein.",
+   "draw.limit.built": "<strong>Verbaut</strong> heißt: so gebaut, wie Wien seit 2014 auf Grünland gebaut hat, Häuser, Wege und Rasen in dieser Mischung verstreut. Die Streuung ist fest, dieselbe Fläche gibt also immer dieselbe Antwort; in einer kleinen Fläche verschiebt sie die Zahl aber selbst. Die Richtung ist sicherer als die Größe."
   },
   "attributes": {
    "panel.label": "Ebenen und Ergebnisse",
@@ -525,7 +538,8 @@ window.HEAT_TEXTS = {
    "search.list": "Gefundene Orte",
    "legend.label": "Farbskala der Karte",
    "legend.bands": "Nur einen Temperaturbereich zeigen",
-   "draw.bar": "Eine Fläche zeichnen"
+   "draw.bar": "Eine Fläche zeichnen",
+   "draw.linkLabel": "Link zu dieser Fläche"
   },
   "names": {
    "places": {

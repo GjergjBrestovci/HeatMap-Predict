@@ -344,6 +344,11 @@ summary { padding: 8px 0; min-height: var(--tap); cursor: pointer; }
 }
 .action:disabled { opacity: .5; cursor: not-allowed; }
 .draw-status:empty { display: none; }
+#draw-link-status:empty { display: none; }
+.draw-share { display: block; margin-top: 8px; min-height: var(--tap); }
+.draw-link { display: block; width: 100%; margin-top: 8px; min-height: var(--tap); padding: 4px 8px; font: inherit; font-size: 14px;
+  color: var(--ink); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px; }
+.draw-link[hidden] { display: none; }
 .draw-bar {
   position: absolute; z-index: 1050; left: 50%; bottom: 36px; transform: translateX(-50%); width: min(560px, calc(100% - 20px));
   padding: 8px 12px; background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 8px;

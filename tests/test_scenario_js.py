@@ -198,3 +198,23 @@ def test_the_page_offers_drawing_to_every_reader():
     assert "importScripts('scenario.js')" in worker and "new Worker('scenario-worker.js')" in script
     assert "dashArray: beyond ? '3 2' : null" in script  # cells beyond the training range: an edge, not a colour
 
+
+
+def test_a_drawn_shape_can_be_passed_on_as_a_link_and_its_limits_are_said():
+    html = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
+    script = (ROOT / "site" / "app.js").read_text(encoding="utf-8")
+    texts = json.loads((ROOT / "site" / "texts.js").read_text(encoding="utf-8").split("window.HEAT_TEXTS = ", 1)[1].rstrip().rstrip(";"))
+    # the link: corners kept to 0.000001° as they are set, so that the link holds exactly the corners computed
+    assert "draw.corners.push([sixth(latlng.lng), sixth(latlng.lat)]);" in script
+    assert "'&draw=' + s.cover + '&corners='" in script and "drawn: readDrawn(found)," in script
+    assert "MAX_LINK_CORNERS = 200" in script and "COVERS = ['trees', 'lawn', 'housing', 'car_park']" in script
+    assert re.search(r'<button class="link draw-share" type="button" id="draw-share" data-i18n="draw.share" hidden>', html)
+    assert re.search(r'<input class="draw-link" id="draw-link" type="text" readonly hidden aria-label="[^"]+" data-i18n-aria-label="draw.linkLabel">', html)
+    assert 'id="draw-link-status" role="status"' in html
+    # the limits of a drawn shape, in both languages: training range and dashed cells among them
+    limits = re.findall(r'<li data-i18n="(draw\.limit\.\w+)">', html)
+    assert limits == ["draw.limit.what", "draw.limit.small", "draw.limit.beyond", "draw.limit.built"]
+    assert all(key in texts["de"]["page"] for key in limits)
+    beyond = html.split('data-i18n="draw.limit.beyond">')[1].split("</li>")[0]
+    assert "trained on" in beyond and "dark dashed edge" in beyond
+    assert "trainieren" in texts["de"]["page"]["draw.limit.beyond"].lower() and "gestrichelt" in texts["de"]["page"]["draw.limit.beyond"]

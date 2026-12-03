@@ -194,6 +194,17 @@ written into the page's address.
 - **Limits** (`HeatScenario.LIMITS`): from 0.1 ha (ten pixels of 10 m) to 400 ha (just above the
   Prater, the largest prepared site), every corner in Vienna or within 50 m of the page's simplified
   city line, no edges crossing. A shape beyond them is not computed, and the reason is said.
+- **A link to the shape.** While a drawn shape is shown, the page's address holds its cover and corners
+  (`#…&draw=trees&corners=16.417866,48.270097;…`), and "Copy a link to this shape" copies it, showing
+  it in a field as well, for browsers that do not allow copying. Opening the link computes the shape
+  again, with the same numbers: corners are kept to 0.000001° (about 10 cm) as they are set, so the
+  link holds exactly the shape that was computed. A damaged link (a wrong cover, fewer than three or
+  more than 200 corners) or a shape beyond the limits says so and computes nothing.
+- **What a drawn shape can and cannot say** stands under the draw button, in four points taken from
+  the limits of the prepared sites: a comparison of surfaces on a summer late morning, not air or a
+  forecast; small and thin shapes and a band across zero; cells beyond the training range, with
+  their dashed edge, where the model answers as for the most extreme places it knows; and what
+  "built over" means.
 - **The same numbers.** `node tests/scenario_check.js --drawn` takes every prepared site a reader
   could draw (one ring, no hole: 123 of the 152) from its exact outline as corners in longitude and
   latitude through the page's checks and back: all 246 changes give the committed numbers to the
