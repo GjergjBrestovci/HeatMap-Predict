@@ -1,0 +1,66 @@
+{
+  "source": "OpenStreetMap contributors (ODbL), amenity=parking and leisure=park closed ways, through Overpass",
+  "label": "air, night, transferred from other cities",
+  "sites": 48,
+  "scenarios": 96,
+  "min_ha": {
+    "car_park": 0.5,
+    "park": 1.0
+  },
+  "air_model_bundle_sha256": "458356699660fffd37e0dc0ea1135aaca7c33c9a6253408435e6ce6a03a95968",
+  "kinds": {
+    "car_park": {
+      "sites": 10,
+      "area_ha": {
+        "min": 0.5074556765785951,
+        "max": 1.688758795902364,
+        "total": 7.683876719878412
+      },
+      "covers": {
+        "lawn": {
+          "with_a_cell_inside": 10,
+          "min_change_c": -0.6861259165932151,
+          "median_change_c": -0.2909322349088532,
+          "max_change_c": -0.16312090754508973,
+          "band_excludes_zero": 0,
+          "cells": 10813
+        },
+        "trees": {
+          "with_a_cell_inside": 10,
+          "min_change_c": -0.6994018414441276,
+          "median_change_c": -0.2956845494253295,
+          "max_change_c": -0.16715779900550842,
+          "band_excludes_zero": 0,
+          "cells": 10813
+        }
+      },
+      "mostly_building": 3
+    },
+    "park": {
+      "sites": 38,
+      "area_ha": {
+        "min": 1.0306337740394127,
+        "max": 10.823146438104606,
+        "total": 93.87831680216826
+      },
+      "covers": {
+        "car_park": {
+          "with_a_cell_inside": 38,
+          "min_change_c": -0.1001532314454808,
+          "median_change_c": 0.44271567960580194,
+          "max_change_c": 1.5453826128426245,
+          "band_excludes_zero": 4,
+          "cells": 48536
+        },
+        "housing": {
+          "with_a_cell_inside": 38,
+          "min_change_c": -0.26632974340635185,
+          "median_change_c": 0.1967679868565203,
+          "max_change_c": 0.668323842903315,
+          "band_excludes_zero": 0,
+          "cells": 49026
+        }
+      }
+    }
+  }
+}

@@ -251,6 +251,23 @@ as trees and lawn and OSM parks (at least 1 ha) built over and as a car park thr
 analysis step `air-what-if`, which also writes `site/data/air` from the same model. `node tests/air_check.js`
 holds the browser to it; `tests/test_air_browser_export.py` runs a few sites on every run.
 
+From run 47154823051 (air model bundle `45835669…`, the one the committed `site/data/air` comes from; the files
+that run wrote for the page are those committed, byte for byte once unpacked): 48 sites, 96 changes.
+
+| Sites | Change | Smallest | Median | Largest | Whole band on one side of zero |
+|---|---|---|---|---|---|
+| 10 car parks, 0.5 to 1.7 ha | park with trees (`trees`) | −0.16 °C | −0.30 °C | −0.70 °C | 0 of 10 |
+| | lawn (`lawn`) | −0.16 °C | −0.29 °C | −0.69 °C | 0 of 10 |
+| 38 parks, 1.0 to 10.8 ha | built over (`housing`) | −0.27 °C | +0.20 °C | +0.67 °C | 0 of 38 |
+| | car park (`car_park`) | −0.10 °C | +0.44 °C | +1.55 °C | 4 of 38 |
+
+Predicted change of the air at 2–3 m on hot, calm, clear nights, mean of the 30 m cells inside the site; "air,
+night, transferred from other cities". The changes are small, and the band of the five models takes in zero
+for 92 of the 96. Three of the ten car parks are mostly under a roof (multi-storey).
+
+`node tests/air_check.js` against these: all 96 within 0.05 °C, the same cells in every one, the largest
+difference of a cell 0.00005 °C, which is the rounding of `cells.csv`.
+
 ## What if: car parks as parks, parks built over
 
 `python -m uhi.what_if` runs the scenario tool of the surface model for 152 sites in Vienna,
