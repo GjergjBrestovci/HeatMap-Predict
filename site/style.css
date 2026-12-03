@@ -364,8 +364,10 @@ summary { padding: 8px 0; min-height: var(--tap); cursor: pointer; }
 }
 .draw-buttons button.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 600; }
 .draw-bar.busy #draw-add, .draw-bar.busy #draw-undo, .draw-bar.busy #draw-done,
-.draw-bar.busy #draw-delete, .draw-bar.busy #draw-insert { display: none; }
+.draw-bar.busy #draw-delete, .draw-bar.busy #draw-insert, .draw-bar.busy #draw-hole, .draw-bar.busy #draw-part { display: none; }
+.corner-hole span { background: #fcfcfb; box-shadow: 0 0 0 3px #6250d6; } /* a cut-out's corners are hollow, as its line is dashed */
 .draw-buttons button:disabled { opacity: .45; cursor: not-allowed; }
+.draw-buttons button[hidden] { display: none; }
 /* corners while a shape is drawn: a 44 px target around a dot; the selected one is larger and ringed, not only darker */
 .corner { display: flex; align-items: center; justify-content: center; cursor: move; border-radius: 50%; }
 .corner span { width: 14px; height: 14px; border-radius: 50%; background: #6250d6; box-shadow: 0 0 0 2px #fcfcfb; }

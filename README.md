@@ -177,7 +177,14 @@ them yet; they are the ground for a what-if on a shape the reader draws.
   and "Add a corner after it" act on the selected corner. Without a pointer, Tab reaches the corners
   (each is announced, "Corner 2 of 5"), the arrow keys move the one in focus (Shift for finer steps),
   Delete removes it and + adds one after it. "Done" computes the edited shape and the address follows;
-  "Cancel" brings the shape back as it was. Holes and shapes of several parts cannot be drawn.
+  "Cancel" brings the shape back as it was.
+- **Cut-out areas and further parts.** Once a ring has three corners, "Cut out an area" starts a ring of
+  corners inside the shape that is left out, and "Add another part" starts a further part beside it; their
+  corners are set, moved, added and deleted like the outline's (a cut-out's line is dashed and its corners
+  hollow). A cut-out must lie inside a part, and no part or cut-out inside another; the size limits count
+  the area without the cut-outs. A link carries the further rings after `~` (`h:` a cut-out, `p:` a part).
+  To keep the bar small on a phone, its instructions show until the first corner is set, the buttons for a
+  selected corner only while one is selected, and those for further rings once the current ring is closed.
 - **Loading while drawing.** As soon as "Draw a shape on the map" is pressed, the worker fetches the
   model; half a second after each change of the corners it fetches the tiles a shape over them will
   need first (at most 64), so that much of the download happens while the reader is still drawing.
@@ -205,11 +212,12 @@ them yet; they are the ground for a what-if on a shape the reader draws.
   forecast; small and thin shapes and a band across zero; cells beyond the training range, with
   their dashed edge, where the model answers as for the most extreme places it knows; and what
   "built over" means.
-- **The same numbers.** `node tests/scenario_check.js --drawn` takes every prepared site a reader
-  could draw (one ring, no hole: 123 of the 152) from its exact outline as corners in longitude and
-  latitude through the page's checks and back: all 246 changes give the committed numbers to the
-  tables' four decimals. `tests/test_scenario_js.py` does it for a few sites on every run, and checks
-  the limits, the cell table against `uhi.site_export` and the page's controls.
+- **The same numbers.** `node tests/scenario_check.js --drawn` takes every prepared site from its exact
+  outline, as a reader would draw it (the outline, further parts and cut-out areas), with its corners in
+  longitude and latitude, through the page's checks and back: all 304 changes of the 152 sites, the 29 with
+  holes or several parts among them, give the committed numbers to the tables' four decimals.
+  `tests/test_scenario_js.py` does it for a few sites on every run, and checks the limits, the cell table
+  against `uhi.site_export` and the page's controls.
 - **In a browser:** `tests/draw_smoke.js` (headless Chromium through playwright-core; its own job,
   `browser`, in the tests workflow, with the screenshots as an artifact) draws with the mouse, with the keyboard only and on a phone, provokes each message, runs
   exact outlines through the worker and takes the screenshots in `docs/map/draw_*.jpg`.

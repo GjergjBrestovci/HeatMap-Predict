@@ -69,8 +69,9 @@ const rings = geometry => {
 const outlines = Object.fromEntries(rounded
   ? JSON.parse(fs.readFileSync(path.join(WHAT_IF, 'sites.geojson'), 'utf8')).features.map(f => [f.properties.site, S.ringsOf(f.geometry)])
   : JSON.parse(zlib.gunzipSync(fs.readFileSync(exact))).features.map(f => [f.properties.site, rings(f.geometry)]));
-// With --drawn, the way of a shape a reader draws on the page: the sites with one ring and no hole, their corners
-// as longitude and latitude, through the checks of `drawnShape` (inside Vienna, size, no crossing) and back.
+// With --drawn, the way of a shape a reader draws on the page: every site as rings (its outline, further parts and
+// cut-out areas), the corners as longitude and latitude, through the checks of `drawnShape` (inside Vienna, size,
+// no crossing, cut-outs inside a part) and back.
 const drawn = args.includes('--drawn'), refused = {};
 if (drawn) {
   const city = JSON.parse(fs.readFileSync(path.join(ROOT, 'site', 'data', 'boundary.geojson'), 'utf8'))
@@ -78,8 +79,13 @@ if (drawn) {
   for (const f of JSON.parse(zlib.gunzipSync(fs.readFileSync(exact))).features) {
     const site = f.properties.site;
     delete outlines[site];
-    if (f.geometry.type !== 'Polygon' || f.geometry.coordinates.length !== 1) { refused[site] = 'parts or holes'; continue; }
-    const shape = S.drawnShape(f.geometry.coordinates[0].slice(0, -1).map(p => S.lonlat33(p[0], p[1])), city);
+    // as a reader would draw it: the first part's outline, further parts, and their holes as cut-out areas
+    const polygons = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
+    const rings = [];
+    polygons.forEach((polygon, k) => polygon.forEach((ring, j) => rings.push({
+      kind: j ? 'hole' : k ? 'part' : 'outer', corners: ring.slice(0, -1).map(p => S.lonlat33(p[0], p[1]))
+    })));
+    const shape = S.drawnShape(rings, city);
     if (shape.ok) outlines[site] = shape.rings; else refused[site] = shape.reason;
   }
 }
