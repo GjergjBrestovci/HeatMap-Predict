@@ -236,7 +236,7 @@ written into the page's address.
   `browser`, in the tests workflow, with the screenshots as an artifact) draws with the mouse, with the keyboard only and on a phone, provokes each message, runs
   exact outlines through the worker and takes the screenshots in `docs/map/draw_*.jpg`.
 
-## Zurich in the browser: the night-air model (in progress)
+## Zurich in the browser: the night-air model
 
 `python -m uhi.air_browser_export` writes `site/data/air/`: `model.json` (the night-air ridge model, its five fold
 models, and everything `uhi.air_scenario` takes from the bundle and the layout code) and `tiles/` (Zurich at
@@ -252,7 +252,18 @@ band from the fold models' spread and the model's error. Against `run` on 124 sc
 committed examples and 30 shapes of 0.3 to 60 ha, each with the four covers) it gives the same cells and the
 same numbers to 0.000001 °C. Shapes are rasterized as GDAL does, through the inverse geotransform; where an
 outline traced from a raster runs exactly through pixel centres, even a nanometre of projection decides, so the
-tests hand both sides the outlines as PROJ projects them. The page does not use the Zurich files yet.
+tests hand both sides the outlines as PROJ projects them.
+
+**On the page,** "Draw your own" works in the city the map shows. In Zurich the worker loads `data/air` instead of
+`data/model` and the shape goes to the night-air model: the bar says so ("Zurich: the air at night."), the result
+shows as the night-air examples do (30 m cells on the night-air layer, against the mean of Zurich's sensor
+network, labelled "air at night, transferred from other cities"), and a fifth point under the draw button says
+what that model can and cannot say. A link's city follows from its corners, so links from before stay Vienna's.
+
+**The bar for Zurich** is `results/air_what_if`: `python -m uhi.air_what_if` runs OSM car parks (at least 0.5 ha)
+as trees and lawn and OSM parks (at least 1 ha) built over and as a car park through `uhi.air_scenario`, in the
+analysis step `air-what-if`, which also writes `site/data/air` from the same model. `node tests/air_check.js`
+holds the browser to it; `tests/test_air_browser_export.py` runs a few sites on every run.
 
 ## What if: car parks as parks, parks built over
 

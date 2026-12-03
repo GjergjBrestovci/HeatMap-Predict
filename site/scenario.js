@@ -961,7 +961,21 @@
       return out;
     }
 
-    return { run: run, predict: predict, meta: meta };
+    // While corners are set: the tiles a shape over these corners ([lon, lat]) will need, fetched into the cache.
+    function warm(corners, most) {
+      if (!corners || !corners.length) return Promise.resolve(0);
+      var project = utm(meta.utm_zone), pts = corners.map(function (c) { return project(c[0], c[1]); });
+      var rows = pts.map(function (p) { return Math.floor((y0 - p[1]) / px); }), cols = pts.map(function (p) { return Math.floor((p[0] - x0) / px); });
+      var m = 2 * reach + 1, per = side / FINE;
+      var r0 = Math.max(0, Math.floor((Math.min.apply(null, rows) - m) / per)), r1 = Math.min(Math.ceil(H10 / side) - 1, Math.floor((Math.max.apply(null, rows) + m) / per));
+      var c0 = Math.max(0, Math.floor((Math.min.apply(null, cols) - m) / per)), c1 = Math.min(Math.ceil(W10 / side) - 1, Math.floor((Math.max.apply(null, cols) + m) / per));
+      if (r1 < r0 || c1 < c0 || (r1 - r0 + 1) * (c1 - c0 + 1) > (most || 64)) return Promise.resolve(0);
+      var asked = [];
+      for (var r = r0; r <= r1; r++) for (var c = c0; c <= c1; c++) asked.push(tile(r, c));
+      return Promise.all(asked).then(function () { return asked.length; });
+    }
+
+    return { run: run, predict: predict, warm: warm, meta: meta };
   }
 
   return { engine: engine, airEngine: airEngine, utm: utm, lonlatUtm: lonlatUtm, utm33: utm33, lonlat33: lonlat33,

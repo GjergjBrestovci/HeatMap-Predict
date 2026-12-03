@@ -176,7 +176,7 @@ window.HEAT_TEXTS = {
    "draw.cancelled": "Drawing cancelled.",
    "draw.why.corners": "A shape needs at least three corners.",
    "draw.why.crossing": "Two edges of the shape cross. Take corners back with “Undo” until they no longer do.",
-   "draw.why.outside": "A corner lies outside Vienna. The model knows the city only: keep every corner inside the boundary.",
+   "draw.why.outside": "A corner lies outside {city}. The model knows the city only: keep every corner inside the boundary.",
    "draw.why.small": "The shape is {ha} ha, less than {min} ha: too small for cells of 90 m to say anything. Draw it larger.",
    "draw.why.big": "The shape is {ha} ha, more than {max} ha. Draw a smaller one: the model compares places, not districts.",
    "draw.progress.model": "Loading the model …",
@@ -205,7 +205,13 @@ window.HEAT_TEXTS = {
    "draw.cornerSelected": "Corner {n} of {of} selected. The arrow keys move it, Delete removes it, + adds a corner after it.",
    "draw.cornerMoved": "Corner {n} moved.",
    "draw.cornerDeleted": "Corner deleted; {n} left.",
-   "draw.cornerAdded": "Corner {n} of {of} added."
+   "draw.cornerAdded": "Corner {n} of {of} added.",
+   "draw.mode.vienna": "Vienna: the surface by day.",
+   "draw.mode.zurich": "Zurich: the air at night.",
+   "draw.airLabel": "Air at night, transferred from other cities.",
+   "draw.todayAfterAir": "Today the cells inside stand at {before} °C against the mean of Zurich's sensor network, after the change at {after} °C.",
+   "draw.airFoot": "Air at 2–3 m on hot, calm, clear nights, from a model trained on Zurich's street sensors: a comparison of places, not a forecast.",
+   "draw.rowAir": "Shape {n}, {change}, Zurich at night"
   }
  },
  "de": {
@@ -380,7 +386,7 @@ window.HEAT_TEXTS = {
    "draw.cancelled": "Zeichnen abgebrochen.",
    "draw.why.corners": "Eine Fläche braucht mindestens drei Ecken.",
    "draw.why.crossing": "Zwei Kanten der Fläche kreuzen sich. Mit „Zurück“ Ecken zurücknehmen, bis sie es nicht mehr tun.",
-   "draw.why.outside": "Eine Ecke liegt außerhalb Wiens. Das Modell kennt nur die Stadt: jede Ecke innerhalb der Grenze setzen.",
+   "draw.why.outside": "Eine Ecke liegt außerhalb von {city}. Das Modell kennt nur die Stadt: jede Ecke innerhalb der Grenze setzen.",
    "draw.why.small": "Die Fläche hat {ha} ha, weniger als {min} ha: zu klein, als dass Zellen von 90 m etwas sagen könnten. Größer zeichnen.",
    "draw.why.big": "Die Fläche hat {ha} ha, mehr als {max} ha. Eine kleinere zeichnen: Das Modell vergleicht Orte, keine Bezirke.",
    "draw.progress.model": "Das Modell wird geladen …",
@@ -409,7 +415,13 @@ window.HEAT_TEXTS = {
    "draw.cornerSelected": "Ecke {n} von {of} ausgewählt. Die Pfeiltasten verschieben sie, Entf löscht sie, + fügt danach eine Ecke ein.",
    "draw.cornerMoved": "Ecke {n} verschoben.",
    "draw.cornerDeleted": "Ecke gelöscht; {n} bleiben.",
-   "draw.cornerAdded": "Ecke {n} von {of} eingefügt."
+   "draw.cornerAdded": "Ecke {n} von {of} eingefügt.",
+   "draw.mode.vienna": "Wien: die Oberfläche am Tag.",
+   "draw.mode.zurich": "Zürich: die Luft in der Nacht.",
+   "draw.airLabel": "Luft in der Nacht, aus anderen Städten übertragen.",
+   "draw.todayAfterAir": "Heute liegen die Zellen innerhalb bei {before} °C gegenüber dem Mittel des Zürcher Sensornetzes, nach der Änderung bei {after} °C.",
+   "draw.airFoot": "Luft in 2–3 m Höhe in heißen, windstillen, klaren Nächten, aus einem Modell, das an den Zürcher Straßensensoren gelernt hat: ein Vergleich von Orten, keine Vorhersage.",
+   "draw.rowAir": "Fläche {n}, {change}, Zürich in der Nacht"
   },
   "page": {
    "skip.search": "Zur Ortssuche springen",
@@ -536,14 +548,14 @@ window.HEAT_TEXTS = {
    "tables.parks": "Was wäre, wenn: Parks verbaut",
    "tables.parks.key": "Vorhergesagte Änderung der Oberflächentemperatur am Tag innerhalb des Parks, in °C, verbaut und als Parkplatz; die größten Parks zuerst. Die Spanne steht im Infofenster des Parks.",
    "draw.title": "Selbst zeichnen",
-   "draw.intro": "Eine Fläche irgendwo in Wien zeichnen und wählen, was aus ihr wird. Der Browser rechnet das Oberflächenmodell darauf, dasselbe Modell mit denselben Schritten wie bei den vorbereiteten Orten; nichts wird irgendwohin geschickt.",
+   "draw.intro": "Eine Fläche in Wien oder Zürich zeichnen und wählen, was aus ihr wird. Der Browser rechnet das Modell der Stadt darauf, mit denselben Schritten wie bei den vorbereiteten Orten: in Wien die Oberfläche am Tag, in Zürich die Luft in der Nacht. Nichts wird irgendwohin geschickt.",
    "draw.cover": "Die Fläche wird",
    "draw.cover.trees": "ein Park mit Bäumen",
    "draw.cover.lawn": "ein Rasen",
    "draw.cover.housing": "verbaut, so wie Wien auf Grünland baut",
    "draw.cover.car_park": "ein Parkplatz",
    "draw.start": "Eine Fläche auf der Karte zeichnen",
-   "draw.rules": "Zwischen 0,1 und 400 ha, jede Ecke innerhalb Wiens. Die erste Fläche lädt Modell und Karte, meist 1 bis 2 MB, ein großer Park bis etwa 4 MB. Jedes Ergebnis liest sich wie die der vorbereiteten Orte, mit seiner Spanne und diesen Grenzen:",
+   "draw.rules": "Zwischen 0,1 und 400 ha, jede Ecke innerhalb der Stadt, deren Karte gerade zu sehen ist. Die erste Fläche lädt Modell und Karte, meist 1 bis 2 MB, ein großer Park bis etwa 4 MB. Jedes Ergebnis liest sich wie die der vorbereiteten Orte, mit seiner Spanne und diesen Grenzen:",
    "draw.add": "Ecke beim Kreuz",
    "draw.undo": "Zurück",
    "draw.done": "Fertig",
@@ -555,10 +567,11 @@ window.HEAT_TEXTS = {
    "draw.limit.built": "<strong>Verbaut</strong> heißt: so gebaut, wie Wien seit 2014 auf Grünland gebaut hat, Häuser, Wege und Rasen in dieser Mischung verstreut. Die Streuung ist fest, dieselbe Fläche gibt also immer dieselbe Antwort; in einer kleinen Fläche verschiebt sie die Zahl aber selbst. Die Richtung ist sicherer als die Größe.",
    "cells.read": "Die Zelle in der Mitte der Karte vorlesen",
    "tables.drawn": "Was wäre, wenn: die eigenen Flächen",
-   "tables.drawn.key": "Die bei diesem Besuch gezeichneten Flächen, die neueste zuerst: vorhergesagte Änderung der Oberflächentemperatur am Tag innerhalb der Fläche, in °C, mit ihrer Spanne. Sie bleiben nicht erhalten, wenn die Seite geschlossen wird; der Link einer Fläche hält sie fest.",
+   "tables.drawn.key": "Die bei diesem Besuch gezeichneten Flächen, die neueste zuerst: vorhergesagte Änderung innerhalb der Fläche, in °C, mit ihrer Spanne; in Wien die Oberfläche am Tag, in Zürich die Luft in der Nacht. Sie bleiben nicht erhalten, wenn die Seite geschlossen wird; der Link einer Fläche hält sie fest.",
    "draw.delete": "Ecke löschen",
    "draw.insert": "Danach eine Ecke einfügen",
-   "draw.edit": "Die Ecken dieser Fläche ändern"
+   "draw.edit": "Die Ecken dieser Fläche ändern",
+   "draw.limit.zurich": "<strong>In Zürich</strong> rechnet das Werkzeug mit dem Modell für die Nachtluft: die Luft in 2–3 m Höhe in heißen, windstillen, klaren Nächten, in Zellen von 30 m, gelernt an den Straßensensoren der Stadt. Seine Spanne ist breiter, weil sie den typischen Fehler des Modells enthält (<span data-n=\"air_band\"></span> °C), und das Modell stammt aus einer einzigen Stadt: Die Reihenfolge der Orte trägt weiter als die Größe der Unterschiede. „Verbaut“ heißt dort: je 50 m eine Reihe aus 20 m Haus, 10 m Weg und 20 m Rasen."
   },
   "attributes": {
    "panel.label": "Ebenen und Ergebnisse",

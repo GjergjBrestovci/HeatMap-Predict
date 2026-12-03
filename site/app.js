@@ -50,8 +50,11 @@
   // What if: the prepared sites (car parks, and the parks of the study), each with its changes as scenarios
   var whatIf = { sites: [], scenarios: [], ofPark: {}, outlines: {}, hidden: null };
   // Draw your own: the corners being set, the worker that computes a shape, and what the status line says
+  // `place` is the city whose model the shape goes to; `rings` are the cities' lines (longitude, latitude).
   var draw = { on: false, corners: [], layer: null, handles: null, markers: [], selected: -1, history: [], editing: null,
-               worker: null, job: 0, count: 0, city: null, status: null, retry: null, results: [] };
+               worker: null, job: 0, count: 0, place: 'vienna', rings: {}, status: null, retry: null, results: [] };
+  // Where a shape can be drawn, and with which model: Vienna's surface by day (UTM 33), Zurich's night air (UTM 32).
+  var DRAW_CITIES = { vienna: { zone: 33 }, zurich: { zone: 32 } };
   var waiting = [];       // what waits for the map layer to be readable
   var credit = '';        // the line of sources in the corner of the map, as it was last written
   var search = { index: [], items: [], active: -1, typed: '', addresses: null, asked: 0, cache: {}, marker: null, place: null };
@@ -558,7 +561,7 @@
       return {
         show: function () { setSheet(false); selectScenario(s); },
         cells: function () {
-          return [t('draw.row', { n: s.number, change: t('whatif.to.' + s.cover) }), hectares(s.area_ha),
+          return [t(s.city === 'zurich' ? 'draw.rowAir' : 'draw.row', { n: s.number, change: t('whatif.to.' + s.cover) }), hectares(s.area_ha),
                   s.inside ? signed(s.inside.change_c) : t('noValue'), s.inside ? range(s.inside) : t('noValue')];
         }
       };
@@ -1014,9 +1017,11 @@
       inside: s.inside ? scenarioValue(s.inside) : '', range: s.inside ? range(s.inside) : '',
       around: scenarioValue(s.around), cells: cellCache[s.id].cells.length, m: s.cell_m
     }) + (s.cells_outside_training_range ? esc(t('scenario.beyond', { n: s.cells_outside_training_range })) : '') +
-      (s.drawn && s.inside ? ' ' + esc(t('draw.todayAfter', { before: signed(s.inside.before_c), after: signed(s.inside.before_c + s.inside.change_c) })) : '') +
+      (s.drawn && s.city === 'zurich' ? ' ' + esc(t('draw.airLabel')) : '') +
+      (s.drawn && s.inside ? ' ' + esc(t(s.city === 'zurich' ? 'draw.todayAfterAir' : 'draw.todayAfter',
+        { before: signed(s.inside.before_c), after: signed(s.inside.before_c + s.inside.change_c) })) : '') +
       (s.drawn && s.inside && s.inside.low_c < 0 && s.inside.high_c > 0 ? ' ' + esc(t('whatif.zero')) : '') +
-      (s.drawn ? ' ' + esc(t('whatif.foot')) : '');
+      (s.drawn ? ' ' + esc(t(s.city === 'zurich' ? 'draw.airFoot' : 'whatif.foot')) : '');
   }
 
   function selectScenario(s) {
@@ -1091,8 +1096,9 @@
   function writeDraw() {
     if (!$('draw-status')) return;
     $('draw-status').textContent = sayDraw(draw.status);
-    $('draw-hint').textContent = draw.on ? (draw.why ? sayDraw(draw.why) : t('draw.hint')) + ' ' + t('draw.count', { n: draw.corners.length })
-      : sayDraw(draw.status);
+    // while drawing, the bar first says which city's model the shape goes to
+    $('draw-hint').textContent = draw.on ? t('draw.mode.' + draw.place) + ' ' + (draw.why ? sayDraw(draw.why) : t('draw.hint')) + ' ' +
+      t('draw.count', { n: draw.corners.length }) : sayDraw(draw.status);
   }
 
   // The shape being drawn: its outline, redrawn with every change, and its corners as markers. While corners are set,
@@ -1104,7 +1110,7 @@
     if (!draw.worker || !draw.on) return;
     clearTimeout(draw.warmTimer);
     draw.warmTimer = setTimeout(function () {
-      if (draw.on && draw.corners.length) draw.worker.postMessage({ warm: draw.corners.map(function (c) { return c.slice(); }) });
+      if (draw.on && draw.corners.length) draw.worker.postMessage({ warm: draw.corners.map(function (c) { return c.slice(); }), city: draw.place });
     }, 500);
   }
 
@@ -1269,14 +1275,15 @@
     draw.retry = null;
     draw.history = [];
     draw.selected = -1;
-    if (!draw.corners.length && state.city !== 'vienna') showCity('vienna');
+    // the city the map shows, or that of the corners to begin with: its model computes the shape
+    draw.place = draw.corners.length ? cityOf(draw.corners) : DRAW_CITIES[state.city] ? state.city : 'vienna';
     setSheet(false);
     $('app').classList.add('drawing'); // on a phone the map takes the whole screen while corners are set
     map.invalidateSize();
     map.doubleClickZoom.disable();
     $('draw-bar').classList.remove('busy');
     $('draw-bar').hidden = false;
-    draw.worker.postMessage({ warm: [] }); // the model, while the first corners are set
+    draw.worker.postMessage({ warm: [], city: draw.place }); // the model, while the first corners are set
     drawSay(null);
     // every corner in reach: clear of the colour scale above and of the bar below. Without animation, fitBounds also
     // ends a flight to the last result, which would otherwise end by moving the corners away under the pointer.
@@ -1338,15 +1345,24 @@
     $('draw-start').focus({ preventScroll: true });
   }
 
-  function finishDraw() { computeDrawn(draw.corners, chosenCover(), false); }
+  function finishDraw() { computeDrawn(draw.corners, chosenCover(), false, draw.place); }
+
+  // The city whose model a shape goes to: Zurich (the night air) where its first corner lies in Zurich's box,
+  // Vienna (the surface by day) otherwise. Links from before Zurich could be drawn name no city and are Vienna's.
+  function cityOf(corners) {
+    var z = cities.zurich, c = corners[0];
+    return z && c && z.contains(L.latLng(c[1], c[0])) ? 'zurich' : 'vienna';
+  }
 
   // A shape from the corners just set, or from a link: checked, then handed to the worker.
-  function computeDrawn(corners, cover, fromLink) {
-    var shape = S.drawnShape(corners, draw.city);
+  function computeDrawn(corners, cover, fromLink, place) {
+    place = DRAW_CITIES[place] ? place : 'vienna';
+    var shape = S.drawnShape(corners, draw.rings[place], null, DRAW_CITIES[place].zone);
     if (!shape.ok) {
       var area = shape.area_ha;
       var why = { key: 'draw.why.' + shape.reason, values: function () {
-        return { ha: missing(area) ? '' : hectares(area), min: plain(S.LIMITS.min_ha), max: plain(S.LIMITS.max_ha, 0) };
+        return { ha: missing(area) ? '' : hectares(area), min: plain(S.LIMITS.min_ha), max: plain(S.LIMITS.max_ha, 0),
+                 city: t('city.' + place) };
       } };
       if (fromLink) {
         drawSay('draw.linkBad', function () { return { why: sayDraw(why) }; });
@@ -1358,8 +1374,9 @@
       announce(sayDraw(draw.why));
       return;
     }
-    var job = { id: ++draw.job, corners: corners.slice(), cover: cover, started: Date.now() };
+    var job = { id: ++draw.job, corners: corners.slice(), cover: cover, place: place, started: Date.now() };
     draw.corners = job.corners;
+    draw.place = place;
     $('draw-bar').hidden = false;
     draw.pending = job;
     draw.on = false; // no more corners; the bar stays for the progress, with its cancel button
@@ -1370,7 +1387,7 @@
     $('draw-cancel').focus({ preventScroll: true });
     drawLayer();
     progress({ stage: 'model' });
-    draw.worker.postMessage({ id: job.id, corners: job.corners, cover: job.cover });
+    draw.worker.postMessage({ id: job.id, corners: job.corners, cover: job.cover, city: place });
   }
 
   function progress(p) {
@@ -1384,8 +1401,11 @@
     var part = function (x) {
       return x ? { change_c: x.mean_change_c, low_c: x.mean_low_c, high_c: x.mean_high_c, before_c: x.before_c, cells: x.cells } : null;
     };
+    var air = job.place === 'zurich'; // Zurich: the night air, as the air examples on the map
     return {
-      id: 'drawn-' + (++draw.count), number: draw.count, drawn: true, cover: job.cover, model: meta.what_if ? meta.what_if.model : 'surface', place: meta.what_if ? meta.what_if.place : 'Vienna', area_ha: sum.area_ha,
+      id: 'drawn-' + (++draw.count), number: draw.count, drawn: true, cover: job.cover, city: job.place,
+      model: air ? 'air' : meta.what_if ? meta.what_if.model : 'surface',
+      place: air ? 'Zurich' : meta.what_if ? meta.what_if.place : 'Vienna', area_ha: sum.area_ha,
       cell_m: result.table.cell_m, outline: { type: 'Polygon', coordinates: [job.corners.concat([job.corners[0]])] },
       bounds: [[Math.min.apply(null, lats), Math.min.apply(null, lons)], [Math.max.apply(null, lats), Math.max.apply(null, lons)]],
       inside: part(sum.inside), around: part(sum.around), cells_outside_training_range: sum.cells_outside_training_range,
@@ -1433,7 +1453,7 @@
     if (s) selectScenario(null);
     if (draw.on) stopDraw();
     each('input[name="draw-cover"]', function (input) { input.checked = input.value === asked.cover; });
-    computeDrawn(asked.corners, asked.cover, true);
+    computeDrawn(asked.corners, asked.cover, true, cityOf(asked.corners));
     goTo(L.latLngBounds(asked.corners.map(function (c) { return [c[1], c[0]]; })), { padding: [40, 40] });
   }
 
@@ -1450,10 +1470,12 @@
   }
 
   function wireDraw(boundary) {
-    var vienna = boundary.features.filter(function (f) { return f.properties.name === 'Vienna'; })[0];
-    if (vienna) draw.city = vienna.geometry.type === 'Polygon' ? vienna.geometry.coordinates[0] : vienna.geometry.coordinates[0][0];
+    boundary.features.forEach(function (f) { // each city's line, for the check that every corner lies inside it
+      var name = f.properties.name.toLowerCase();
+      if (DRAW_CITIES[name]) draw.rings[name] = f.geometry.type === 'Polygon' ? f.geometry.coordinates[0] : f.geometry.coordinates[0][0];
+    });
     map.createPane('drawing').style.zIndex = 440;
-    try { draw.worker = window.Worker && S && vienna ? new Worker('scenario-worker.js') : null; } catch (e) { draw.worker = null; }
+    try { draw.worker = window.Worker && S && draw.rings.vienna ? new Worker('scenario-worker.js') : null; } catch (e) { draw.worker = null; }
     if (!draw.worker) { $('draw-start').disabled = true; drawSay('draw.noWorker'); return; }
     draw.worker.onmessage = fromWorker;
     draw.worker.onerror = function (event) {
@@ -1473,7 +1495,7 @@
     each('input[name="draw-cover"]', function (input) {
       input.addEventListener('change', function () {
         var s = state.scenario;
-        if (!draw.on && s && s.drawn && input.checked && input.value !== s.cover) computeDrawn(s.corners, input.value, false);
+        if (!draw.on && s && s.drawn && input.checked && input.value !== s.cover) computeDrawn(s.corners, input.value, false, s.city);
       });
     });
     document.addEventListener('keydown', function (event) {
