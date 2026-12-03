@@ -162,6 +162,18 @@ them yet; they are the ground for a what-if on a shape the reader draws.
 - **For a reader:** the model and the nine largest tiles are 1.25 MB, fetched only when a
   shape is drawn.
 
+`site/scenario.js` is the scenario tool in the browser: it reads these files and follows
+`uhi/scenario.py` step by step (the shape on the 10 m grid as GDAL rasterizes it, means within a
+radius as sums of whole numbers, the distance to water, numpy's random draws for "built over", the
+trees on 32-bit features). The page does not use it yet. `node tests/scenario_check.js` runs all 304
+committed what-if scenarios with it: all 304 give the same cells and the committed numbers to the
+tables' four decimals (worst 0.00005 °C; the page will promise 0.05 °C). `tests/test_scenario_js.py`
+runs six sites on every run, all 304 with `HEATMAP_ALL_SCENARIOS=1`. The outlines come from
+`tests/data/what_if_outlines_utm33.geojson.gz` at full precision: with those of
+`results/what_if/sites.geojson`, rounded to 0.000001°, a few edge pixels fall the other way, and 41
+of the 304 move by more than 0.05 °C in some cell, in Python as in the browser (`--rounded`). Most
+are "built over": one pixel more or less, and every cover drawn after it changes.
+
 ## What if: car parks as parks, parks built over
 
 `python -m uhi.what_if` runs the scenario tool of the surface model for 152 sites in Vienna,

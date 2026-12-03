@@ -312,6 +312,18 @@ def bit_depth_table(bundle: dict, layers: dict) -> list[dict]:
     return table
 
 
+def housing_draw() -> dict:
+    """Where numpy's generator starts when `apply_edit` scatters the covers of `housing`.
+
+    `default_rng(0)` is PCG64 from a seed sequence; the page takes its state from here as
+    decimal strings (128-bit numbers) and steps it on as numpy does, so it draws the same covers.
+    """
+    state = np.random.default_rng(0).bit_generator.state
+    if state["bit_generator"] != "PCG64":
+        raise SystemExit(f"numpy's default generator is {state['bit_generator']}, not PCG64: the page draws as PCG64.")
+    return {"generator": "PCG64", "seed": 0, "state": str(state["state"]["state"]), "inc": str(state["state"]["inc"])}
+
+
 def describe(bundle: dict) -> dict:
     """What the scenario tool takes from the bundle besides the trees, and the rules it applies."""
     return {
@@ -326,6 +338,7 @@ def describe(bundle: dict) -> dict:
         "edits": {name: {"cover": ft.COVER_NAMES[code], "canopy": canopy, "ndvi": float(bundle["ndvi_of"][key])}
                   for name, (code, canopy, key) in ft.EDIT_COVERS.items()},
         "housing": bundle.get("housing"),
+        "housing_draw": housing_draw(),
         "radii_m": list(ft.RADII_M), "canopy_radii_m": [ft.RADII_M[0]], "pixels_per_cell": ft.FINE,
         "water_distance_cap_m": ft.WATER_DIST_CAP_M,
     }

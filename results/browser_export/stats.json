@@ -24,8 +24,8 @@
     },
     "read_back": "every tile, bit for bit, before it was written"
   },
-  "folder_bytes": 22237824,
-  "first_download_bytes_at_most": 1247886,
+  "folder_bytes": 22237966,
+  "first_download_bytes_at_most": 1248028,
   "if_the_layers_were_stored_coarsely": [
     {
       "layers": "all layers in 8 bits",
