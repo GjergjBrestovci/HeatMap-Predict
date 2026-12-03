@@ -224,7 +224,8 @@ def test_a_shape_that_removes_water_loads_only_the_tiles_it_needs():
     """Ponds in the sample: the distance to water is searched again only around the cells whose nearest water went.
 
     The bytes a first shape fetches (model, trees, tiles), measured with an engine of its own per scenario. Before
-    the narrower search Schönbrunn needed 5.6 MB, Wasserpark 4.6 MB and Florian-Berndl-Gasse 4.6 MB.
+    the narrower search Schönbrunn needed 5.6 MB, Wasserpark 4.6 MB and Florian-Berndl-Gasse 4.6 MB; before
+    water.bin.gz, 2.9, 2.2 and 1.9 MB.
     """
     run = subprocess.run([NODE, str(CHECK), "--sizes", "--sites", "park-3,park-14,park-75,car_park-18058"],
                          capture_output=True, text=True, timeout=900, cwd=ROOT)
@@ -232,7 +233,8 @@ def test_a_shape_that_removes_water_loads_only_the_tiles_it_needs():
     out = json.loads(run.stdout)
     assert out["within"] == out["scenarios"] == 8 and out["worst_cell_c"] <= ROUNDING_C
     sizes = {r["site"]: r["download_bytes"] for r in out["results"]}
-    assert sizes["park-3"] < 3.0e6 and sizes["park-14"] < 2.2e6 and sizes["park-75"] < 1.9e6
+    # with water.bin.gz (fetched only for these, as they change water): 1.75, 1.46 and 1.09 MB
+    assert sizes["park-3"] < 1.8e6 and sizes["park-14"] < 1.5e6 and sizes["park-75"] < 1.1e6
     assert sizes["car_park-18058"] < 1.25e6
 
 

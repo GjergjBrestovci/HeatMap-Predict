@@ -325,7 +325,27 @@
     return out;
   }
 
-  function engine(meta, treeBytes, getTile) {
+  // water.bin.gz (decompressed): every cell's distance to water, and per 30 m pixel whether it is at least half water.
+  function readWater(meta, bytes) {
+    var w = meta.water, n = w.cells[0] * w.cells[1], m = w.pixels[0] * w.pixels[1];
+    if (bytes.length !== 4 * n + m) throw new Error('water.bin.gz has ' + bytes.length + ' bytes, not ' + (4 * n + m) + '.');
+    return { dist: new Float32Array(bytes.slice(0, 4 * n).buffer), mask: bytes.subarray(4 * n) };
+  }
+
+  // `getWater` (optional): water.bin.gz, decompressed, or a function that gives it (or a promise of it) when first
+  // asked: only a shape that adds or takes away water needs it. With it, such a shape needs no tiles for the distance
+  // to water beyond those around the cells whose distance changes; without it, the tiles within 2 km.
+  function engine(meta, treeBytes, getTile, getWater) {
+    var waterMap = null, waterReady = null;
+    if (getWater instanceof Uint8Array && meta.water) waterMap = readWater(meta, getWater);
+    function needWater() {
+      if (waterMap || typeof getWater !== 'function' || !meta.water) return Promise.resolve(waterMap);
+      if (!waterReady) {
+        waterReady = Promise.resolve(getWater()).then(function (bytes) { waterMap = readWater(meta, bytes); return waterMap; });
+        waterReady.catch(function () { waterReady = null; }); // asked for again with the next shape
+      }
+      return waterReady;
+    }
     var L = meta.layers, side = L.pixels, grid30 = meta.grid30, t30 = grid30.transform;
     var H10 = L.grid10.height, W10 = L.grid10.width, H30 = grid30.height, W30 = grid30.width;
     var CH = L.cells.height, CW = L.cells.width;
@@ -578,6 +598,50 @@
       return best;
     }
 
+    /* The same from water.bin.gz, without tiles: the cells' stored distances, and the search on the grid's "at least
+       half water" map with the shape's flipped pixels changed. Returns {at: cell -> new distance, box} for the cells
+       whose distance changes. */
+    function waterFromFile(ch) {
+      var at = {}, box = null, after = waterMap.mask.slice(); // the grid's water with the shape's changes
+      ch.removed.forEach(function (p) { after[p[0] * W30 + p[1]] = 0; });
+      ch.added.forEach(function (p) { after[p[0] * W30 + p[1]] = 1; });
+      // The nearest water within the cap, on the whole grid as SciPy searches it. Rows are searched outward from the
+      // cell's own, and the search stops at the first row that lies farther than the nearest water found.
+      var search = function (r, c) {
+        var best = Infinity, c0 = Math.max(0, c - capPx), c1 = Math.min(W30 - 1, c + capPx);
+        for (var k = 0; k <= capPx && k * k < best; k++) {
+          for (var side = 0; side < (k ? 2 : 1); side++) {
+            var rr = side ? r - k : r + k;
+            if (rr < 0 || rr >= H30) continue;
+            for (var cc = c0, base = rr * W30; cc <= c1; cc++) {
+              if (!after[base + cc]) continue;
+              var d2 = k * k + (cc - c) * (cc - c);
+              if (d2 < best) best = d2;
+            }
+          }
+        }
+        return f32(Math.min(Math.sqrt(best) * t30[0], cap));
+      };
+      var reachBox = grow(boxOf(ch.removed.concat(ch.added)), capPx);
+      for (var row = Math.max(0, Math.floor((reachBox[0] - 1) / FINE)); row <= Math.min(CH - 1, Math.floor((reachBox[1] - 1) / FINE)); row++) {
+        for (var col = Math.max(0, Math.floor((reachBox[2] - 1) / FINE)); col <= Math.min(CW - 1, Math.floor((reachBox[3] - 1) / FINE)); col++) {
+          var before = waterMap.dist[row * CW + col];
+          if (before !== before) continue;
+          var r = row * FINE + 1, c = col * FINE + 1, now;
+          if (ch.removed.length && Math.sqrt(nearest(ch.removed, r, c)) * t30[0] <= before + 1e-3) {
+            now = search(r, c); // its nearest water may be gone: the search sees the added water too
+          } else if (ch.added.length) {
+            now = f32(Math.min(Math.sqrt(nearest(ch.added, r, c)) * t30[0], cap)); // only nearer water counts
+            if (!(now < before)) continue;
+          } else continue;
+          if (now === before) continue;
+          at[row * CW + col] = now;
+          box = box ? union([box, [r, r, c, c]]) : [r, r, c, c];
+        }
+      }
+      return { at: at, box: box };
+    }
+
     /* Where the distance to water changes, from the cells' stored distances (`w` holds the tiles within the cap of
        every flipped pixel). Removing water matters only to a cell whose nearest water was removed: it is searched
        again ("search"), which needs the map within the cap around it. Added water gives a cell the nearer of the two.
@@ -631,7 +695,27 @@
         var ch = changes(w);
         if (!ch.box) return [];
         if (!ch.removed.length && !ch.added.length) return cellsOf(w, ch.box, {});
-        // water flipped: the stored distances of the cells within the cap, then the map around the cells that change
+        return needWater().then(function (map) { return map ? withWaterFile(w, ch) : withTiles(w, ch); });
+      }).then(function (cells) {
+        cells.forEach(function (cell) {
+          if (!keep) { delete cell.features_before; delete cell.features_after; }
+          var x = x0 + (cell.col + 0.5) * cellM, y = y0 - (cell.row + 0.5) * cellM;
+          cell.inside = inside(rings, x, y);
+        });
+        return { cells: cells, summary: summarize(cells, area, cells.length) };
+      });
+
+      // the water of the whole grid at hand: only the cells whose distance changes need their tiles, for their features
+      function withWaterFile(w, ch) {
+        var found = waterFromFile(ch), keep2 = [first];
+        if (found.box) keep2.push(grow(found.box, reach + 2 * FINE));
+        var all = union(keep2);
+        var inFirst = all[0] >= first[0] && all[1] <= first[1] && all[2] >= first[2] && all[3] <= first[3];
+        return (inFirst ? Promise.resolve(w) : prepare(all, runs, cover, heightM)).then(function (w3) { return cellsOf(w3, ch.box, found.at); });
+      }
+
+      // without it: the stored distances of the cells within the cap from the tiles, then the map around the cells that change
+      function withTiles(w, ch) {
         var flips = boxOf(ch.removed.concat(ch.added));
         return prepare(union([first, grow(flips, capPx + FINE)]), runs, cover, heightM).then(function (w2) {
           var water = waterAfter(w2, ch), boxes = [first];
@@ -641,14 +725,7 @@
           var fits = last[0] >= first[0] && last[1] <= first[1] && last[2] >= first[2] && last[3] <= first[3];
           return (fits ? Promise.resolve(w) : prepare(last, runs, cover, heightM)).then(function (w3) { return cellsOf(w3, ch.box, water.at); });
         });
-      }).then(function (cells) {
-        cells.forEach(function (cell) {
-          if (!keep) { delete cell.features_before; delete cell.features_after; }
-          var x = x0 + (cell.col + 0.5) * cellM, y = y0 - (cell.row + 0.5) * cellM;
-          cell.inside = inside(rings, x, y);
-        });
-        return { cells: cells, summary: summarize(cells, area, cells.length) };
-      });
+      }
     }
 
     /* The cells whose features changed, in the order of the grid: those whose means reach a changed pixel, and those

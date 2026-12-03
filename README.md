@@ -161,35 +161,13 @@ them yet; they are the ground for a what-if on a shape the reader draws.
   stamps), so making them anew changes the repository only when the model or the city changed.
 - **For a reader:** nothing until a shape is drawn. Then the model (0.61 MB) and the tiles around
   the shape, measured over the 304 prepared changes (`node tests/scenario_check.js --sizes`): 1.2 MB
-  in the median, 1.0–1.35 MB for a car park, at most 4.2 MB (Wienerberg; the Prater 4.1 MB); 64 of
-  the 304 need more than 1.25 MB, all of them large parks. Where a shape takes water away (a pond),
-  the distance to water can change up to 2 km off: the page then reads the stored distances of the
-  cells within 2 km of the removed water, and searches again, with the tiles around them, only for
-  the cells whose nearest water was removed. Before that refinement the worst case was 8.6 MB.
-
-`site/scenario.js` is the scenario tool in the browser: it reads these files and follows
-`uhi/scenario.py` step by step (the shape on the 10 m grid as GDAL rasterizes it, means within a
-radius as sums of whole numbers, the distance to water, numpy's random draws for "built over", the
-trees on 32-bit features). The page does not use it yet. `node tests/scenario_check.js` runs all 304
-committed what-if scenarios with it: all 304 give the same cells and the committed numbers to the
-tables' four decimals (worst 0.00005 °C; the page will promise 0.05 °C). `tests/test_scenario_js.py`
-runs six sites on every run, all 304 with `HEATMAP_ALL_SCENARIOS=1`. The outlines come from
-`tests/data/what_if_outlines_utm33.geojson.gz` at full precision: with those of
-`results/what_if/sites.geojson`, rounded to 0.000001°, a few edge pixels fall the other way, and 41
-of the 304 move by more than 0.05 °C in some cell (`--rounded`; worst 0.34 °C). That is the input,
-not the browser: Python, given the same rounded outlines, gives the browser's numbers (checked on two
-of them). Most are "built over": one pixel more or less, and every cover drawn after it changes.
-
-## Draw your own
-
-Under "What if", a reader draws a shape on the map and picks what it becomes: a park with trees, a
-lawn, built over (as Vienna builds on green land) or a car park, the covers of the prepared sites.
-`site/scenario-worker.js` runs `site/scenario.js` in a Web Worker, so the map keeps moving; it fetches
-the model once and only the tiles around the shape, and says how far it is. The result is shown like a
-prepared site: the cells before, after and as the change, the number inside with its band, the cells
-beyond the training range with a dark dashed edge. Nothing is sent anywhere, and a drawn shape is not
-written into the page's address.
-
+  in the median, 1.0–1.35 MB for a car park, at most 3.3 MB (the Prater); 58 of the 304 need more
+  than 1.25 MB, all of them large parks. Where a shape adds or takes away water, the distance to
+  water can change up to 2 km off. For that the page fetches `water.bin.gz` (84 kB, only for such a
+  shape): every cell's distance to water and, per 30 m pixel, whether it is at least half water. It
+  searches that map with the shape's own changes, as SciPy's distance transform searches the whole
+  grid, and loads tiles only around the cells whose distance changes. Before this file the worst case
+  was 4.2 MB, and before the narrower search 8.6 MB.
 - **Corners** by a click or a tap, or without a pointer: the arrow keys move the map, and Enter or
   "Corner at the cross" sets a corner at the cross in its middle. "Done" closes the shape; "Undo"
   takes back the last change; Escape or "Cancel" stops. On a phone the map takes the whole screen
