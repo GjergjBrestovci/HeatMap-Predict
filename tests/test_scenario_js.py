@@ -234,3 +234,25 @@ def test_a_shape_that_removes_water_loads_only_the_tiles_it_needs():
     sizes = {r["site"]: r["download_bytes"] for r in out["results"]}
     assert sizes["park-3"] < 3.0e6 and sizes["park-14"] < 2.2e6 and sizes["park-75"] < 1.9e6
     assert sizes["car_park-18058"] < 1.25e6
+
+
+def test_cells_can_be_read_without_a_pointer_and_drawn_shapes_are_listed():
+    html = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
+    script = (ROOT / "site" / "app.js").read_text(encoding="utf-8")
+    texts = json.loads((ROOT / "site" / "texts.js").read_text(encoding="utf-8").split("window.HEAT_TEXTS = ", 1)[1].rstrip().rstrip(";"))
+    # Enter at the cross, or the button, reads the cell under it: for drawn shapes and prepared what-ifs alike
+    assert "if (state.scenario && layers.cells) { readCell(); return; }" in script
+    assert re.search(r'<button class="link cell-read" type="button" id="cell-read" data-i18n="cells.read">', html)
+    for lang in ("en", "de"):
+        for key in ("cell.read", "cell.none", "draw.todayAfter", "draw.row", "th.shape", "th.change", "th.band"):
+            assert texts[lang]["ui"][key].strip(), (lang, key)
+        assert set(re.findall(r"\{(\w+)\}", texts[lang]["ui"]["cell.read"])) == {"before", "after", "change", "low", "high"}
+    # the drawn shapes in the tables, and another cover computes the same corners again
+    assert 'id="details-drawn" hidden' in html and 'id="table-drawn"' in html and "'table-drawn'" in script
+    assert "if (!draw.on && s && s.drawn && input.checked && input.value !== s.cover) computeDrawn(s.corners, input.value, false);" in script
+
+
+def test_the_draw_tool_is_tested_in_a_browser_on_every_run():
+    workflow = (ROOT / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
+    job = workflow.split("\n  browser:\n", 1)[1]
+    assert "playwright-core@" in job and "node tests/draw_smoke.js" in job and "python3 -m http.server 8765" in job

@@ -175,6 +175,7 @@
           <button type="button" data-mode="change" aria-pressed="false" data-i18n="cells.change">Change</button>
         </div>
         <p class="key" id="scenario-note"></p>
+        <button class="link cell-read" type="button" id="cell-read" data-i18n="cells.read">Read the cell in the middle of the map</button>
         <button class="link draw-share" type="button" id="draw-share" data-i18n="draw.share" hidden>Copy a link to this shape</button>
         <input class="draw-link" id="draw-link" type="text" readonly hidden aria-label="Link to this shape" data-i18n-aria-label="draw.linkLabel">
         <p class="note" id="draw-link-status" role="status"></p>
@@ -218,6 +219,12 @@
         <p class="key" data-i18n="tables.parks.key">Predicted change of the surface temperature by day inside the park, in °C, built over
           and as a car park; the largest parks first. The band is in the park's popup.</p>
         <div id="table-parks"></div>
+      </details>
+      <details id="details-drawn" hidden>
+        <summary id="sum-drawn" data-i18n="tables.drawn">What if: your drawn shapes</summary>
+        <p class="key" data-i18n="tables.drawn.key">The shapes drawn on this visit, the latest first: predicted change of the surface temperature
+          by day inside the shape, in °C, with its band. They are not kept when the page is closed; a shape's link keeps it.</p>
+        <div id="table-drawn"></div>
       </details>
     </section>
 

@@ -191,7 +191,16 @@ window.HEAT_TEXTS = {
    "draw.copied": "Link copied. Whoever opens it sees the same shape, computed again in their own browser.",
    "draw.copyHand": "The link stands in the field above: copy it from there.",
    "draw.linkBad": "The shape of this link cannot be computed. {why}",
-   "draw.linkBroken": "The shape in this link is incomplete or damaged, so nothing was computed."
+   "draw.linkBroken": "The shape in this link is incomplete or damaged, so nothing was computed.",
+   "cell.read": "Cell at the middle of the map: before {before} °C, after {after} °C, change {change} °C (band {low} to {high}).",
+   "cell.none": "No changed cell lies at the middle of the map. Move the map so that the cross stands on a cell.",
+   "draw.todayAfter": "Today the cells inside stand at {before} °C against the city average, after the change at {after} °C.",
+   "draw.row": "Shape {n}, {change}",
+   "th.shape": "Drawn shape",
+   "th.change": "°C inside",
+   "th.change.long": "Change in °C inside the shape",
+   "th.band": "Band",
+   "th.band.long": "Band of the change in °C"
   }
  },
  "de": {
@@ -381,7 +390,16 @@ window.HEAT_TEXTS = {
    "draw.copied": "Link kopiert. Wer ihn öffnet, sieht dieselbe Fläche, im eigenen Browser neu berechnet.",
    "draw.copyHand": "Der Link steht im Feld darüber: von dort kopieren.",
    "draw.linkBad": "Die Fläche dieses Links lässt sich nicht berechnen. {why}",
-   "draw.linkBroken": "Die Fläche in diesem Link ist unvollständig oder beschädigt; es wurde nichts berechnet."
+   "draw.linkBroken": "Die Fläche in diesem Link ist unvollständig oder beschädigt; es wurde nichts berechnet.",
+   "cell.read": "Zelle in der Mitte der Karte: vorher {before} °C, nachher {after} °C, Änderung {change} °C (Spanne {low} bis {high}).",
+   "cell.none": "In der Mitte der Karte liegt keine geänderte Zelle. Die Karte so verschieben, dass das Kreuz auf einer Zelle steht.",
+   "draw.todayAfter": "Heute liegen die Zellen innerhalb bei {before} °C gegenüber dem Stadtdurchschnitt, nach der Änderung bei {after} °C.",
+   "draw.row": "Fläche {n}, {change}",
+   "th.shape": "Gezeichnete Fläche",
+   "th.change": "°C innerhalb",
+   "th.change.long": "Änderung in °C innerhalb der Fläche",
+   "th.band": "Spanne",
+   "th.band.long": "Spanne der Änderung in °C"
   },
   "page": {
    "skip.search": "Zur Ortssuche springen",
@@ -524,7 +542,10 @@ window.HEAT_TEXTS = {
    "draw.limit.what": "<strong>Was es über die eigene Fläche sagt.</strong> Wie ihre Oberfläche an einem Sommervormittag im Vergleich zu Orten in Wien wäre, die schon so aussehen wie die neue Bedeckung, je Zelle von 90 m, mit einer Spanne. Nicht die Luft, nicht die Nacht, keine Vorhersage; und ein neuer Park ist jahrelang nicht so grün.",
    "draw.limit.small": "<strong>Kleine und schmale Flächen.</strong> Das Modell sieht Zellen von 90 m. Eine Fläche von ein, zwei Zellen oder ein schmaler Streifen mischt sich mit dem, was um sie herum liegt; unter etwa 1 ha ist die Änderung meist kleiner als die Spanne. Wo die Spanne über null hinweg reicht, kann das Modell die Änderung nicht von keiner unterscheiden.",
    "draw.limit.beyond": "<strong>Jenseits dessen, was es gesehen hat.</strong> Wo der neue Aufbau einer Zelle außerhalb von allem liegt, was das Modell beim Trainieren gesehen hat (ein ganzer großer Park als Asphalt etwa), hat die Zelle einen dunklen gestrichelten Rand. Dort antwortet das Modell wie für die extremsten Orte, die es kennt; die wirkliche Änderung kann größer oder kleiner sein.",
-   "draw.limit.built": "<strong>Verbaut</strong> heißt: so gebaut, wie Wien seit 2014 auf Grünland gebaut hat, Häuser, Wege und Rasen in dieser Mischung verstreut. Die Streuung ist fest, dieselbe Fläche gibt also immer dieselbe Antwort; in einer kleinen Fläche verschiebt sie die Zahl aber selbst. Die Richtung ist sicherer als die Größe."
+   "draw.limit.built": "<strong>Verbaut</strong> heißt: so gebaut, wie Wien seit 2014 auf Grünland gebaut hat, Häuser, Wege und Rasen in dieser Mischung verstreut. Die Streuung ist fest, dieselbe Fläche gibt also immer dieselbe Antwort; in einer kleinen Fläche verschiebt sie die Zahl aber selbst. Die Richtung ist sicherer als die Größe.",
+   "cells.read": "Die Zelle in der Mitte der Karte vorlesen",
+   "tables.drawn": "Was wäre, wenn: die eigenen Flächen",
+   "tables.drawn.key": "Die bei diesem Besuch gezeichneten Flächen, die neueste zuerst: vorhergesagte Änderung der Oberflächentemperatur am Tag innerhalb der Fläche, in °C, mit ihrer Spanne. Sie bleiben nicht erhalten, wenn die Seite geschlossen wird; der Link einer Fläche hält sie fest."
   },
   "attributes": {
    "panel.label": "Ebenen und Ergebnisse",

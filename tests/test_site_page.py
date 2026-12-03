@@ -126,7 +126,7 @@ def test_every_text_the_script_asks_for_exists_and_none_is_left_over():
         needed |= {"whatif.kind.car_park", "whatif.carpark"} if f["properties"]["kind"] == "car_park" else {"whatif.park"}
     assert needed <= set(texts), sorted(needed - set(texts))
     heads = re.findall(r"fillTable\('[\w-]+', '[\w-]+', \[([^\]]+)\]", script)  # the heads of the three tables
-    assert len(heads) == 5
+    assert len(heads) == 6  # and the drawn shapes
     for row in heads:
         assert {f"th.{h}" for h in re.findall(r"'(\w+)'", row)} <= set(texts)
 

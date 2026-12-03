@@ -197,6 +197,13 @@ written into the page's address.
 - **Limits** (`HeatScenario.LIMITS`): from 0.1 ha (ten pixels of 10 m) to 400 ha (just above the
   Prater, the largest prepared site), every corner in Vienna or within 50 m of the page's simplified
   city line, no edges crossing. A shape beyond them is not computed, and the reason is said.
+- **The cell at the cross.** While cells are shown (a drawn shape or a prepared what-if), Enter on
+  the map, or "Read the cell in the middle of the map", reads the cell under the cross aloud and opens
+  its popup: before, after, change and band.
+- **Another cover, the same shape.** Picking another cover while a drawn result is shown computes the
+  same corners again. Every drawn shape of the visit stands in the tables ("What if: your drawn
+  shapes"), the latest first; a row shows its shape again. The note also says where the cells inside
+  stand today and after the change.
 - **A link to the shape.** While a drawn shape is shown, the page's address holds its cover and corners
   (`#…&draw=trees&corners=16.417866,48.270097;…`), and "Copy a link to this shape" copies it, showing
   it in a field as well, for browsers that do not allow copying. Opening the link computes the shape
@@ -213,8 +220,8 @@ written into the page's address.
   latitude through the page's checks and back: all 246 changes give the committed numbers to the
   tables' four decimals. `tests/test_scenario_js.py` does it for a few sites on every run, and checks
   the limits, the cell table against `uhi.site_export` and the page's controls.
-- **In a browser:** `tests/draw_smoke.js` (headless Chromium through playwright-core, not part of the
-  test suite) draws with the mouse, with the keyboard only and on a phone, provokes each message, runs
+- **In a browser:** `tests/draw_smoke.js` (headless Chromium through playwright-core; its own job,
+  `browser`, in the tests workflow, with the screenshots as an artifact) draws with the mouse, with the keyboard only and on a phone, provokes each message, runs
   exact outlines through the worker and takes the screenshots in `docs/map/draw_*.jpg`.
 
 ## What if: car parks as parks, parks built over
