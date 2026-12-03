@@ -11,7 +11,7 @@ on:
       step:
         description: Which analysis to run
         type: choice
-        options: [multi-scene, stations, night-stations, warming-split, model, scenario, what-if, air-model, air-scenario, site]
+        options: [multi-scene, stations, night-stations, warming-split, model, scenario, what-if, air-model, air-scenario, air-what-if, site]
         default: multi-scene
       years:
         description: "First and last summer, e.g. 2013-2026; for warming-split 1981-2026"
@@ -33,7 +33,7 @@ on:
 
 permissions:
   contents: read
-  actions: read  # air-model, what-if and site: download the model artifacts of earlier runs
+  actions: read  # air-model, what-if, air-what-if and site: download the model artifacts of earlier runs
 
 concurrency:
   group: analysis-${{ inputs.step }}-${{ inputs.years }}
@@ -163,6 +163,27 @@ jobs:
           CITY: ${{ inputs.city }}
         run: python -m uhi.air_scenario $FILES --city "$CITY" --out results/air_scenarios
 
+      # Zurich for the browser, and the bar it is held to: the night-air model and Zurich's layers as files for
+      # the page (site/data/air, uploaded as air-browser-files), then car parks as parks and parks built over
+      # through the night-air scenario tool (results/air_what_if): about 50 OSM sites, two changes each, a few
+      # minutes. Both from the same model: the cached one, or the air-model-bundle artifact of the last air-model run.
+      - name: Air what if
+        if: inputs.step == 'air-what-if'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PYTHONUNBUFFERED: "1"
+        run: |
+          if [ ! -f data/cache/air_model/bundle.joblib ] || [ ! -f data/cache/eu_layout/zurich/layers.npz ]; then
+            run_id=$(gh api "repos/$REPO/actions/artifacts?name=air-model-bundle&per_page=20" \
+              --jq '[.artifacts[] | select(.expired == false)][0].workflow_run.id')
+            echo "air-model-bundle from run $run_id"
+            gh run download "$run_id" --repo "$REPO" --name air-model-bundle --dir data/cache
+          fi
+          sha256sum data/cache/air_model/bundle.joblib data/cache/eu_layout/zurich/layers.npz
+          python -m uhi.air_browser_export
+          python -m uhi.air_what_if
+
       # Web files for the map page in site/. Reads the result tables of the checked-out
       # commit, the Landsat windows (cache, or downloaded again) and the fitted models of
       # the last model and air-model runs. It stops if those models are not the ones the
@@ -227,6 +248,15 @@ jobs:
             data/cache/eu_layout/vienna/layers.npz
           if-no-files-found: error
           retention-days: 90
+
+      - name: Upload Zurich files for the browser
+        if: inputs.step == 'air-what-if'
+        uses: actions/upload-artifact@v4
+        with:
+          name: air-browser-files
+          path: site/data/air/
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Upload site data
         if: inputs.step == 'site'

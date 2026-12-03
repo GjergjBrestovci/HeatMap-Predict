@@ -105,3 +105,25 @@ def test_longitude_and_latitude_become_zurichs_utm_zone_as_with_proj():
     to_utm = pyproj.Transformer.from_crs("EPSG:4326", "EPSG:32632", always_xy=True)
     assert max(max(abs(a - b) for a, b in zip(m[0], to_utm.transform(*p))) for m, p in zip(mine, points)) < 1e-6
     assert max(max(abs(a - b) for a, b in zip(m[1], p)) for m, p in zip(mine, points)) < 1e-9
+
+
+@pytest.mark.skipif(not NODE, reason="Node is not installed")
+def test_the_browser_gives_the_committed_zurich_what_if_numbers():
+    """results/air_what_if (python -m uhi.air_what_if on Actions, with the same model as site/data/air): the same
+    cells and the committed numbers to the tables' four decimals, plus the ridge's 0.000001 °C. A few sites on every
+    run; HEATMAP_ALL_SCENARIOS=1 runs all of them."""
+    import os
+    results = ROOT / "results" / "air_what_if"
+    if not (results / "summary.csv").exists():
+        pytest.skip("results/air_what_if is not committed yet (step air-what-if of the analysis workflow)")
+    import pandas as pd
+    summary = pd.read_csv(results / "summary.csv")
+    stats = json.loads((results / "stats.json").read_text(encoding="utf-8"))
+    sites = [] if os.environ.get("HEATMAP_ALL_SCENARIOS") else \
+        ["--sites", ",".join(summary.drop_duplicates("kind")["site"].tolist() + summary.drop_duplicates("site")["site"].tolist()[-2:])]
+    run = subprocess.run([NODE, str(ROOT / "tests" / "air_check.js"), *sites], capture_output=True, text=True, timeout=900, cwd=ROOT)
+    assert run.returncode == 0, run.stderr
+    out = json.loads(run.stdout)
+    assert out["scenarios"] > 0 and out["within"] == out["scenarios"] and out["same_cells"] == out["scenarios"]
+    assert out["worst_cell_c"] <= 1e-4 and out["worst_summary_c"] <= 1e-4
+    assert stats["label"] == "air, night, transferred from other cities"
