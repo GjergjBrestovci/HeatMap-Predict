@@ -33,7 +33,7 @@ pytestmark = pytest.mark.skipif(not NODE, reason="Node is not installed")
 
 
 def node(script: str, *args: str, stdin: str | None = None, timeout: int = 600) -> str:
-    run = subprocess.run([NODE, "-e", script, str(SCENARIO), *args], input=stdin, capture_output=True, text=True,
+    run = subprocess.run([NODE, "-e", script, str(SCENARIO), *args], input=stdin, capture_output=True, text=True, encoding="utf-8",
                          timeout=timeout, cwd=ROOT)
     assert run.returncode == 0, run.stderr
     return run.stdout
@@ -42,7 +42,7 @@ def node(script: str, *args: str, stdin: str | None = None, timeout: int = 600) 
 @pytest.fixture(scope="module")
 def checked():
     sites = [] if os.environ.get("HEATMAP_ALL_SCENARIOS") else ["--sites", ",".join(SAMPLE)]
-    run = subprocess.run([NODE, str(CHECK), *sites], capture_output=True, text=True, timeout=900, cwd=ROOT)
+    run = subprocess.run([NODE, str(CHECK), *sites], capture_output=True, text=True, encoding="utf-8", timeout=900, cwd=ROOT)
     assert run.returncode == 0, run.stderr
     return json.loads(run.stdout)
 
@@ -124,7 +124,7 @@ def test_prepared_sites_drawn_corner_for_corner_give_the_committed_numbers():
     (park-3) has holes and park-5 several parts: drawn as cut-out areas and further parts, they give their numbers too.
     """
     sites = SAMPLE + ["car_park-17197"]
-    run = subprocess.run([NODE, str(CHECK), "--drawn", "--sites", ",".join(sites)], capture_output=True, text=True,
+    run = subprocess.run([NODE, str(CHECK), "--drawn", "--sites", ",".join(sites)], capture_output=True, text=True, encoding="utf-8",
                          timeout=900, cwd=ROOT)
     assert run.returncode == 0, run.stderr
     out = json.loads(run.stdout)
@@ -229,7 +229,7 @@ def test_a_shape_that_removes_water_loads_only_the_tiles_it_needs():
     water.bin.gz, 2.9, 2.2 and 1.9 MB.
     """
     run = subprocess.run([NODE, str(CHECK), "--sizes", "--sites", "park-3,park-14,park-75,car_park-18058"],
-                         capture_output=True, text=True, timeout=900, cwd=ROOT)
+                         capture_output=True, text=True, encoding="utf-8", timeout=900, cwd=ROOT)
     assert run.returncode == 0, run.stderr
     out = json.loads(run.stdout)
     assert out["within"] == out["scenarios"] == 8 and out["worst_cell_c"] <= ROUNDING_C

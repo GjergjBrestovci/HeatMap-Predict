@@ -82,7 +82,7 @@ def test_the_browser_gives_the_committed_zurich_examples():
         cells: g.cells.map(c => [c.row, c.col, c.before_c, c.change_c, c.low_c, c.high_c]) }); } console.log(JSON.stringify(out)); })();
     """
     run = subprocess.run([NODE, "-e", script, str(ROOT / "site" / "scenario.js"), str(AIR)], input=json.dumps(jobs),
-                         capture_output=True, text=True, timeout=300)
+                         capture_output=True, text=True, encoding="utf-8", timeout=300)
     assert run.returncode == 0, run.stderr
     import pandas as pd
     for got in json.loads(run.stdout):
@@ -101,7 +101,7 @@ def test_longitude_and_latitude_become_zurichs_utm_zone_as_with_proj():
     points = [[8.44 + 0.019 * i, 47.32 + 0.012 * j] for i in range(11) for j in range(11)]
     mine = json.loads(subprocess.run([NODE, "-e", "const S = require(process.argv[1]); const p = JSON.parse(require('fs').readFileSync(0, 'utf8'));"
                                       "console.log(JSON.stringify(p.map(q => { const u = S.utm(32)(q[0], q[1]); return [u, S.lonlatUtm(32, u[0], u[1])]; })));",
-                                      str(ROOT / "site" / "scenario.js")], input=json.dumps(points), capture_output=True, text=True).stdout)
+                                      str(ROOT / "site" / "scenario.js")], input=json.dumps(points), capture_output=True, text=True, encoding="utf-8").stdout)
     to_utm = pyproj.Transformer.from_crs("EPSG:4326", "EPSG:32632", always_xy=True)
     assert max(max(abs(a - b) for a, b in zip(m[0], to_utm.transform(*p))) for m, p in zip(mine, points)) < 1e-6
     assert max(max(abs(a - b) for a, b in zip(m[1], p)) for m, p in zip(mine, points)) < 1e-9
@@ -121,7 +121,7 @@ def test_the_browser_gives_the_committed_zurich_what_if_numbers():
     stats = json.loads((results / "stats.json").read_text(encoding="utf-8"))
     sites = [] if os.environ.get("HEATMAP_ALL_SCENARIOS") else \
         ["--sites", ",".join(summary.drop_duplicates("kind")["site"].tolist() + summary.drop_duplicates("site")["site"].tolist()[-2:])]
-    run = subprocess.run([NODE, str(ROOT / "tests" / "air_check.js"), *sites], capture_output=True, text=True, timeout=900, cwd=ROOT)
+    run = subprocess.run([NODE, str(ROOT / "tests" / "air_check.js"), *sites], capture_output=True, text=True, encoding="utf-8", timeout=900, cwd=ROOT)
     assert run.returncode == 0, run.stderr
     out = json.loads(run.stdout)
     assert out["scenarios"] > 0 and out["within"] == out["scenarios"] and out["same_cells"] == out["scenarios"]
