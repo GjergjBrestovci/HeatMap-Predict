@@ -1,0 +1,109 @@
+{
+  "city": "Buenos Aires",
+  "group": "South America",
+  "centre_lon_lat": [
+    -58.382,
+    -34.604
+  ],
+  "box_km": 16.0,
+  "crs": "EPSG:32721",
+  "months": [
+    12,
+    1,
+    2
+  ],
+  "years": [
+    2019,
+    2026
+  ],
+  "landsat_items_found": 419,
+  "scenes_read": 57,
+  "scenes_used": 23,
+  "temperature_gap_share_of_land": 0.001,
+  "sites": {
+    "park": 129,
+    "sealed": 11
+  },
+  "park_comparison": {
+    "scenes": 16,
+    "sealed_sites": [
+      "industrial 1",
+      "retail 1",
+      "retail 2",
+      "commercial 1",
+      "commercial 2",
+      "commercial 3",
+      "railway 1",
+      "railway 2",
+      "railway 3"
+    ],
+    "parks": 127,
+    "parks_near_water": 35,
+    "away_from_water_median_delta_c": -1.964,
+    "by_size_away_from_water_c": {
+      "small": -1.833,
+      "medium": -2.271
+    },
+    "relation_away_from_water": {
+      "parks": 92,
+      "pearson_r_delta_vs_ndvi": -0.71,
+      "spearman_r_delta_vs_ndvi": -0.73,
+      "slope_c_per_0.1_ndvi": -1.06,
+      "pearson_r_delta_vs_log10_area": -0.01,
+      "spearman_r_delta_vs_area": -0.03,
+      "slope_c_per_10x_area": -0.04,
+      "pearson_r_ndvi_vs_log10_area": 0.08,
+      "joint_fit_c_per_0.1_ndvi": -1.06,
+      "joint_fit_c_per_10x_area": 0.3,
+      "joint_fit_r2": 0.51
+    }
+  },
+  "model": {
+    "min_scenes_per_pixel": 10,
+    "cells": 19156,
+    "spread_c": 2.434,
+    "p05_c": -4.267,
+    "p95_c": 3.605,
+    "cross_validation": {
+      "linear": {
+        "all_test_cells": {
+          "n": 19156,
+          "r2": 0.452,
+          "mae": 1.336,
+          "rmse": 1.802
+        },
+        "away_from_training_blocks": {
+          "n": 7612,
+          "r2": 0.468,
+          "mae": 1.331,
+          "rmse": 1.778
+        }
+      },
+      "boosting": {
+        "all_test_cells": {
+          "n": 19156,
+          "r2": 0.667,
+          "mae": 1.072,
+          "rmse": 1.405
+        },
+        "away_from_training_blocks": {
+          "n": 7612,
+          "r2": 0.636,
+          "mae": 1.136,
+          "rmse": 1.47
+        }
+      }
+    },
+    "check_parks": {
+      "parks": 68,
+      "r": 0.891,
+      "mae_c": 0.652,
+      "slope_predicted_per_observed": 0.865,
+      "sealed_sites": 11,
+      "park_minus_sealed_away_from_water_c": {
+        "observed": -1.194,
+        "predicted": -1.916
+      }
+    }
+  }
+}

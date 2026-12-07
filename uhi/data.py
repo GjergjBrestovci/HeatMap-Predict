@@ -359,12 +359,12 @@ def _asset_for(item: pystac.Item, band: str) -> str:
     raise KeyError(f"{item.id} has no thermal band ({THERMAL_ASSETS})")
 
 
-def _landsat_item_arrays(item: pystac.Item, grid: Grid, cache: Path) -> dict[str, np.ndarray]:
+def _landsat_item_arrays(item: pystac.Item, grid: Grid, cache: Path, crs: str = CRS) -> dict[str, np.ndarray]:
     path = cache / "landsat" / f"{item.id}.npz"
     if path.exists():
         with np.load(path) as z:
             return {b: z[b] for b in LANDSAT_BANDS}
-    arrays = {b: read_to_grid(_href(item, _asset_for(item, b)), grid) for b in LANDSAT_BANDS}
+    arrays = {b: read_to_grid(_href(item, _asset_for(item, b)), grid, crs=crs) for b in LANDSAT_BANDS}
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp.npz")
     np.savez_compressed(tmp, **arrays)

@@ -1448,6 +1448,228 @@ enter as pseudo-stations (one per pixel and overpass); a Vienna crowd-sourced da
 Netatmo stations, as another network. Everything after the loader is shared, and the model
 retrains on the new stations without other changes.
 
+## Other cities: the park comparison and the surface model in 19 cities
+
+`python -m uhi.cities` repeats the two satellite parts for the nine Austrian state capitals
+and ten cities elsewhere: Warsaw, Paris, Stockholm, Madrid, Hong Kong, Lagos, Cape Town,
+Melbourne, New York and Buenos Aires. Each city is a square of 16 km around its centre.
+Every model is then tested against what the satellite measured.
+
+**Not repeated:** the three station parts (day, night, warming split) and the night air
+model. They need several weather stations inside the city, a long homogenised record and
+land-use maps of many years. Here only Vienna has those.
+
+### Result
+
+**Parks are cooler than sealed sites in every city where the comparison can be made.** In
+the 15 cities with at least 13 parks away from water, the median park is 1.0 °C (Hong Kong,
+Cape Town) to 6.3 °C (Paris) cooler. Innsbruck and Bregenz also come out cooler, but on two
+and six parks. Eisenstadt and Lagos have too few parks in OpenStreetMap for an answer.
+
+**A model fitted on a city predicts the parts of that city it has not seen to within 0.6 to
+1.5 °C.** Its difference between parks and sealed sites is within 1 °C of the measured one in
+15 of 17 cities.
+
+**The Vienna model, used unchanged elsewhere, works in cities like Vienna and not in the
+others.** It is within 0.9 to 1.5 °C in the Austrian lowland capitals, Warsaw, Stockholm and
+Lagos. In Madrid, Cape Town, New York, Innsbruck and Buenos Aires it finds only a third to
+a half of the contrast.
+
+#### Parks against sealed sites
+
+Surface temperature of each park minus the mean of the sealed sites in the same scene, as in
+the multi-scene analysis. The median is over the parks away from water.
+
+| City | Season | Scenes | Parks (away from water) | Sealed sites | Median difference | Small | Medium | Large |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Vienna | Jun–Aug | 38 | 160 (131) | 11 | −3.5 °C | −3.3 | −4.6 | −6.8 |
+| Graz | Jun–Aug | 18 | 31 (21) | 12 | −5.1 °C | −4.0 | −7.2 | |
+| Linz | Jun–Aug | 26 | 32 (30) | 12 | −6.2 °C | −5.8 | −8.7 | |
+| Salzburg | Jun–Aug | 16 | 25 (17) | 12 | −4.3 °C | −4.2 | −5.2 | −7.3 |
+| Innsbruck | Jun–Aug | 37 | 11 (2) | 9 | −8.1 °C | −6.1 | −10.0 | |
+| Klagenfurt | Jun–Aug | 50 | 19 (16) | 10 | −4.0 °C | −4.0 | −2.5 | |
+| St. Pölten | Jun–Aug | 29 | 17 (13) | 10 | −4.4 °C | −3.4 | −4.8 | |
+| Bregenz | Jun–Aug | 33 | 25 (6) | 8 | −6.9 °C | −6.9 | | |
+| Eisenstadt | Jun–Aug | 48 | 2 (0) | 6 | no answer | | | |
+| Warsaw | Jun–Aug | 13 | 122 (98) | 12 | −4.1 °C | −3.7 | −4.6 | |
+| Paris | Jun–Aug | 16 | 169 (143) | 12 | −6.3 °C | −6.1 | −6.9 | |
+| Stockholm | Jun–Aug | 29 | 51 (40) | 7 | −4.5 °C | −4.4 | −5.1 | |
+| Madrid | Jun–Aug | 49 | 318 (303) | 10 | −4.2 °C | −4.3 | −4.2 | −3.8 |
+| Hong Kong | Sep–Nov | 17 | 102 (69) | 9 | −1.0 °C | −1.0 | −1.1 | |
+| Lagos | Dec–Feb | 10 | 1 (1) | 10 | no answer | | | |
+| Cape Town | Dec–Feb | 35 | 39 (32) | 10 | −1.0 °C | −0.5 | −5.4 | |
+| Melbourne | Dec–Feb | 22 | 273 (211) | 12 | −2.3 °C | −1.9 | −2.4 | −4.4 |
+| New York | Jun–Aug | 35 | 111 (67) | 11 | −4.6 °C | −3.9 | −6.4 | |
+| Buenos Aires | Dec–Feb | 23 | 127 (92) | 9 | −2.0 °C | −1.8 | −2.3 | |
+
+Size classes as for Vienna: small 1–3 ha, medium 3–30 ha, large from 30 ha. An empty cell
+means no park of that size away from water.
+
+- **Greener parks are cooler everywhere.** In all 15 cities with at least 13 parks away
+  from water, the difference follows NDVI: r from −0.49 (Linz) to −0.90 (Cape Town), 0.7 to
+  1.9 °C per 0.1 NDVI. Bregenz, with six parks, shows no relation.
+- **Larger parks are cooler in most cities, not in all.** In Madrid, Hong Kong and Buenos
+  Aires size makes no difference (r between −0.03 and +0.08). In Madrid the large parks are
+  slightly warmer than the small ones.
+- **Lagos** has one mapped park of at least 1 ha in the box. It was 1.2 °C warmer than the
+  sealed sites. One park is not a result.
+- **Eisenstadt** has two parks, both within 100 m of water.
+
+The numbers of one city: `results/cities/<city>/class_summary.csv` and `cooling_by_size.png`.
+
+#### The surface model, tested against the measurement
+
+One model per city, built like the Vienna model: surface temperature minus the city mean of
+the same scene, median over the clear scenes, on 90 m cells.
+
+| City | Scenes | Spread | Held-out R² | Held-out error | Parks | Parks r | Parks error | Parks − sealed, measured | Parks − sealed, predicted |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Vienna | 51 | 3.8 °C | 0.95 | 0.71 °C | 89 | 0.92 | 0.53 °C | −4.1 °C | −3.5 °C |
+| Graz | 24 | 4.6 °C | 0.96 | 0.64 °C | 16 | 0.95 | 0.56 °C | −6.8 °C | −5.8 °C |
+| Linz | 29 | 4.5 °C | 0.94 | 0.67 °C | 19 | 0.90 | 0.85 °C | −6.4 °C | −5.7 °C |
+| Salzburg | 25 | 4.3 °C | 0.95 | 0.68 °C | 13 | 0.93 | 0.68 °C | −5.1 °C | −5.5 °C |
+| Innsbruck | 37 | 4.9 °C | 0.89 | 1.17 °C | 8 | 0.91 | 0.56 °C | −8.2 °C | −7.7 °C |
+| Klagenfurt | 59 | 4.1 °C | 0.96 | 0.59 °C | 9 | 0.96 | 0.63 °C | −2.6 °C | −3.2 °C |
+| St. Pölten | 34 | 2.7 °C | 0.90 | 0.66 °C | 9 | 0.93 | 0.77 °C | −4.9 °C | −5.5 °C |
+| Bregenz | 36 | 4.1 °C | 0.94 | 0.76 °C | 6 | 0.71 | 0.69 °C | −9.5 °C | −8.3 °C |
+| Eisenstadt | 62 | 4.3 °C | 0.95 | 0.71 °C | 1 | | | | |
+| Warsaw | 16 | 3.1 °C | 0.85 | 0.83 °C | 83 | 0.90 | 0.55 °C | −4.6 °C | −4.3 °C |
+| Paris | 20 | 2.9 °C | 0.67 | 1.25 °C | 75 | 0.80 | 1.08 °C | −6.9 °C | −4.0 °C |
+| Stockholm | 34 | 3.2 °C | 0.86 | 0.95 °C | 33 | 0.83 | 0.96 °C | −4.5 °C | −4.7 °C |
+| Madrid | 55 | 3.0 °C | 0.81 | 0.93 °C | 200 | 0.91 | 0.74 °C | −3.9 °C | −3.5 °C |
+| Hong Kong | 26 | 3.3 °C | 0.83 | 1.06 °C | 60 | 0.82 | 0.91 °C | −1.1 °C | −0.5 °C |
+| Lagos | 17 | 2.8 °C | 0.91 | 0.66 °C | 0 | | | | |
+| Cape Town | 39 | 4.6 °C | 0.76 | 1.51 °C | 22 | 0.90 | 0.93 °C | −1.1 °C | −0.9 °C |
+| Melbourne | 38 | 1.8 °C | 0.63 | 0.82 °C | 176 | 0.89 | 0.55 °C | −2.5 °C | −1.9 °C |
+| New York | 46 | 3.5 °C | 0.70 | 1.42 °C | 61 | 0.92 | 0.95 °C | −4.5 °C | −4.5 °C |
+| Buenos Aires | 23 | 2.4 °C | 0.64 | 1.14 °C | 68 | 0.89 | 0.65 °C | −1.2 °C | −1.9 °C |
+
+- **Scenes:** clear scenes in the composite. The park comparison above uses fewer, because
+  it also needs every sealed site clear in the same scene.
+- **Spread:** standard deviation of the measured map. An error has to be read against it:
+  Melbourne's R² is low because the box holds little contrast, not because the error is large.
+- **Held-out:** gradient boosting, cells in 2 km blocks the model was not trained on and at
+  least 500 m from any training block.
+- **Parks:** parks with at least three cells. Predicted by models that did not see them,
+  against the measured value. The last two columns are the mean of the parks away from
+  water minus the mean of the sealed sites, on the same composite.
+
+The models are best in the Austrian cities (R² 0.89 to 0.96) and weaker in the large cities
+elsewhere (0.63 to 0.86). Which parks are cooler than others is predicted well in every
+city (r from 0.80, except Bregenz with six parks). **Paris is the miss:** parks measure
+6.9 °C cooler than the sealed sites, the model says 4.0 °C. The likely reason is that the
+land-cover map has one class for everything built: a rail yard and a street of old houses
+look the same to the model. This was not tested.
+
+![New York: measured, predicted for blocks not trained on, and the difference](results/cities/new_york/maps.png)
+
+Every city has such a map: `results/cities/<city>/maps.png`.
+
+#### The Vienna model in the other cities
+
+The model fitted on Vienna's cells predicts the map of each other city. Both maps are
+centred on their own mean. "City mean" is the error of predicting no contrast at all.
+
+| City | r | Slope | Error, Vienna model | Error, city mean | Error, the city's own model |
+|---|---:|---:|---:|---:|---:|
+| Graz | 0.96 | 0.69 | 1.29 °C | 3.85 °C | 0.64 °C |
+| Linz | 0.88 | 0.63 | 1.53 °C | 3.44 °C | 0.67 °C |
+| Salzburg | 0.94 | 0.74 | 1.19 °C | 3.42 °C | 0.68 °C |
+| Innsbruck | 0.64 | 0.46 | 2.83 °C | 3.84 °C | 1.17 °C |
+| Klagenfurt | 0.95 | 0.69 | 1.21 °C | 3.21 °C | 0.59 °C |
+| St. Pölten | 0.89 | 0.94 | 1.03 °C | 2.03 °C | 0.66 °C |
+| Bregenz | 0.95 | 0.75 | 1.13 °C | 3.41 °C | 0.76 °C |
+| Eisenstadt | 0.96 | 0.90 | 0.95 °C | 3.82 °C | 0.71 °C |
+| Warsaw | 0.91 | 0.82 | 0.89 °C | 2.37 °C | 0.83 °C |
+| Paris | 0.79 | 0.64 | 1.33 °C | 1.97 °C | 1.25 °C |
+| Stockholm | 0.89 | 0.76 | 1.09 °C | 2.53 °C | 0.95 °C |
+| Madrid | 0.60 | 0.33 | 1.89 °C | 2.28 °C | 0.93 °C |
+| Hong Kong | 0.88 | 1.15 | 1.73 °C | 2.83 °C | 1.06 °C |
+| Lagos | 0.86 | 0.65 | 1.13 °C | 2.10 °C | 0.66 °C |
+| Cape Town | 0.69 | 0.38 | 2.60 °C | 3.88 °C | 1.51 °C |
+| Melbourne | 0.68 | 0.67 | 1.11 °C | 1.31 °C | 0.82 °C |
+| New York | 0.68 | 0.48 | 2.06 °C | 2.59 °C | 1.42 °C |
+| Buenos Aires | 0.59 | 0.60 | 1.77 °C | 1.73 °C | 1.14 °C |
+
+Slope is measured per predicted: below 1 means the Vienna model predicts larger contrasts
+than the city has. That is the case everywhere except Hong Kong. The Vienna model beats
+"city mean" in 17 of 18 cities and the city's own model in none. In Buenos Aires it is no
+better than predicting no contrast.
+
+**What this means for the scenario tool:** a model trained on Vienna can be used in a
+Central European city of similar build with about twice the error. For a city in another
+climate it has to be trained on that city.
+
+#### Vienna, with this method and with the dedicated analysis
+
+Vienna was run with the world-wide layers as well, to see what the simpler method costs.
+
+| | Dedicated Vienna analysis | This method |
+|---|---:|---:|
+| Small parks | −3.1 °C | −3.3 °C |
+| Medium parks | −3.9 °C | −4.6 °C |
+| Large parks | −5.7 °C | −6.8 °C |
+| r of the difference with NDVI | −0.66 | −0.66 |
+| Cooler per 0.1 NDVI | 1.2 °C | 1.1 °C |
+| Model, held-out R² | 0.96 | 0.95 |
+| Model, held-out error | 0.67 °C | 0.71 °C |
+| Parks, predicted against measured: r | 0.97 | 0.92 |
+
+The two agree to within about 1 °C. They differ in the area (the whole city against a 16 km
+box), the parks (95 chosen from the city's map against 160 from OpenStreetMap), the sealed
+sites and the summers (2013–2026 against 2019–2026).
+
+### Limits
+
+- **A box is not a city.** 16 km covers a small capital with its fields and forest, but
+  only the core of New York, Paris, Lagos or Buenos Aires. The "city mean" is the mean of
+  the land in the box.
+- **Parks and sealed sites come from OpenStreetMap** and are as complete as its mappers
+  made them. `leisure=park` means different things in different countries. Lagos and
+  Eisenstadt show the limit.
+- **Stockholm: 60 % of the land in the box has no temperature** in the Landsat product
+  (gaps of the emissivity map it is built on). 151 of 202 parks fall into them. The numbers
+  are for the remaining 40 %.
+- **Height is not corrected in the park comparison.** In Innsbruck and Bregenz the box
+  holds mountain slopes; a park higher up is cooler for that reason alone.
+- **No buildings.** The model knows the built-up share of a cell, not building footprints
+  or heights, which were among the stronger features in Vienna.
+- **Seasons differ.** Hong Kong is measured in autumn, Lagos in the dry season, because
+  their hot season is too cloudy. Differences between cities are not differences of climate
+  alone.
+- **Surface temperature at about 10:30 local time**, as everywhere in this project: not
+  air temperature, not the night.
+- **Scenes:** between 16 (Warsaw) and 62 (Eisenstadt) clear scenes per city. Three files
+  on the server could not be read and were left out (one each in Klagenfurt, Madrid, Lagos).
+
+### Run it
+
+```bash
+.venv/bin/python -m uhi.cities --city graz          # one city
+.venv/bin/python -m uhi.cities --city all --compare # all, and the table over them
+gh workflow run analysis.yml -f step=cities         # the same on GitHub Actions
+```
+
+No account or key is needed. The first run of all cities downloads about 3 GB into
+`data/cache/cities/` and takes a few hours; later runs read the cache and take about a
+minute per city. A new city is one line in `CITIES` in `uhi/cities.py`: name, longitude,
+latitude and the three months to use.
+
+Data: Landsat 8/9 Collection 2 Level 2 (USGS, public domain), ESA WorldCover 2021 (CC BY
+4.0), Copernicus DEM GLO-30 (free, with attribution), all read from the Microsoft Planetary
+Computer; parks and sealed sites from OpenStreetMap (ODbL) through the Overpass API.
+
+Outputs in `results/cities/`:
+
+| File | Content |
+|---|---|
+| `summary.csv` | one row per city: the numbers of the tables above |
+| `<city>/stats.json` | counts, the park comparison, the model scores and the park check |
+| `<city>/scenes.csv` | every scene read and whether it was used |
+| `<city>/scene_site.csv`, `site_summary.csv`, `class_summary.csv` | as in the multi-scene analysis |
+| `<city>/parks_check.csv` | per park and sealed site: measured and predicted |
+| `<city>/cooling_by_size.png`, `maps.png` | the park plot and the three maps |
+
 ## Prototype: one Landsat scene
 
 `prototype/lst_parks_vs_sealed.py` is a proof of concept for the first part of the plan. It

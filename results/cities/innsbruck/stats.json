@@ -1,0 +1,96 @@
+{
+  "city": "Innsbruck",
+  "group": "Austria",
+  "centre_lon_lat": [
+    11.395,
+    47.269
+  ],
+  "box_km": 16.0,
+  "crs": "EPSG:32632",
+  "months": [
+    6,
+    7,
+    8
+  ],
+  "years": [
+    2019,
+    2026
+  ],
+  "landsat_items_found": 559,
+  "scenes_read": 69,
+  "scenes_used": 37,
+  "temperature_gap_share_of_land": 0.009,
+  "sites": {
+    "park": 11,
+    "sealed": 9
+  },
+  "park_comparison": {
+    "scenes": 37,
+    "sealed_sites": [
+      "industrial 1",
+      "industrial 2",
+      "industrial 3",
+      "retail 1",
+      "retail 2",
+      "commercial 1",
+      "commercial 2",
+      "commercial 3",
+      "railway 1"
+    ],
+    "parks": 11,
+    "parks_near_water": 9,
+    "away_from_water_median_delta_c": -8.055,
+    "by_size_away_from_water_c": {
+      "small": -6.093,
+      "medium": -10.017
+    }
+  },
+  "model": {
+    "min_scenes_per_pixel": 10,
+    "cells": 30301,
+    "spread_c": 4.874,
+    "p05_c": -6.842,
+    "p95_c": 9.614,
+    "cross_validation": {
+      "linear": {
+        "all_test_cells": {
+          "n": 30301,
+          "r2": 0.868,
+          "mae": 1.282,
+          "rmse": 1.768
+        },
+        "away_from_training_blocks": {
+          "n": 12238,
+          "r2": 0.879,
+          "mae": 1.285,
+          "rmse": 1.764
+        }
+      },
+      "boosting": {
+        "all_test_cells": {
+          "n": 30301,
+          "r2": 0.898,
+          "mae": 1.087,
+          "rmse": 1.556
+        },
+        "away_from_training_blocks": {
+          "n": 12238,
+          "r2": 0.892,
+          "mae": 1.166,
+          "rmse": 1.664
+        }
+      }
+    },
+    "check_parks": {
+      "parks": 8,
+      "r": 0.906,
+      "mae_c": 0.565,
+      "slope_predicted_per_observed": 1.015,
+      "sealed_sites": 9,
+      "park_minus_sealed_away_from_water_c": {
+        "observed": -8.157,
+        "predicted": -7.667
+      }
+    }
+  }
+}

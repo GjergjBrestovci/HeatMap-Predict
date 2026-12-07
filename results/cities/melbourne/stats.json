@@ -1,0 +1,113 @@
+{
+  "city": "Melbourne",
+  "group": "Australia",
+  "centre_lon_lat": [
+    144.963,
+    -37.814
+  ],
+  "box_km": 16.0,
+  "crs": "EPSG:32755",
+  "months": [
+    12,
+    1,
+    2
+  ],
+  "years": [
+    2019,
+    2026
+  ],
+  "landsat_items_found": 781,
+  "scenes_read": 80,
+  "scenes_used": 38,
+  "temperature_gap_share_of_land": 0.0,
+  "sites": {
+    "park": 273,
+    "sealed": 12
+  },
+  "park_comparison": {
+    "scenes": 22,
+    "sealed_sites": [
+      "industrial 1",
+      "industrial 2",
+      "industrial 3",
+      "retail 1",
+      "retail 2",
+      "retail 3",
+      "commercial 1",
+      "commercial 2",
+      "commercial 3",
+      "railway 1",
+      "railway 2",
+      "railway 3"
+    ],
+    "parks": 273,
+    "parks_near_water": 62,
+    "away_from_water_median_delta_c": -2.254,
+    "by_size_away_from_water_c": {
+      "small": -1.942,
+      "medium": -2.4,
+      "large": -4.413
+    },
+    "relation_away_from_water": {
+      "parks": 211,
+      "pearson_r_delta_vs_ndvi": -0.72,
+      "spearman_r_delta_vs_ndvi": -0.76,
+      "slope_c_per_0.1_ndvi": -1.15,
+      "pearson_r_delta_vs_log10_area": -0.23,
+      "spearman_r_delta_vs_area": -0.17,
+      "slope_c_per_10x_area": -0.9,
+      "pearson_r_ndvi_vs_log10_area": 0.25,
+      "joint_fit_c_per_0.1_ndvi": -1.13,
+      "joint_fit_c_per_10x_area": -0.22,
+      "joint_fit_r2": 0.52
+    }
+  },
+  "model": {
+    "min_scenes_per_pixel": 10,
+    "cells": 27336,
+    "spread_c": 1.796,
+    "p05_c": -3.233,
+    "p95_c": 2.625,
+    "cross_validation": {
+      "linear": {
+        "all_test_cells": {
+          "n": 27336,
+          "r2": 0.52,
+          "mae": 0.925,
+          "rmse": 1.244
+        },
+        "away_from_training_blocks": {
+          "n": 10894,
+          "r2": 0.525,
+          "mae": 0.944,
+          "rmse": 1.264
+        }
+      },
+      "boosting": {
+        "all_test_cells": {
+          "n": 27336,
+          "r2": 0.661,
+          "mae": 0.767,
+          "rmse": 1.045
+        },
+        "away_from_training_blocks": {
+          "n": 10894,
+          "r2": 0.634,
+          "mae": 0.821,
+          "rmse": 1.109
+        }
+      }
+    },
+    "check_parks": {
+      "parks": 176,
+      "r": 0.888,
+      "mae_c": 0.554,
+      "slope_predicted_per_observed": 0.785,
+      "sealed_sites": 12,
+      "park_minus_sealed_away_from_water_c": {
+        "observed": -2.517,
+        "predicted": -1.884
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+site,kind,size_class,area_ha,near_water,scenes,delta_median_c,delta_q25_c,delta_q75_c,lst_median_c,ndvi
+Schlosspark,park,large,35.69,True,46,-6.41,-7.09,-5.08,35.34,0.72
+Friedenspark,park,small,1.12,True,47,-6.02,-6.87,-5.38,34.78,0.83
+industrial 1,sealed,industrial,27.7,False,48,-1.83,-2.57,-1.27,38.89,0.32
+retail 1,sealed,retail,8.29,False,48,1.31,0.33,1.85,41.72,0.28
+retail 2,sealed,retail,6.42,False,48,-0.09,-0.64,0.45,40.24,0.22
+retail 3,sealed,retail,5.34,False,48,2.68,2.01,3.2,43.47,0.18
+commercial 1,sealed,commercial,20.8,False,48,0.31,0.12,0.66,41.06,0.23
+railway 1,sealed,railway,5.24,False,48,-2.2,-2.76,-1.54,38.7,0.47

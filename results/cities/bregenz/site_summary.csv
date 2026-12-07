@@ -1,0 +1,34 @@
+site,kind,size_class,area_ha,near_water,scenes,delta_median_c,delta_q25_c,delta_q75_c,lst_median_c,ndvi
+Lindenhofpark,park,medium,9.76,True,33,-9.83,-10.27,-9.36,28.31,0.76
+park 370590314,park,medium,3.24,True,32,-6.23,-7.0,-5.66,32.12,0.68
+park 333601727,park,small,2.82,True,33,-9.19,-10.02,-8.48,28.81,0.78
+park 858335948,park,small,2.76,False,33,-7.59,-7.91,-6.79,30.78,0.83
+Lotzbeckpark,park,small,2.7,True,33,-9.23,-10.32,-8.64,28.99,0.8
+Bürgerpark Hintere Insel,park,small,2.49,True,33,-8.12,-8.81,-7.21,29.79,0.52
+Luitpoldpark,park,small,2.47,True,33,-9.35,-10.67,-8.76,28.21,0.67
+park 57377732,park,small,2.15,False,33,-10.05,-10.5,-8.94,28.48,0.82
+Toskanapark,park,small,2.1,True,33,-8.28,-9.41,-7.67,29.93,0.7
+Stedepark,park,small,1.82,True,33,-7.28,-7.88,-6.3,31.17,0.65
+Jannersee,park,small,1.62,True,32,-7.79,-8.27,-7.41,30.51,0.71
+Seepark,park,small,1.58,True,33,-6.98,-7.44,-6.19,31.11,0.75
+Stadtgarten,park,small,1.5,True,33,-9.13,-9.84,-8.27,29.15,0.71
+Bruggerloch,park,small,1.5,True,33,-6.14,-6.62,-5.15,32.3,0.65
+Oskar-Groll-Anlagen,park,small,1.4,True,33,-9.41,-10.38,-8.93,28.91,0.69
+park 876246129,park,small,1.34,True,32,-9.38,-10.19,-8.54,28.39,0.78
+park 484510536,park,small,1.31,True,33,-11.89,-12.85,-10.85,26.04,0.75
+Schindlerwiese,park,small,1.28,True,33,-5.61,-6.4,-4.74,32.65,0.75
+Holdereggenpark,park,small,1.28,False,33,-6.18,-6.88,-5.6,32.0,0.77
+Freizeitanlagen an der Ach,park,small,1.26,True,32,-7.69,-8.21,-7.21,30.79,0.76
+Maria Ward,park,small,1.26,True,32,-7.83,-8.47,-6.84,30.54,0.65
+Thurn-und-Taxis-Park,park,small,1.25,False,33,-6.17,-6.62,-5.25,32.52,0.74
+Park Villa Grünau,park,small,1.22,False,33,-4.47,-4.88,-4.14,34.1,0.77
+Villa Leuchtenberg,park,small,1.17,True,32,-9.64,-10.74,-8.94,28.55,0.76
+park 752265086,park,small,1.09,False,29,-10.51,-10.97,-9.25,28.11,0.7
+industrial 1,sealed,industrial,69.64,False,33,-0.61,-1.25,-0.06,37.58,0.35
+industrial 2,sealed,industrial,61.39,False,33,0.62,0.17,1.0,39.21,0.31
+industrial 3,sealed,industrial,38.17,False,33,-1.75,-2.23,-1.42,36.68,0.44
+retail 1,sealed,retail,6.8,False,33,1.73,0.96,1.93,39.93,0.28
+commercial 1,sealed,commercial,16.39,False,33,-0.05,-0.41,0.3,38.18,0.31
+commercial 2,sealed,commercial,9.52,False,33,-0.82,-1.16,-0.44,37.59,0.34
+commercial 3,sealed,commercial,6.12,False,33,-1.21,-1.91,-0.71,37.11,0.35
+railway 1,sealed,railway,37.92,False,33,2.57,2.2,2.92,41.23,0.19

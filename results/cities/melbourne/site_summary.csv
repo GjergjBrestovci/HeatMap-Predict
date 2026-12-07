@@ -1,0 +1,286 @@
+site,kind,size_class,area_ha,near_water,scenes,delta_median_c,delta_q25_c,delta_q75_c,lst_median_c,ndvi
+Albert Park,park,large,221.96,True,22,-4.55,-5.01,-3.4,32.89,0.33
+Royal Park,park,large,206.31,True,22,-2.45,-3.57,-2.02,34.44,0.56
+Footscray Park,park,large,64.56,True,22,-2.11,-2.46,-1.64,35.54,0.53
+park 194754494,park,large,52.81,False,22,-1.12,-1.49,-0.51,36.18,0.54
+Fawkner Park,park,large,40.88,False,22,-5.46,-6.16,-4.86,31.75,0.73
+Princes Park,park,large,39.33,False,22,-4.41,-4.68,-3.74,33.05,0.65
+Yarra Park,park,medium,28.54,False,22,-4.26,-4.78,-3.84,32.93,0.65
+Westgate Park,park,medium,26.44,True,22,-3.41,-4.64,-2.74,33.42,0.48
+Fitzroy Gardens,park,medium,26.23,False,22,-7.06,-7.65,-6.22,30.14,0.77
+Strettle Reserve,park,medium,25.53,False,22,-3.57,-4.09,-3.03,33.83,0.62
+Caulfield Park,park,medium,25.03,False,22,-2.96,-3.55,-2.18,33.95,0.6
+park 155550705,park,medium,24.0,False,22,-2.76,-3.84,-2.21,33.75,0.6
+Kings Domain,park,medium,22.43,True,22,-7.07,-7.78,-6.23,30.18,0.68
+park 26901932,park,medium,21.7,False,22,-5.51,-6.51,-5.04,31.51,0.68
+Kew Recreation Reserve,park,medium,19.26,True,22,-5.84,-7.34,-4.73,31.36,0.67
+Darebin Parklands,park,medium,17.87,False,22,-4.35,-5.93,-3.25,32.61,0.62
+Fairbairn Park,park,medium,17.4,True,22,-2.89,-3.65,-2.07,34.66,0.6
+Edinburgh Gardens,park,medium,17.39,False,22,-3.78,-4.12,-3.36,33.37,0.65
+Aberfeldie Park,park,medium,15.13,True,22,-0.74,-1.03,-0.21,37.22,0.51
+Stony Creek Reserve,park,medium,14.95,True,22,-0.55,-1.13,0.0,36.25,0.41
+Merri Park,park,medium,14.54,False,22,-3.32,-4.15,-2.93,34.1,0.64
+Debneys Park,park,medium,13.28,True,22,-2.24,-2.51,-1.76,35.84,0.49
+Kevin Bartlett Reserve,park,medium,12.97,True,21,-3.47,-4.0,-2.4,33.94,0.64
+Henry Turner North Reserve,park,medium,12.73,False,22,0.06,-0.5,0.7,37.64,0.51
+Chelsworth Park,park,medium,12.28,False,22,-3.99,-4.7,-3.47,33.31,0.67
+All Nations Park,park,medium,11.93,False,22,-0.6,-1.05,-0.17,37.04,0.49
+Newell's Paddocks Wetlands Park,park,medium,11.89,True,22,-3.46,-4.19,-2.95,33.77,0.59
+HA Smith Reserve,park,medium,11.84,False,21,-0.99,-1.75,-0.57,36.06,0.55
+Newell's Paddocks Wetlands Park #2,park,medium,11.81,True,22,-3.46,-4.19,-2.95,33.77,0.59
+JL Murphy Reserve,park,medium,11.38,False,22,-2.88,-3.41,-2.46,34.08,0.59
+Sir Zelman Cowen Park,park,medium,11.15,False,21,-3.75,-4.22,-2.8,33.83,0.68
+Buckley Park,park,medium,10.27,False,21,-1.04,-1.52,-0.69,37.17,0.55
+J.J. Holland Park,park,medium,10.24,False,22,-1.33,-1.56,-0.91,36.35,0.54
+Point Gellibrand Coastal Heritage Park,park,medium,10.03,True,22,-1.75,-2.69,-0.34,34.87,0.48
+Fritsch Holzer Park,park,medium,9.52,False,21,-0.99,-1.57,-0.26,36.33,0.49
+Esplanade Public Park,park,medium,9.04,True,21,-6.06,-6.5,-4.41,31.65,0.45
+Ford Park,park,medium,8.84,False,22,-1.29,-1.98,-0.7,36.52,0.56
+Newport Park,park,medium,8.84,False,22,0.89,0.42,1.4,38.08,0.42
+Alexandra Gardens,park,medium,8.71,True,22,-6.03,-6.64,-5.11,31.6,0.62
+Riverside Park,park,medium,8.37,True,22,-2.42,-3.07,-2.08,35.14,0.48
+Maribyrnong Ornamental Plantation and Road Reserve,park,medium,8.3,True,22,-2.48,-3.22,-1.87,34.92,0.49
+Lewin Reserve,park,medium,8.11,False,21,-1.63,-1.98,-0.26,35.94,0.61
+Maribyrnong Ornamental Plantation and Road Reserve #2,park,medium,8.05,True,22,-2.54,-3.29,-1.92,34.82,0.49
+Burnley Park,park,medium,7.97,False,21,-2.74,-3.15,-2.0,34.95,0.6
+Queens Park,park,medium,7.96,True,22,-3.91,-4.4,-3.29,33.81,0.65
+Victoria Park,park,medium,7.95,False,22,-2.41,-3.11,-1.7,35.22,0.6
+Darling Gardens,park,medium,7.78,False,22,-3.29,-3.67,-2.64,34.05,0.67
+park 154297047,park,medium,7.75,True,22,-6.58,-7.27,-5.33,31.25,0.6
+Walter Street Reserve,park,medium,7.57,False,22,-0.87,-1.06,-0.3,36.98,0.53
+Birrarung Marr,park,medium,7.56,True,22,-3.72,-4.14,-3.33,33.76,0.52
+Jones Park,park,medium,7.51,False,22,-0.89,-1.25,-0.19,36.23,0.54
+Central Park,park,medium,7.39,False,21,-4.69,-5.02,-3.54,32.41,0.7
+Donald McLean Reserve,park,medium,7.27,False,22,-1.7,-2.09,-1.24,36.24,0.54
+Flagstaff Gardens,park,medium,7.23,False,22,-4.42,-5.08,-4.06,32.87,0.72
+Gosch's Paddock,park,medium,7.19,True,22,-4.42,-4.76,-3.75,33.63,0.78
+Maribyrnong Park,park,medium,7.16,True,22,-0.78,-1.21,0.08,36.76,0.51
+Yarraville Gardens,park,medium,7.09,False,22,-2.27,-2.67,-1.74,34.96,0.65
+George Knott Reserve,park,medium,6.88,False,22,-2.86,-3.54,-2.24,34.18,0.63
+Greenwich Reserve,park,medium,6.79,True,22,-3.38,-4.01,-2.46,33.89,0.57
+Stony Creek Park,park,medium,6.71,True,22,-5.01,-6.08,-4.33,31.99,0.5
+St Kilda Botanic Gardens,park,medium,6.6,False,22,-5.55,-6.26,-4.34,31.84,0.64
+McDonell Park,park,medium,6.51,False,22,-0.37,-0.75,0.15,36.83,0.52
+Como Park,park,medium,6.46,True,22,-3.67,-4.48,-2.64,33.95,0.64
+Gilpin Park,park,medium,6.45,False,22,0.58,0.08,1.24,38.38,0.47
+park 93511787,park,medium,6.44,False,22,-2.38,-3.05,-1.96,35.2,0.54
+Catani Gardens,park,medium,6.4,True,22,-2.78,-3.5,-2.02,34.06,0.46
+Clifton Park,park,medium,6.15,False,22,0.67,0.02,1.37,38.34,0.5
+Rockbeare Park,park,medium,6.06,False,22,-5.87,-7.4,-4.29,31.33,0.71
+Treasury Gardens,park,medium,5.91,False,22,-5.92,-6.38,-5.29,31.5,0.76
+Fairview Park,park,medium,5.9,True,22,-4.27,-5.28,-3.5,33.04,0.59
+Anderson Park,park,medium,5.78,False,22,-2.36,-3.67,-1.86,33.99,0.54
+Ormond Park,park,medium,5.58,False,22,-2.46,-2.98,-1.77,35.26,0.59
+Clifton Park #2,park,medium,5.48,False,21,-0.96,-1.45,-0.52,37.11,0.49
+Roberts Reserve,park,medium,5.47,False,22,-2.56,-3.91,-1.74,34.02,0.58
+Woodlands Park,park,medium,5.43,False,22,-2.39,-2.72,-1.52,35.73,0.54
+park 155551201,park,medium,5.41,False,22,-2.76,-3.53,-2.21,34.38,0.6
+Ivanhoe Park,park,medium,5.35,False,22,-3.27,-3.85,-2.54,34.66,0.59
+Alma Park West,park,medium,5.32,False,22,-3.98,-4.42,-3.03,33.32,0.67
+Galatea Point,park,medium,5.32,True,22,-6.48,-8.6,-5.73,30.21,0.7
+John Gardiner Reserve,park,medium,5.24,False,22,0.57,-0.2,0.92,37.69,0.5
+H.L.T. Oulton Reserve,park,medium,5.06,False,22,-0.55,-1.24,0.01,37.13,0.53
+Alex S Gillon Oval,park,medium,4.98,False,22,-1.42,-1.65,-0.67,36.14,0.62
+Nursery Enclosure,park,medium,4.96,False,22,-0.71,-0.97,-0.25,36.83,0.59
+Alphington Park,park,medium,4.93,False,22,-3.49,-3.83,-2.82,33.99,0.65
+Pridmore Park,park,medium,4.91,True,22,-4.51,-5.6,-3.73,32.8,0.63
+Queen Victoria Gardens,park,medium,4.82,False,22,-6.16,-7.06,-5.42,31.41,0.73
+Five Mile Creek Reserve,park,medium,4.79,False,22,-2.55,-3.33,-1.39,35.05,0.61
+St. James Park,park,medium,4.79,False,22,-2.15,-2.89,-1.43,34.87,0.63
+CERES Environment Park,park,medium,4.77,False,22,-3.07,-3.71,-2.26,34.32,0.54
+Point Ormond Reserve,park,medium,4.67,True,22,-3.68,-4.9,-2.78,33.2,0.44
+Digman Reserve,park,medium,4.53,False,22,-2.1,-2.67,-1.02,35.47,0.61
+North Melbourne Recreation Reserve,park,medium,4.51,False,22,-2.82,-3.29,-2.32,34.83,0.64
+Cross Keys Reserve,park,medium,4.51,False,22,-2.25,-3.21,-1.67,35.49,0.53
+Dunstan Reserve,park,medium,4.49,False,22,-1.75,-2.01,-1.32,36.2,0.62
+Orrong Park,park,medium,4.41,False,21,-2.85,-3.31,-2.47,34.14,0.6
+KC White Reserve,park,medium,4.4,False,22,-2.77,-3.41,-2.21,34.1,0.56
+Fleming Park,park,medium,4.39,False,22,-1.94,-2.39,-1.68,35.41,0.55
+White Reserve,park,medium,4.26,True,22,-1.72,-2.35,-0.64,35.64,0.38
+St Vincent Gardens,park,medium,4.24,False,22,-2.57,-3.37,-2.13,34.45,0.62
+Loys Paddock,park,medium,4.21,True,22,-3.22,-3.7,-2.33,34.34,0.52
+Victoria Park #2,park,medium,4.18,False,22,-2.19,-2.7,-2.07,34.89,0.55
+East Caulfield Reserve,park,medium,4.17,False,20,-3.05,-3.8,-2.43,34.22,0.64
+Barkly Gardens,park,medium,4.15,False,21,-2.37,-2.53,-2.02,34.28,0.61
+park 664829577,park,medium,4.13,True,21,-4.27,-5.01,-3.62,33.17,0.58
+Sir Douglas Nicholls Reserve,park,medium,4.1,False,22,-0.77,-1.78,-0.11,36.92,0.48
+Steele Creek Linear Park,park,medium,4.08,False,22,-0.84,-1.51,0.05,37.27,0.54
+Carlton Housing Estate,park,medium,4.03,False,22,-3.24,-3.5,-2.58,33.96,0.39
+McDonald Reserve,park,medium,4.02,False,22,-1.59,-1.83,-1.05,36.15,0.59
+Garden City Reserve,park,medium,3.95,False,22,-1.65,-2.73,-1.23,35.64,0.57
+Glen Huntly Park,park,medium,3.94,False,21,-2.26,-3.58,-2.03,34.48,0.6
+Alma Park East,park,medium,3.93,False,22,-4.08,-4.45,-3.08,33.19,0.67
+Mayer Park,park,medium,3.92,False,22,-2.53,-3.32,-1.86,34.73,0.61
+Inner Circle-Janet Millman Reserve,park,medium,3.8,False,22,-0.93,-1.34,-0.56,36.18,0.47
+park 45019688,park,medium,3.75,True,22,-1.45,-2.52,-0.77,34.95,0.44
+Grace Park,park,medium,3.69,False,22,-2.3,-2.62,-1.63,35.05,0.59
+Hardy Gallagher Reserve,park,medium,3.67,False,22,-0.77,-1.21,-0.5,36.65,0.5
+Sparks Reserve,park,medium,3.57,False,22,-4.51,-5.73,-3.49,32.95,0.64
+Riverside Reserve,park,medium,3.54,True,22,-0.22,-0.61,0.03,37.39,0.49
+Toorak Park,park,medium,3.53,False,21,-3.47,-4.15,-2.56,33.82,0.58
+Travancore Reserve,park,medium,3.45,True,22,0.08,-0.78,0.55,36.87,0.5
+park 1522376150,park,medium,3.44,False,21,-1.91,-2.15,-1.08,35.29,0.54
+Port Melbourne Cricket Ground,park,medium,3.42,False,22,-1.55,-2.05,-1.18,36.37,0.57
+Merri Creek Recreation Reserve,park,medium,3.4,False,22,-3.11,-4.02,-2.34,33.99,0.64
+park 1429638357,park,medium,3.38,False,22,-1.53,-2.16,-0.96,36.05,0.49
+Coulson Gardens,park,medium,3.38,True,22,-1.86,-2.49,-1.31,35.22,0.54
+Kate Campbell Reserve,park,medium,3.36,False,22,-2.35,-3.01,-1.17,35.21,0.59
+Scovell Reserve,park,medium,3.34,False,22,-1.54,-2.0,-0.89,35.68,0.61
+Fearon Reserve,park,medium,3.32,False,22,-4.72,-5.93,-4.21,32.24,0.71
+Bryan Martin Oval,park,medium,3.31,False,22,-2.41,-3.3,-1.81,35.21,0.62
+park 57903176,park,medium,3.28,False,22,-1.02,-1.76,-0.71,36.12,0.63
+Albert Reserve,park,medium,3.26,False,22,-2.84,-3.41,-2.12,34.57,0.67
+park 588371996,park,medium,3.25,True,22,-3.51,-3.81,-2.9,34.22,0.62
+Malvern Gardens,park,medium,3.23,False,22,-4.08,-4.56,-2.91,33.37,0.69
+Central Gardens,park,medium,3.21,False,22,-4.16,-4.73,-2.97,33.38,0.7
+Hayes Park,park,medium,3.21,False,22,-1.79,-2.27,-1.17,35.23,0.67
+Grovesland Reserve,park,medium,3.2,False,21,-3.45,-4.18,-2.78,33.79,0.58
+Montgomery Reserve,park,medium,3.12,False,22,-0.46,-0.81,0.42,37.67,0.48
+Kirkdale Park,park,medium,3.11,False,22,-2.37,-3.28,-1.69,35.0,0.54
+Peanut Farm Reserve,park,medium,3.09,False,22,-3.94,-4.45,-3.31,33.36,0.65
+park 664829573,park,medium,3.06,True,22,-4.55,-5.49,-4.03,32.73,0.66
+Sir Robert Menzies Reserve,park,medium,3.06,False,22,-3.75,-4.09,-2.97,33.77,0.67
+Morris Reserve,park,medium,3.03,False,22,-2.06,-2.43,-1.63,35.69,0.6
+Bracken Creek Commons,park,small,2.96,False,22,-3.06,-4.51,-2.41,33.25,0.6
+Shore Reserve,park,small,2.91,False,22,-2.31,-2.95,-1.73,35.35,0.71
+Pitcher Park,park,small,2.91,False,22,-3.49,-3.61,-2.87,34.13,0.69
+Mayors Park,park,small,2.87,False,22,-0.09,-0.4,0.12,37.11,0.48
+Gasworks Arts Park,park,small,2.85,False,22,-3.06,-3.81,-2.57,34.21,0.56
+Johnson Reserve,park,small,2.85,False,22,-1.94,-2.61,-1.44,35.71,0.62
+Capital City Trail Linear Reserve,park,small,2.83,True,22,-4.03,-4.71,-3.52,32.91,0.56
+park 29233113,park,small,2.77,False,22,-2.39,-3.06,-2.0,35.16,0.62
+park 72930016,park,small,2.74,False,21,-0.46,-1.15,0.17,36.81,0.5
+Westport Reserve,park,small,2.73,True,22,-1.5,-2.56,-0.68,35.54,0.4
+park 376913779,park,small,2.71,False,22,-0.71,-1.08,-0.33,36.29,0.52
+Inner Circle-Thomas Kidney Reserve,park,small,2.67,False,22,-1.78,-2.84,-1.39,34.75,0.54
+Princes Gardens,park,small,2.65,False,22,-3.34,-3.62,-3.13,33.87,0.46
+Campbell Reserve,park,small,2.64,False,22,-1.19,-2.35,-0.81,35.91,0.61
+Ray Bramham Gardens,park,small,2.63,False,22,-0.89,-1.1,-0.11,37.09,0.54
+Wildlife Reserve,park,small,2.58,False,22,-0.9,-1.31,-0.59,36.72,0.5
+Hyde Park,park,small,2.51,False,22,-1.95,-3.0,-1.18,35.44,0.57
+Victoria Road Reserve,park,small,2.51,False,22,-3.48,-3.86,-2.57,34.41,0.63
+Citizens Park,park,small,2.46,False,22,-1.03,-1.52,-0.78,35.6,0.67
+RJ Long Reserve,park,small,2.4,False,22,-0.49,-1.27,0.02,36.09,0.47
+Gardiner Park,park,small,2.38,False,21,0.96,0.5,1.65,38.28,0.43
+Dights Falls Park,park,small,2.38,True,22,-3.57,-4.86,-2.83,33.29,0.57
+Cliff Allison Park,park,small,2.38,False,22,-0.18,-0.8,1.0,37.66,0.45
+Lincoln Park,park,small,2.34,False,22,-0.98,-1.36,-0.17,37.1,0.45
+park 72929923,park,small,2.28,False,22,-2.16,-2.76,-0.82,35.48,0.55
+Village Green,park,small,2.28,True,21,-1.58,-1.96,-1.22,36.53,0.53
+park 129729324,park,small,2.27,False,22,-1.46,-2.22,-0.67,35.9,0.41
+Tooronga Park,park,small,2.27,False,22,-2.7,-3.31,-1.15,35.17,0.49
+Lagoon Reserve,park,small,2.25,False,22,-3.26,-4.09,-2.53,34.09,0.65
+Dennis Reserve,park,small,2.25,False,22,-3.01,-3.62,-2.44,34.41,0.49
+Commonwealth Reserve,park,small,2.18,True,21,-4.4,-5.1,-3.76,32.97,0.53
+Johnson Park,park,small,2.15,False,22,-2.01,-2.47,-1.57,35.33,0.54
+Dickinson Reserve Picnic Area,park,small,2.13,True,22,-4.07,-5.44,-3.14,32.87,0.61
+Sumner Park,park,small,2.11,False,22,-3.8,-4.61,-3.22,33.7,0.66
+Tom's Block,park,small,2.08,False,22,-5.94,-6.89,-5.3,31.32,0.71
+West Gate Tunnel Wetlands,park,small,2.07,False,22,-0.48,-0.89,-0.09,36.64,0.11
+Powlett Reserve,park,small,2.06,False,22,-3.09,-3.4,-2.66,33.95,0.68
+Turner Reserve,park,small,2.06,False,22,-2.12,-2.83,-1.54,35.27,0.54
+Penders Park,park,small,2.04,False,22,-1.02,-1.77,-0.6,36.46,0.49
+Jack O'Toole Reserve,park,small,2.01,False,22,-2.33,-3.15,-1.27,35.48,0.5
+Leo Hoffman Reserve,park,small,1.97,False,22,-1.52,-2.11,-1.03,35.91,0.45
+Beaton Reserve,park,small,1.97,False,22,-3.28,-3.62,-2.85,34.23,0.61
+Andrews Reserve Picnic Area,park,small,1.96,True,22,-4.42,-5.74,-3.86,32.29,0.62
+Salmon Reserve,park,small,1.95,False,22,-1.6,-1.93,-0.75,36.07,0.57
+Victoria Gardens,park,small,1.94,False,22,-4.45,-4.91,-3.94,32.87,0.71
+R. F. Julier Reserve,park,small,1.93,False,22,-1.6,-2.83,-1.16,35.28,0.54
+Holbrook Reserve,park,small,1.93,False,22,-2.24,-3.0,-1.78,35.08,0.65
+University Square,park,small,1.87,False,22,-1.89,-2.15,-1.28,35.53,0.37
+Hester Reserve,park,small,1.85,False,22,-1.88,-2.71,-1.3,35.13,0.57
+G.H. Mott Reserve,park,small,1.85,False,22,-0.84,-1.23,-0.22,37.06,0.51
+Newport River Bank Reserve,park,small,1.77,True,22,-2.98,-3.48,-2.04,34.37,0.43
+Clarinda Park,park,small,1.69,False,22,-0.48,-1.05,0.34,37.34,0.5
+Bridges Reserve,park,small,1.69,False,22,-1.16,-1.73,-0.63,36.64,0.53
+Gloucester Reserve,park,small,1.68,True,22,-5.37,-6.16,-3.94,31.86,0.36
+Cummings Reserve,park,small,1.65,True,22,-0.92,-1.68,-0.51,36.18,0.41
+Jack Tripovich Reserve,park,small,1.64,False,22,-1.63,-1.85,-1.29,35.95,0.61
+park 587080635,park,small,1.62,True,22,-2.59,-3.6,-1.58,34.72,0.56
+Rubie Thomson Reserve,park,small,1.6,False,22,-0.84,-1.17,-0.39,36.66,0.5
+park 239022711,park,small,1.59,True,22,-4.77,-5.24,-3.81,33.12,0.58
+Coate Park,park,small,1.55,False,22,-4.57,-5.77,-3.56,32.56,0.67
+Batman Park,park,small,1.55,False,22,-1.01,-1.4,-0.63,36.9,0.51
+Bradshaw Reserve,park,small,1.54,False,21,-0.54,-0.8,0.22,37.69,0.45
+Buckingham Reserve,park,small,1.54,False,22,-1.35,-2.29,-0.85,35.68,0.58
+Lincoln Square,park,small,1.54,False,21,-3.23,-3.68,-2.72,34.26,0.69
+Morang Reserve,park,small,1.51,True,22,-3.65,-4.26,-2.73,33.91,0.63
+Edwards Park,park,small,1.51,False,22,-3.01,-3.84,-2.58,34.21,0.66
+Victory Park,park,small,1.5,False,22,0.57,0.26,0.88,38.49,0.49
+park 589350656,park,small,1.48,False,22,-1.24,-2.09,0.06,36.41,0.48
+Galada Avenue Reserve,park,small,1.47,True,22,-2.21,-2.68,-1.5,35.26,0.67
+Nellie Ibbott Park,park,small,1.47,False,22,-1.94,-2.53,-0.7,35.52,0.56
+Balfe Park,park,small,1.46,False,22,-1.94,-2.53,-1.65,35.41,0.62
+park 112558079,park,small,1.45,False,22,-2.13,-2.79,-1.52,35.28,0.53
+park 60431703,park,small,1.45,True,22,-1.73,-2.53,-0.75,35.35,0.48
+Docklands Park,park,small,1.44,False,22,-3.19,-3.48,-2.62,34.41,0.63
+T.A. Cochrane Reserve,park,small,1.44,False,22,-0.62,-1.02,-0.28,36.77,0.44
+James Reserve,park,small,1.44,False,22,-2.08,-2.66,-1.4,35.31,0.61
+Ron Barassi Senior Park,park,small,1.42,True,22,-3.15,-3.62,-2.52,35.04,0.66
+park 66977417,park,small,1.42,False,22,-1.09,-1.49,-0.49,36.22,0.31
+Argyle Square,park,small,1.42,False,21,-2.5,-2.87,-1.67,34.86,0.68
+Curtain Square,park,small,1.4,False,22,-2.33,-2.69,-2.08,35.09,0.6
+Batman Park #2,park,small,1.39,True,22,-3.69,-4.16,-3.11,33.71,0.66
+Ievers Reserve,park,small,1.39,False,22,-2.92,-3.39,-2.32,34.57,0.72
+Greenmeadows Gardens,park,small,1.37,False,21,-2.4,-3.23,-1.67,34.54,0.59
+Marina Reserve,park,small,1.36,True,22,-3.94,-4.9,-3.11,33.18,0.29
+L.E. Bray Reserve,park,small,1.35,False,22,-3.66,-4.04,-2.31,33.92,0.61
+park 87887196,park,small,1.34,False,22,-3.68,-4.07,-2.96,33.85,0.61
+Brady Reserve,park,small,1.33,False,22,-1.7,-2.44,-1.07,35.75,0.55
+Kings Business Park,park,small,1.33,False,22,-1.37,-2.02,-0.85,35.58,0.39
+park 37813747,park,small,1.31,False,22,-2.37,-2.88,-1.89,34.96,0.48
+Smart Street Reserve,park,small,1.31,False,22,-3.09,-3.37,-2.12,34.17,0.59
+E. W. Jackson Reserve,park,small,1.3,False,22,-0.93,-1.61,-0.57,36.54,0.46
+Cato Park,park,small,1.3,False,22,-3.05,-3.51,-1.69,34.29,0.56
+Smith Reserve,park,small,1.29,False,22,-2.29,-3.11,-1.78,34.97,0.64
+Fred Jackson Reserve,park,small,1.29,False,22,-1.03,-2.23,-0.65,35.8,0.39
+Walter Reserve,park,small,1.28,False,22,-1.91,-2.34,-1.19,35.43,0.54
+Denzil Don Reserve,park,small,1.27,False,22,-1.15,-1.98,-0.54,36.22,0.51
+Bayview Reserve,park,small,1.27,True,22,-2.77,-3.84,-2.09,33.8,0.43
+Eglinton Reserve,park,small,1.26,False,22,-2.27,-2.72,-1.21,35.3,0.61
+Maribyrnong Family Park,park,small,1.26,False,22,-0.33,-1.08,0.21,36.54,0.44
+Fanny Reserve,park,small,1.25,False,22,-0.78,-1.29,-0.31,36.95,0.51
+Renfrey Reserve,park,small,1.23,False,22,-3.12,-3.74,-2.22,34.24,0.6
+Hardy Reserve,park,small,1.23,False,21,-1.01,-1.16,-0.62,36.54,0.58
+L.T. Thompson Park,park,small,1.23,False,22,-0.39,-1.13,0.13,37.42,0.44
+Alexandra Gardens #2,park,small,1.23,False,22,-3.57,-4.03,-2.91,34.15,0.72
+F W Olver Reserve,park,small,1.23,False,22,-3.2,-3.68,-2.52,34.41,0.7
+Rifle Range Reserve,park,small,1.22,False,22,-0.66,-1.62,-0.29,35.71,0.47
+park 560423454,park,small,1.22,False,22,-1.17,-1.54,-0.67,36.6,0.54
+park 732082262,park,small,1.2,False,20,-0.45,-1.06,0.08,36.96,0.41
+Gahan Reserve,park,small,1.18,False,22,-2.06,-2.37,-1.46,35.38,0.62
+Inner Circle Linear Park,park,small,1.18,False,22,-0.75,-0.89,-0.55,36.75,0.44
+park 192764684,park,small,1.17,False,22,-1.31,-1.63,-0.78,36.04,0.56
+Canterbury Road Light Rail Linear Reserve,park,small,1.15,False,22,-3.06,-3.92,-2.74,33.97,0.59
+Henderson Reserve,park,small,1.13,False,22,-0.18,-0.93,0.13,37.2,0.46
+Anderson Reserve,park,small,1.13,False,22,-1.5,-2.13,-1.17,35.93,0.52
+Robertson Reserve,park,small,1.12,False,22,-2.97,-3.6,-2.37,34.69,0.66
+Fraser Reserve,park,small,1.11,False,22,-1.11,-1.65,-0.57,36.61,0.5
+H. Swain Reserve,park,small,1.11,False,22,-1.16,-1.49,-0.8,36.54,0.5
+Temple Park,park,small,1.1,False,22,-2.36,-2.7,-2.09,34.9,0.64
+Neil Heinze Reserve,park,small,1.1,False,21,-0.3,-0.79,0.23,37.83,0.46
+Sadler Reserve,park,small,1.08,True,22,-1.82,-2.36,-1.14,35.36,0.38
+School Park,park,small,1.08,False,22,-4.06,-5.02,-3.45,33.28,0.65
+Foley Reserve,park,small,1.07,False,22,-2.3,-2.92,-1.43,35.2,0.6
+Windsor Siding,park,small,1.07,False,22,-2.43,-2.92,-2.25,34.77,0.48
+park 32123126,park,small,1.06,False,22,-2.63,-3.01,-1.51,35.21,0.49
+Kellet Reserve,park,small,1.06,False,22,-2.71,-3.27,-1.71,34.46,0.53
+park 72930362,park,small,1.04,False,22,-1.5,-1.86,-0.53,35.96,0.53
+park 112558077,park,small,1.02,False,22,-1.11,-1.85,-0.81,36.35,0.53
+park 168085980,park,small,1.02,False,22,-3.43,-4.08,-2.36,34.12,0.68
+Grattan Gardens,park,small,1.01,False,22,-2.38,-2.91,-1.95,34.89,0.51
+park 45030241,park,small,1.01,True,22,-3.39,-3.93,-2.53,34.31,0.54
+Studley Park Picnic Area,park,small,1.01,False,22,-5.96,-7.87,-5.15,30.62,0.63
+industrial 1,sealed,industrial,80.78,False,22,-0.72,-1.15,-0.33,36.53,0.11
+industrial 2,sealed,industrial,47.83,False,22,0.44,-0.03,0.93,37.91,0.1
+industrial 3,sealed,industrial,45.32,True,22,2.03,1.79,2.42,39.55,0.07
+retail 1,sealed,retail,32.65,True,22,-1.58,-2.19,-1.24,35.55,0.11
+retail 2,sealed,retail,27.61,False,22,0.47,0.09,0.81,38.34,0.14
+retail 3,sealed,retail,21.3,False,22,-1.08,-1.27,-0.86,36.54,0.12
+commercial 1,sealed,commercial,52.88,False,22,-0.66,-1.1,-0.1,36.94,0.14
+commercial 2,sealed,commercial,46.79,False,22,-0.15,-0.91,0.25,37.48,0.14
+commercial 3,sealed,commercial,26.28,False,22,-0.53,-0.61,-0.25,36.86,0.08
+railway 1,sealed,railway,92.13,True,22,2.1,1.73,2.34,39.65,0.13
+railway 2,sealed,railway,34.74,True,22,0.92,0.64,1.12,38.76,0.11
+railway 3,sealed,railway,15.95,False,22,-0.86,-1.53,-0.21,36.65,0.19

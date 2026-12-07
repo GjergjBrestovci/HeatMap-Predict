@@ -1,0 +1,84 @@
+site,kind,size_class,near_water,cells,observed_c,predicted_c,observed_delta_c,predicted_delta_c
+Park Szczęśliwicki,park,large,True,39,-2.877,-3.316,-5.939,-6.443
+Dolinka Służewska,park,large,True,38,-3.429,-3.185,-6.492,-6.311
+Kępa Potocka,park,large,True,39,-3.233,-3.094,-6.296,-6.22
+Park Bródnowski,park,medium,False,28,-1.955,-1.429,-5.018,-4.556
+Park Wilanowski,park,medium,True,25,-3.099,-2.922,-6.161,-6.048
+Park im. Edwarda Szymańskiego,park,medium,True,24,-1.751,-1.868,-4.814,-4.994
+Kamionkowskie Błonia Elekcyjne,park,medium,True,26,-3.446,-3.411,-6.508,-6.537
+Park Górczewska,park,medium,False,26,-1.439,-1.228,-4.502,-4.354
+Park Moczydło,park,medium,True,28,-2.422,-2.525,-5.485,-5.651
+Arkadia,park,medium,True,24,-5.306,-5.438,-8.368,-8.564
+Cmentarz Mauzoleum Żołnierzy Radzieckich,park,medium,False,23,-4.232,-3.937,-7.294,-7.063
+Park Praski,park,medium,False,26,-3.432,-3.108,-6.494,-6.234
+Park Morskie Oko,park,medium,True,21,-2.598,-2.831,-5.66,-5.957
+Ogród Saski,park,medium,True,22,-1.759,-1.358,-4.822,-4.484
+Park Jazdów,park,medium,True,17,-2.948,-2.79,-6.01,-5.916
+Park Fosa,park,medium,False,14,-2.403,-2.321,-5.465,-5.447
+Park na Książęcem,park,medium,False,13,-3.599,-2.812,-6.662,-5.938
+Park Romana Kozłowskiego,park,medium,False,10,-2.167,-1.92,-5.229,-5.046
+Park Józefa Sowińskiego,park,medium,False,15,-2.474,-2.257,-5.537,-5.383
+park 34988641,park,medium,False,12,-3.575,-3.034,-6.637,-6.16
+Park Powstańców Warszawy,park,medium,False,11,-3.225,-1.997,-6.288,-5.123
+Park im. Księcia Janusza,park,medium,False,11,-1.715,-1.479,-4.778,-4.605
+Park Pięciu Sióstr,park,medium,False,11,0.094,1.085,-2.969,-2.041
+Park Rozkosz,park,medium,False,11,-1.68,-2.634,-4.743,-5.76
+Park Akcji „Burza”,park,medium,False,9,-2.984,-1.671,-6.046,-4.798
+Park ze Stawami Cietrzewia,park,medium,True,7,-2.396,-2.82,-5.459,-5.947
+Ogród Krasińskich,park,medium,False,9,-2.69,-1.788,-5.753,-4.915
+Park Stanisława Dygata,park,medium,False,10,-0.502,-1.321,-3.565,-4.447
+Park Nad Balatonem,park,medium,True,5,-1.577,-1.545,-4.64,-4.671
+Park Stefana Wiecheckiego „Wiecha”,park,medium,False,10,-0.647,-0.565,-3.71,-3.691
+park 22717546,park,medium,False,7,-3.358,-3.212,-6.421,-6.338
+Park nad Stawem Służewieckim,park,medium,True,5,-1.767,-1.057,-4.83,-4.184
+Park Ujazdowski,park,medium,True,7,-2.312,-1.627,-5.375,-4.753
+Ósmy Park,park,medium,False,8,-3.267,-3.413,-6.33,-6.539
+Park przy Lesie Bielańskim,park,medium,False,6,-4.722,-3.737,-7.784,-6.863
+park 136775520,park,medium,False,7,0.025,-0.089,-3.038,-3.216
+Fort Rakowiec,park,medium,False,5,-1.443,-1.144,-4.506,-4.271
+Park Tadeusza Mazowieckiego,park,medium,False,5,-3.783,-3.197,-6.846,-6.323
+"Park Pułkownika Jana Szypowskiego ""Leśnika""",park,medium,False,7,-1.013,-0.593,-4.075,-3.719
+Skwer 1 Dywizji Pancernej WP,park,medium,False,6,-0.5,-0.038,-3.563,-3.164
+Park Sady Żoliborskie,park,medium,False,7,-2.529,-3.2,-5.592,-6.327
+Park Kombatantów,park,medium,True,5,-2.921,-3.157,-5.984,-6.283
+Park ze Stawem Koziorożca,park,medium,True,4,-1.975,-2.358,-5.037,-5.484
+Park Józefa Polińskiego,park,medium,False,5,0.474,0.987,-2.589,-2.139
+Park Wielkopolski,park,medium,False,5,-1.689,-0.129,-4.751,-3.255
+park 1490972458,park,medium,True,6,-2.714,-1.496,-5.777,-4.622
+Park Kazimierzowski,park,medium,False,5,-1.302,-0.048,-4.365,-3.174
+Park Janiny Porazińskiej,park,medium,False,6,-2.343,-1.475,-5.405,-4.602
+Szkolny Park Sportowy imienia Janusza Kusocińskiego,park,medium,False,4,0.334,-0.752,-2.729,-3.878
+Park Sielecki,park,medium,False,4,-1.557,-0.688,-4.619,-3.814
+Park Karola Beyera,park,medium,False,8,-1.425,-0.973,-4.487,-4.099
+Park Karola Beyera #2,park,medium,False,8,-1.425,-0.973,-4.487,-4.099
+Park Mirowski,park,medium,False,5,-0.978,0.352,-4.041,-2.774
+Park Świętokrzyski,park,medium,False,5,0.167,1.386,-2.896,-1.74
+park 25714434,park,medium,False,5,-1.684,-1.734,-4.747,-4.86
+Park Harcerskiej Poczty Polowej Powstania Warszawskiego,park,medium,False,4,-3.082,-1.535,-6.145,-4.662
+park 35275164,park,medium,True,4,-1.081,-1.353,-4.144,-4.479
+Serek Bielański,park,medium,False,4,2.339,2.083,-0.724,-1.043
+Park Olkówek,park,medium,False,3,-0.353,-0.893,-3.415,-4.019
+Skwer Tadeusza Kahla,park,medium,True,5,0.297,0.296,-2.766,-2.83
+Park Obwodu Praga AK,park,medium,False,4,0.624,0.023,-2.439,-3.103
+Skwer Alojzego Pawełka,park,medium,False,4,-0.812,-0.622,-3.875,-3.749
+Park Zbigniewa Herberta,park,small,False,3,0.766,-0.226,-2.297,-3.352
+Park im. Marka Kotańskiego,park,small,False,4,-1.871,-0.964,-4.933,-4.09
+Park Dreszera,park,small,False,4,-1.488,-0.387,-4.551,-3.513
+Ogrody Kosmosu,park,small,False,3,-3.114,-2.676,-6.176,-5.803
+Plac Joachima Lelewela,park,small,False,3,-0.381,0.144,-3.444,-2.982
+Park Czesława Szczubełka,park,small,False,4,-1.214,-1.313,-4.277,-4.439
+Dolinka Marymoncka,park,small,False,3,-1.719,-1.373,-4.782,-4.499
+Ogrody Polsko-Niemieckie,park,small,True,4,-2.576,-2.1,-5.638,-5.226
+park 62352926,park,small,True,3,-1.828,-0.031,-4.891,-3.157
+Stawy Kellera,park,small,False,3,-2.658,-2.134,-5.721,-5.26
+Ogrody Zamkowe,park,small,False,3,0.866,1.427,-2.197,-1.699
+Skwer Stanisława Jankowskiego „Agatona”,park,small,False,3,-1.804,-1.167,-4.867,-4.293
+Park imienia Michała Szuberta,park,small,False,3,-0.022,-0.207,-3.084,-3.333
+park 200352045,park,small,False,3,-1.695,-2.131,-4.758,-5.257
+Park Chomicza,park,small,False,3,-0.184,-0.456,-3.246,-3.582
+park 200352046,park,small,False,3,-2.763,-2.36,-5.826,-5.486
+Skwer Ormiański,park,small,False,3,-0.986,-0.977,-4.049,-4.103
+Skwer Aleksandry Piłsudskiej,park,small,False,3,0.105,-0.036,-2.958,-3.162
+Jordanek,park,small,False,3,-2.041,-1.503,-5.104,-4.629
+Skwer Alfonsa Grotowskiego,park,small,False,3,-0.298,1.0,-3.361,-2.126
+park 31090942,park,small,False,3,-0.039,1.151,-3.101,-1.975

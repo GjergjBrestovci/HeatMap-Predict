@@ -1,0 +1,21 @@
+site,kind,size_class,area_ha,near_water,scenes,delta_median_c,delta_q25_c,delta_q75_c,lst_median_c,ndvi
+Kurpark,park,medium,8.68,False,37,-10.02,-10.36,-9.09,30.33,0.7
+Hofgarten,park,medium,7.2,True,37,-6.32,-6.81,-5.67,33.56,0.81
+Grünbacher Promenade,park,medium,4.71,True,37,-8.63,-9.46,-8.14,30.93,0.7
+Stadtpark Rapoldi,park,medium,3.7,True,37,-4.55,-4.8,-3.96,35.53,0.72
+Reichenauerpromenade,park,medium,3.41,True,37,-7.54,-7.94,-6.87,32.12,0.69
+Roßaupromenade,park,medium,3.22,True,37,-6.77,-7.34,-5.95,32.97,0.58
+Arthur-Haidl-Promenade,park,small,2.03,True,37,-7.47,-8.08,-6.83,32.28,0.69
+park 1381992135,park,small,1.65,False,37,-6.09,-6.73,-5.87,33.39,0.66
+Franz-Gschnitzer-Promenade,park,small,1.51,True,37,-8.31,-8.77,-7.72,31.33,0.55
+Römerpark,park,small,1.06,True,37,-5.75,-6.43,-5.29,33.94,0.72
+Englischer Garten,park,small,1.06,True,37,-7.82,-8.83,-7.19,31.51,0.78
+industrial 1,sealed,industrial,18.35,False,37,1.1,0.57,1.47,41.24,0.24
+industrial 2,sealed,industrial,16.66,False,37,0.22,0.04,0.47,40.15,0.23
+industrial 3,sealed,industrial,9.67,False,37,1.18,0.91,1.53,40.91,0.24
+retail 1,sealed,retail,27.19,False,37,2.17,1.65,2.52,41.97,0.23
+retail 2,sealed,retail,11.94,False,37,1.52,1.05,1.9,41.16,0.2
+commercial 1,sealed,commercial,38.74,False,37,2.26,2.08,2.59,42.19,0.23
+commercial 2,sealed,commercial,6.52,False,37,-3.48,-3.79,-3.09,36.47,0.27
+commercial 3,sealed,commercial,5.86,False,37,-6.12,-6.59,-5.52,33.37,0.43
+railway 1,sealed,railway,16.79,False,37,1.16,1.08,1.5,41.06,0.25

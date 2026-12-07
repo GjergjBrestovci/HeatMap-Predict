@@ -1,0 +1,10 @@
+site,kind,size_class,near_water,cells,observed_c,predicted_c,observed_delta_c,predicted_delta_c
+Brunnenfeld,park,medium,False,24,-1.08,-1.24,-6.485,-6.925
+Eisbergpark,park,medium,False,9,0.476,0.261,-4.929,-5.424
+Hammerpark,park,medium,False,5,-1.617,-0.128,-7.022,-5.813
+Sonnenpark,park,medium,False,7,0.516,0.217,-4.889,-5.469
+park 29302720,park,medium,False,4,1.227,2.889,-4.178,-2.796
+Heirats- und Geburtenwald,park,small,False,3,0.069,-0.202,-5.336,-5.887
+Bergfeldpark,park,small,False,3,3.725,3.279,-1.68,-2.407
+Sparkassenpark,park,small,False,4,2.695,3.807,-2.71,-1.878
+FKK-Zone,park,small,True,3,-4.272,-3.02,-9.677,-8.705

@@ -1,0 +1,172 @@
+site,kind,size_class,area_ha,near_water,scenes,delta_median_c,delta_q25_c,delta_q75_c,lst_median_c,ndvi
+Otto-Wagner-Areal,park,large,96.6,False,36,-6.82,-8.07,-5.23,33.62,0.65
+Donaupark,park,large,62.66,True,37,-7.35,-7.98,-6.9,33.43,0.68
+Augarten,park,large,46.27,False,38,-5.72,-6.11,-5.14,35.25,0.63
+Pötzleinsdorfer Schlosspark,park,large,34.99,False,38,-10.29,-11.15,-8.91,30.89,0.82
+Belvedere,park,medium,22.91,True,35,-3.83,-4.31,-3.43,36.9,0.47
+Draschepark,park,medium,19.27,True,38,-5.2,-5.85,-4.53,35.51,0.65
+Auer-Welsbach-Park,park,medium,14.36,False,36,-4.87,-6.23,-4.2,35.93,0.67
+Schweizergarten,park,medium,13.88,False,37,-4.86,-6.08,-4.41,35.51,0.64
+Erlaaer Schlosspark,park,medium,12.18,False,38,-6.05,-7.17,-5.0,34.87,0.76
+park 31824412,park,medium,10.52,True,34,-6.81,-7.45,-6.31,33.91,0.51
+Erholungsgebiet Simmering,park,medium,10.05,False,37,-4.75,-5.7,-3.81,35.88,0.7
+Neu Steinhof,park,medium,9.78,False,38,-4.37,-5.55,-3.81,36.24,0.63
+park 27013399,park,medium,9.3,False,38,-6.23,-7.07,-5.8,34.41,0.7
+Helmut-Zilk-Park,park,medium,7.33,False,37,-2.85,-3.92,-2.45,37.51,0.5
+Stadtpark,park,medium,7.22,True,38,-5.64,-6.14,-5.24,35.17,0.65
+park 450457364,park,medium,7.11,False,38,-4.36,-5.1,-3.29,36.79,0.67
+Parkanlage Per-Albin-Hansson-Straße,park,medium,6.85,False,38,-5.06,-5.87,-4.18,36.04,0.8
+Währinger Park,park,medium,6.7,False,37,-5.08,-5.47,-4.42,35.63,0.7
+Johann-Benda-Park,park,medium,6.55,True,38,-4.53,-5.44,-4.11,36.33,0.67
+park 1217141421,park,medium,6.07,True,33,-6.81,-7.58,-6.27,34.01,0.5
+Hugo-Wolf-Park,park,medium,5.9,False,38,-5.96,-6.54,-5.18,35.23,0.69
+Liechtensteinpark,park,medium,5.89,False,37,-3.17,-3.57,-2.86,37.32,0.56
+Sternwartepark,park,medium,5.85,False,37,-7.5,-8.31,-6.66,33.84,0.75
+Fridtjof-Nansen-Park,park,medium,5.71,False,37,-4.64,-5.73,-3.9,35.83,0.65
+Tangentenpark,park,medium,5.55,False,38,-3.88,-4.54,-3.15,36.72,0.48
+Floridsdorfer Aupark,park,medium,5.48,False,38,-6.75,-7.64,-5.78,33.8,0.75
+Kongresspark,park,medium,5.44,False,38,-4.93,-5.5,-4.29,36.06,0.69
+Hetzendorfer Schlosspark,park,medium,5.43,False,38,-5.16,-5.59,-4.47,35.86,0.71
+Volksgarten,park,medium,5.08,False,36,-3.03,-3.59,-2.59,37.5,0.62
+Stadtpark-Kinderpark,park,medium,4.77,True,38,-4.41,-4.76,-4.09,36.36,0.58
+park 450449188,park,medium,4.32,False,38,-2.97,-3.41,-2.58,37.76,0.56
+Lagerwiese Rehlacke,park,medium,4.18,True,38,-6.77,-7.2,-5.84,34.18,0.65
+Waldmüllerpark,park,medium,3.84,False,38,-4.46,-5.03,-4.0,36.23,0.7
+Alfred-Böhm-Park,park,medium,3.82,False,38,-5.26,-5.71,-4.3,35.59,0.71
+park 168289762,park,medium,3.77,False,37,-8.02,-8.75,-6.92,33.22,0.79
+Resselpark,park,medium,3.49,False,37,-2.62,-3.07,-2.31,37.96,0.58
+park 1205289901,park,medium,3.48,True,38,-5.71,-6.32,-5.16,35.14,0.58
+park 301665282,park,medium,3.48,False,38,-3.42,-4.16,-2.93,37.41,0.73
+park 1205289902,park,medium,3.47,True,37,-5.28,-5.84,-4.8,35.98,0.51
+park 1205289903,park,medium,3.45,True,37,-5.74,-6.37,-5.12,35.41,0.47
+park 1222799643,park,medium,3.44,True,36,-9.42,-10.16,-8.8,31.65,0.56
+park 1376933427,park,medium,3.42,False,38,-4.96,-5.4,-4.2,35.85,0.68
+Herderpark,park,medium,3.37,False,38,-3.66,-4.33,-3.04,37.13,0.66
+Park der Ruhe und Kraft,park,medium,3.27,False,36,-3.53,-5.32,-1.84,37.55,0.64
+Arenbergpark,park,medium,3.27,False,37,-3.94,-4.45,-3.53,36.54,0.58
+Rathauspark,park,medium,3.26,False,34,-5.01,-5.77,-4.35,35.37,0.69
+Albert Schultz Grünzug,park,medium,3.24,False,37,-3.63,-4.15,-2.74,38.01,0.67
+Hof 1,park,medium,3.22,False,37,-2.57,-3.01,-2.29,37.98,0.53
+Napoleonwald,park,medium,3.16,False,35,-6.2,-6.82,-5.32,34.67,0.79
+Bank Austria Park,park,medium,3.07,True,37,-7.46,-7.96,-6.78,33.33,0.54
+park 141679058,park,medium,3.05,False,37,-2.16,-2.57,-1.94,38.32,0.56
+park 347675565,park,medium,3.03,False,37,-2.72,-3.04,-1.69,38.13,0.56
+Parkanlage Lorettowiese,park,small,2.97,False,38,-4.03,-4.88,-2.78,36.47,0.63
+Burggarten,park,small,2.94,False,36,-4.03,-4.46,-3.66,36.5,0.72
+park 27013442,park,small,2.89,False,38,-5.15,-5.68,-4.6,35.6,0.72
+Stadtpark Atzgersdorf,park,small,2.88,False,38,-4.31,-4.85,-3.42,36.38,0.61
+Dragonerhäufel,park,small,2.85,True,37,-7.12,-7.81,-6.44,33.78,0.6
+park 171037378,park,small,2.78,True,37,-5.09,-6.05,-4.16,36.1,0.63
+park 665450147,park,small,2.77,False,37,-1.97,-2.63,-1.57,38.7,0.47
+park 567719309,park,small,2.66,False,38,-1.2,-1.74,-0.95,39.32,0.49
+Parkanlage Dürrnbacherstraße,park,small,2.65,False,38,-3.13,-4.01,-2.32,37.57,0.77
+Maxingpark,park,small,2.63,False,36,-7.91,-8.56,-7.22,33.17,0.73
+park 1061864960,park,small,2.59,True,37,-6.03,-6.76,-5.46,34.91,0.64
+Matznerpark,park,small,2.58,False,37,-3.6,-3.98,-3.14,36.75,0.64
+Beethovenpark,park,small,2.44,False,38,-6.94,-7.47,-6.29,34.12,0.76
+Hyblerpark,park,small,2.44,False,38,-4.07,-4.63,-3.42,36.53,0.62
+Denglerpark,park,small,2.4,False,38,-5.53,-6.24,-4.96,35.34,0.69
+Luise-Montag-Park,park,small,2.37,False,38,-3.41,-3.91,-2.77,37.58,0.62
+park 195002131,park,small,2.31,False,38,-5.06,-5.76,-4.29,36.09,0.6
+park 26641812,park,small,2.31,True,37,-5.2,-6.26,-4.28,35.59,0.66
+Votivpark,park,small,2.29,False,37,-3.13,-3.46,-2.85,37.15,0.55
+park 1224536130,park,small,2.25,False,38,-2.11,-2.7,-1.84,38.49,0.56
+Ernst-Paul-Zimper-Park,park,small,2.21,False,37,-4.06,-4.32,-3.45,36.67,0.58
+park 577857363,park,small,2.2,False,38,-3.01,-3.34,-2.71,37.47,0.52
+Allerheiligenpark,park,small,2.14,False,37,-3.35,-3.73,-3.1,37.4,0.61
+Parkanlage Ruthnergasse,park,small,2.14,False,38,-4.13,-5.04,-3.21,36.73,0.56
+Karl-Fellinger-Park,park,small,2.14,False,38,-4.99,-5.48,-4.32,36.32,0.72
+ArbeiterInnenstrand,park,small,2.06,True,37,-7.74,-8.44,-6.84,32.85,0.65
+Baumgartner-Casino-Park,park,small,2.05,False,37,-3.43,-4.0,-2.85,37.02,0.68
+Parkanlage Gitlbauergasse,park,small,2.04,False,38,-2.46,-3.36,-1.2,38.44,0.54
+Hofgartel,park,small,1.99,False,35,-2.62,-3.87,-1.64,37.3,0.54
+Lagerwiese Mühlwasser,park,small,1.97,True,36,-4.19,-5.52,-3.19,36.47,0.59
+park 1222954509,park,small,1.95,False,38,-6.53,-7.16,-5.91,33.76,0.45
+park 1205025754,park,small,1.91,True,37,-4.85,-5.24,-4.18,36.37,0.35
+park 338187418,park,small,1.89,True,33,-9.46,-10.14,-8.18,31.52,0.59
+park 26548767,park,small,1.86,False,37,-7.36,-7.98,-6.73,33.42,0.8
+Grünanlage Feuerhalle,park,small,1.86,False,37,-3.89,-5.13,-2.81,36.91,0.64
+park 626290332,park,small,1.81,False,37,-3.38,-3.82,-2.25,37.16,0.4
+Spielplatz Wasserturm,park,small,1.8,False,37,-3.1,-3.84,-2.5,37.87,0.5
+Eva-und-Otto-Benesch-Park,park,small,1.74,False,38,-6.13,-6.75,-5.02,35.18,0.69
+park 1222537224,park,small,1.71,False,37,-6.03,-7.16,-5.15,34.28,0.67
+Parkanlage Blériotgasse,park,small,1.7,False,38,-3.53,-4.05,-2.49,37.3,0.66
+park 402848375,park,small,1.7,False,36,-2.26,-3.83,-1.45,38.11,0.56
+park 186015830,park,small,1.68,False,37,-4.74,-5.08,-4.39,36.12,0.77
+Christine-Nöstlinger-Park,park,small,1.65,False,37,-1.85,-2.6,-1.54,38.89,0.65
+park 1205025752,park,small,1.65,True,38,-5.19,-5.81,-4.68,35.94,0.5
+Alois-Drasche-Park,park,small,1.63,False,38,-2.52,-3.15,-2.26,38.1,0.68
+park 1222964913,park,small,1.59,False,38,-4.05,-4.47,-3.57,36.59,0.62
+park 1222537225,park,small,1.59,False,38,-3.16,-3.56,-2.61,37.68,0.48
+Schlosspark Hirschstetten,park,small,1.58,False,37,-3.84,-4.5,-3.51,37.6,0.72
+Rosenpark,park,small,1.57,False,37,-5.37,-5.61,-4.8,35.62,0.67
+Martin-Luther-King-Park,park,small,1.57,False,38,-3.87,-4.2,-3.19,36.95,0.66
+park 154394616,park,small,1.55,False,38,-2.66,-3.05,-2.3,37.89,0.64
+Mexikopark,park,small,1.55,False,37,-4.02,-4.55,-3.73,36.5,0.65
+park 29279028,park,small,1.55,False,37,-3.56,-5.09,-2.35,37.0,0.6
+park 26517778,park,small,1.51,False,37,-5.15,-5.68,-4.63,35.37,0.8
+Jutta-Steier-Park,park,small,1.5,False,37,-4.18,-4.68,-3.63,36.37,0.59
+park 1205025757,park,small,1.5,True,37,-8.02,-9.29,-6.94,32.64,0.53
+park 837195840,park,small,1.49,False,38,-2.93,-3.73,-2.31,37.97,0.43
+park 409010001,park,small,1.49,False,37,-6.57,-7.28,-5.49,33.89,0.79
+Wilhelmsdorfer Park,park,small,1.48,False,38,-3.3,-3.62,-2.83,37.32,0.63
+Olympiapark,park,small,1.45,False,37,-5.92,-6.57,-5.19,35.35,0.7
+park 26974815,park,small,1.41,False,38,-2.97,-3.42,-2.43,37.56,0.62
+park 691404114,park,small,1.41,False,38,-1.75,-2.51,-0.92,38.84,0.49
+Sigmund-Freud-Park,park,small,1.39,False,37,-2.73,-3.0,-2.22,37.91,0.6
+park 1224536132,park,small,1.38,True,38,-3.6,-3.96,-3.06,37.32,0.58
+Lagerwiese Angelibad,park,small,1.37,False,37,-5.29,-6.07,-4.57,35.4,0.62
+Freiligrathpark,park,small,1.37,False,37,-3.15,-3.65,-2.76,37.63,0.62
+Maurer Rathauspark,park,small,1.36,False,36,-4.22,-4.74,-3.8,36.39,0.68
+Kleiner Säulenhaufen,park,small,1.35,True,37,-5.43,-5.88,-4.46,35.82,0.64
+Schubertpark,park,small,1.34,False,37,-1.09,-1.76,-0.72,39.48,0.55
+park 1463729233,park,small,1.33,False,38,-2.55,-3.01,-1.9,37.84,0.48
+park 35774297,park,small,1.31,True,38,-3.6,-3.98,-3.1,37.1,0.53
+park 551693156,park,small,1.3,False,37,-3.05,-4.0,-2.62,37.78,0.59
+park 1223299404,park,small,1.29,False,37,-1.87,-2.34,-1.54,39.27,0.47
+park 892464357,park,small,1.28,False,38,-4.68,-5.18,-3.94,36.28,0.75
+park 1222537222,park,small,1.28,False,38,-2.37,-2.91,-2.05,38.12,0.37
+Emilie-Tolnay-Park,park,small,1.28,False,37,-2.8,-3.3,-2.35,37.4,0.63
+Otto-Affenzeller-Park,park,small,1.26,False,38,-3.06,-3.88,-2.44,37.92,0.7
+park 1224536131,park,small,1.26,False,38,-2.84,-3.39,-2.32,37.66,0.57
+Arthaberpark,park,small,1.25,False,38,-1.37,-1.82,-1.1,39.14,0.52
+Miep-Gies-Park,park,small,1.25,False,38,-3.42,-3.74,-3.01,37.33,0.56
+Margarete-Ottillinger-Park,park,small,1.24,False,37,-2.86,-3.68,-2.4,37.65,0.64
+Anton-Kummerer-Park,park,small,1.23,True,37,-3.21,-3.67,-2.63,37.83,0.54
+park 415526023,park,small,1.22,False,37,-3.39,-3.98,-2.92,37.42,0.55
+Parkanlage Schluckergasse,park,small,1.22,False,38,-3.6,-4.5,-3.11,36.98,0.75
+park 226014780,park,small,1.22,False,38,-4.68,-5.19,-4.29,35.95,0.73
+Parkanlage Mautner-Markhof-Gasse,park,small,1.22,False,38,-2.43,-2.86,-2.02,38.05,0.68
+Hedwig-und-Johann-Schneider-Park,park,small,1.21,False,36,-3.32,-3.81,-2.51,37.97,0.58
+Esterházypark,park,small,1.21,False,38,-0.98,-1.44,-0.63,39.62,0.53
+Stadtwildnis Gaudenzdorfer Gürtel,park,small,1.2,False,38,-0.5,-1.31,-0.11,39.55,0.28
+Mortarapark,park,small,1.17,False,38,-1.91,-2.42,-1.53,38.57,0.67
+Parkanlage Tullnertalgasse,park,small,1.15,False,38,-3.44,-4.03,-2.92,37.35,0.64
+Steinbauerpark,park,small,1.13,False,38,-2.36,-2.84,-2.07,38.03,0.51
+Max-Winter-Park,park,small,1.12,False,38,-2.88,-3.21,-2.45,38.12,0.53
+Ostarrichi-Park,park,small,1.1,False,37,-2.58,-3.04,-2.02,38.44,0.52
+Parkanlage Hutterergasse,park,small,1.09,False,38,-3.3,-3.92,-2.89,37.47,0.6
+Fortunapark,park,small,1.09,False,38,-4.0,-4.37,-3.66,36.63,0.7
+Ingeborg-Bachmann-Park,park,small,1.08,False,37,-3.29,-3.62,-2.91,38.17,0.6
+Herrmannpark,park,small,1.08,True,38,-6.3,-6.82,-5.63,34.6,0.3
+Bruno-Kreisky-Park,park,small,1.06,False,37,-2.5,-2.87,-2.08,38.36,0.67
+Leon-Zelman-Park,park,small,1.05,False,37,-1.23,-1.43,-0.86,39.22,0.5
+Dadlerpark,park,small,1.05,False,38,-1.06,-1.52,-0.71,39.35,0.67
+12.Februar-Park,park,small,1.04,False,38,-3.25,-3.9,-2.81,37.3,0.56
+Reithofferpark,park,small,1.04,False,38,-1.18,-1.54,-0.78,39.43,0.54
+Brigittapark,park,small,1.04,False,38,-2.92,-3.59,-2.43,37.89,0.6
+park 237051499,park,small,1.04,False,38,-2.22,-2.65,-1.69,38.76,0.65
+Ölzeltpark,park,small,1.03,False,37,-5.21,-5.69,-4.64,35.35,0.74
+park 26506602,park,small,1.02,False,37,-5.15,-5.67,-4.45,35.15,0.82
+Parkanlage Schwaigergasse,park,small,1.01,False,38,-3.31,-3.75,-2.92,37.27,0.62
+industrial 1,sealed,industrial,15.71,False,38,-0.63,-0.93,-0.19,39.79,0.29
+industrial 2,sealed,industrial,14.87,False,38,2.06,1.64,2.62,43.55,0.23
+industrial 3,sealed,industrial,11.86,False,38,-0.23,-0.51,0.08,40.37,0.31
+retail 1,sealed,retail,14.37,False,38,-0.05,-0.65,0.19,40.77,0.24
+retail 2,sealed,retail,13.32,False,38,0.3,-0.32,0.95,41.8,0.26
+retail 3,sealed,retail,9.82,False,38,-1.24,-1.63,-0.84,39.57,0.23
+commercial 1,sealed,commercial,34.73,False,38,-0.12,-0.73,0.14,40.55,0.24
+commercial 2,sealed,commercial,25.25,False,38,-1.77,-2.1,-1.32,38.67,0.29
+commercial 3,sealed,commercial,24.73,False,38,1.03,0.6,1.3,41.52,0.25
+railway 1,sealed,railway,26.52,False,38,1.63,1.36,1.91,42.59,0.21
+railway 2,sealed,railway,8.29,False,38,-0.45,-0.76,-0.26,40.15,0.11

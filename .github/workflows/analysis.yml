@@ -11,7 +11,7 @@ on:
       step:
         description: Which analysis to run
         type: choice
-        options: [multi-scene, stations, night-stations, warming-split, model, scenario, what-if, backtest, air-model, air-scenario, air-what-if, site]
+        options: [multi-scene, stations, night-stations, warming-split, model, scenario, what-if, backtest, air-model, air-scenario, air-what-if, site, cities]
         default: multi-scene
       years:
         description: "First and last summer, e.g. 2013-2026; for warming-split 1981-2026"
@@ -100,6 +100,14 @@ jobs:
           YEARS: ${{ inputs.years }}
           REFRESH: ${{ inputs.refresh && '--refresh' || '' }}
         run: python -m uhi.model --years "$YEARS" --hot-days $REFRESH
+
+      # Park comparison and surface model for the cities in uhi/cities.py, from layers that
+      # cover the whole world: up to 80 Landsat windows of 16 km per city, about 3 GB in all.
+      - name: Cities
+        if: inputs.step == 'cities'
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: python -m uhi.cities --city all --compare
 
       # Needs the model from an earlier model run with the same years (in the cache).
       - name: Scenarios

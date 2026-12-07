@@ -1,0 +1,139 @@
+site,kind,size_class,area_ha,near_water,scenes,delta_median_c,delta_q25_c,delta_q75_c,lst_median_c,ndvi
+Parque Chacabuco,park,medium,22.88,False,15,-2.47,-2.86,-2.23,37.65,0.58
+Parque Centenario,park,medium,16.62,True,16,-2.97,-3.3,-2.79,37.01,0.56
+Plaza Sicilia,park,medium,16.33,False,16,-3.66,-4.07,-3.35,36.43,0.6
+Plaza Paseo Ernesto Jaimovich,park,medium,16.22,True,16,-6.81,-7.33,-6.39,33.03,0.28
+park 19197244,park,medium,13.95,True,16,-3.82,-4.09,-3.46,36.17,0.41
+Plaza Brigadier General Juan Facundo Quiroga,park,medium,10.51,True,16,-1.89,-2.37,-1.67,38.08,0.55
+park 22802930,park,medium,9.95,False,16,-1.76,-2.31,-1.21,38.25,0.61
+Florencio Sánchez,park,medium,9.51,True,16,-3.32,-3.61,-2.7,36.82,0.65
+La Saladita,park,medium,8.63,True,16,-4.25,-4.55,-3.94,35.62,0.5
+Parque Mujeres Argentinas,park,medium,8.44,True,16,-4.45,-4.88,-3.85,35.63,0.59
+Parque Carlos Thays,park,medium,8.33,False,16,0.52,-0.27,0.95,40.51,0.43
+Parque Paseo de las Américas,park,medium,8.06,False,16,-1.53,-2.94,-1.18,37.63,0.6
+Parque Salguero,park,medium,7.93,True,16,-0.29,-0.81,0.26,39.25,0.33
+Parque Carrasco,park,medium,7.54,True,16,-1.29,-2.04,-0.7,38.63,0.26
+Parque Lezama,park,medium,7.46,False,16,-2.74,-3.12,-2.36,37.44,0.61
+Parque Micaela Bastidas,park,medium,7.29,True,16,-3.76,-4.48,-3.32,36.29,0.63
+Plaza La Vuelta de Obligado,park,medium,7.0,False,16,2.5,1.67,3.41,42.65,0.34
+Plaza Armenia,park,medium,6.56,True,16,-4.5,-5.38,-4.21,35.2,0.58
+Parque del Fútbol,park,medium,6.5,False,16,1.24,0.98,1.67,41.3,0.26
+Plaza Doctor Benjamín Apthorp Gould,park,medium,6.22,True,16,-3.6,-3.94,-3.15,36.44,0.52
+Plaza Rubén Darío,park,medium,6.18,False,16,-2.34,-2.87,-1.95,37.37,0.54
+Plaza Intendente Francisco Seeber,park,medium,5.72,False,16,-1.37,-2.15,-0.35,38.24,0.54
+Parque del Bajo,park,medium,5.65,True,16,-1.26,-1.58,-1.04,38.99,0.31
+Plaza Irlanda,park,medium,5.13,False,16,-2.97,-3.23,-2.45,37.14,0.67
+Parque Rivadavia,park,medium,5.09,False,16,-2.97,-3.26,-2.66,37.18,0.58
+Parque España,park,medium,4.94,False,15,-3.21,-3.65,-2.65,37.3,0.66
+Plaza Holanda,park,medium,4.89,True,16,-0.42,-1.08,-0.04,39.38,0.48
+Parque Florentino Ameghino,park,medium,4.48,False,15,-3.74,-4.22,-3.4,36.42,0.7
+Plaza República del Ecuador,park,medium,4.42,False,16,-2.27,-3.26,-1.77,37.57,0.64
+park 1381743975,park,medium,4.31,True,15,-5.28,-5.81,-4.79,34.3,0.32
+Parque Arroyo Vega,park,medium,4.17,True,16,-3.51,-4.48,-2.71,35.73,0.47
+Plaza Alemania,park,medium,4.13,True,16,-4.56,-5.17,-4.02,35.48,0.67
+Plaza El Salvador,park,medium,4.12,False,16,-3.37,-3.71,-2.73,36.25,0.6
+park 1258273399,park,medium,4.11,True,16,-1.8,-1.91,-1.42,38.07,0.26
+Plaza Intendente Alvear,park,medium,4.02,False,16,-2.93,-3.42,-2.51,36.86,0.58
+Plaza de las Naciones Unidas,park,medium,3.98,False,16,-2.11,-2.65,-0.81,38.1,0.61
+Plazoleta Haroldo Conti,park,medium,3.81,True,16,-6.13,-6.48,-5.65,34.16,0.73
+Plaza República Oriental del Uruguay,park,medium,3.79,False,16,-2.72,-3.57,-2.18,36.79,0.63
+Plaza General San Martín,park,medium,3.78,False,16,-0.97,-1.26,-0.78,38.91,0.36
+Plaza de Pakistán,park,medium,3.78,False,16,-1.2,-1.75,-0.9,38.49,0.48
+Parque de Flora Nativa Benito Quinquela Martín,park,medium,3.66,False,16,0.42,0.16,0.85,40.29,0.46
+Paseo Peatonal Costero de las Mujeres del Barrio La Boca,park,medium,3.65,True,15,-3.45,-3.84,-3.06,36.94,0.17
+Plaza María Eva Duarte de Perón,park,medium,3.48,False,16,-1.4,-1.59,-1.02,39.09,0.5
+Parque José E. Uriburu,park,medium,3.44,False,16,-0.29,-0.79,0.13,39.31,0.47
+Plaza República Árabe de Egipto,park,medium,3.44,True,16,-3.39,-3.99,-3.22,36.49,0.62
+Plaza República de Chile,park,medium,3.32,True,16,-4.14,-4.8,-3.68,35.83,0.65
+Plaza General San Martín #2,park,medium,3.29,False,16,-0.97,-1.24,-0.75,38.9,0.36
+Plaza A.C.A,park,medium,3.27,False,16,-3.21,-3.51,-2.85,36.73,0.7
+park 175799934,park,medium,3.16,False,15,-2.79,-3.65,-2.17,37.49,0.68
+Parque Arturo Illia,park,small,2.96,False,16,-0.52,-0.87,0.17,39.68,0.39
+Plaza Héctor Oesterheld,park,small,2.83,True,16,-5.37,-5.54,-5.04,34.75,0.48
+Plazoleta Francisco Urondo,park,small,2.67,False,16,-4.61,-4.74,-4.39,35.46,0.47
+Plaza Fuerza Aérea Argentina,park,small,2.67,False,16,-0.41,-0.82,0.07,39.66,0.49
+Plaza Fray Mocho,park,small,2.65,True,16,-3.9,-4.29,-3.47,36.05,0.55
+Jardín Paseo de la Chacarita de los Colegiales,park,small,2.52,False,15,-0.41,-1.05,-0.1,38.61,0.49
+Plaza República de Haití,park,small,2.43,False,16,-1.31,-1.66,-1.01,38.64,0.53
+Plaza Israel,park,small,2.4,False,16,-4.88,-5.28,-4.3,35.04,0.64
+park 683725830,park,small,2.21,True,16,-2.63,-3.09,-2.35,36.96,0.35
+Plaza 9 de Julio,park,small,2.18,False,16,0.11,-0.09,0.48,40.3,0.27
+Plaza Federación de Rusia,park,small,2.18,False,16,-5.43,-6.32,-4.81,34.27,0.66
+Plaza Miserere,park,small,2.08,False,16,0.72,0.4,1.08,40.8,0.35
+Plaza Barrancas de Belgrano,park,small,2.04,False,16,-3.95,-4.71,-3.66,35.59,0.6
+Plazoleta Hipólito Bouchard,park,small,1.94,False,16,-1.52,-1.94,-1.36,38.69,0.37
+Plaza Mariano Moreno,park,small,1.92,False,16,-1.83,-2.29,-1.57,38.34,0.38
+Plaza Doctor Bernardo Houssay,park,small,1.88,False,16,-2.39,-2.82,-2.16,37.57,0.46
+Paseo Pita y Pedernera,park,small,1.87,True,16,-0.03,-0.68,0.74,39.45,0.32
+Plaza del Congreso,park,small,1.86,False,16,-2.09,-2.23,-1.73,37.88,0.45
+Plaza Virrey Vertiz,park,small,1.82,False,15,-0.77,-1.27,-0.58,39.41,0.43
+Parque Agustin P. Justo,park,small,1.81,False,16,-2.83,-3.22,-2.37,37.09,0.63
+Plaza General José A. Paez,park,small,1.8,False,16,-1.24,-1.64,-1.0,38.7,0.57
+Plaza Elcano,park,small,1.74,False,16,-1.96,-2.29,-1.47,37.96,0.66
+Plaza del Ángel Gris,park,small,1.71,False,16,-2.95,-3.18,-2.26,37.08,0.6
+Plaza José C. Paz,park,small,1.69,False,16,-2.89,-3.24,-2.49,37.14,0.72
+Plaza Martín Fierro,park,small,1.66,False,16,-1.83,-2.11,-1.35,38.41,0.59
+park 1525494313,park,small,1.66,False,16,0.21,-0.62,0.66,40.03,0.35
+Plaza República Islámica de Irán,park,small,1.66,False,16,-2.98,-3.6,-2.66,36.96,0.54
+Plaza Rodríguez Peña,park,small,1.65,False,16,-3.55,-4.0,-3.22,36.68,0.62
+Parque Area X,park,small,1.63,False,16,1.37,0.96,1.79,41.49,0.44
+Plazoleta Campaña del Chaco,park,small,1.6,False,16,-3.0,-3.23,-2.65,37.41,0.55
+Plaza Estación Buenos Aires,park,small,1.58,False,16,1.06,0.83,1.36,41.33,0.46
+Plaza Coronel Jordán Czeslaw Wysocki,park,small,1.57,False,16,-1.64,-2.07,-1.04,38.46,0.54
+Plaza Garay,park,small,1.56,False,16,1.06,0.8,1.15,41.26,0.49
+Plaza Canadá,park,small,1.53,False,16,0.81,0.19,1.49,40.91,0.39
+Plaza Francia,park,small,1.51,False,16,-3.48,-3.9,-2.97,36.37,0.62
+Plaza Eva Perón,park,small,1.5,False,16,-3.98,-4.39,-3.27,36.02,0.58
+Plaza Ingeniero Estevez,park,small,1.46,False,16,1.45,1.17,1.57,41.43,0.54
+Plaza Gumersindo González,park,small,1.45,False,15,0.97,0.68,1.35,41.39,0.44
+Plaza Parques Nacionales Argentinos,park,small,1.45,False,15,-2.48,-3.11,-2.16,37.29,0.59
+Plaza Libertad,park,small,1.45,False,16,-3.16,-3.43,-2.78,36.82,0.62
+Plaza 25 de Agosto,park,small,1.39,False,16,-2.46,-2.59,-1.58,37.7,0.58
+Parque Lineal Bullrich,park,small,1.38,True,16,-2.6,-3.0,-2.17,37.21,0.47
+Plaza Doctor Roque Sáenz Peña,park,small,1.38,False,16,-1.69,-1.93,-1.19,38.34,0.54
+Parque Lineal Bullrich #2,park,small,1.38,False,16,-2.54,-2.99,-2.06,37.45,0.44
+Plaza Marcelino Ugarte,park,small,1.36,False,16,-1.39,-1.59,-0.96,38.8,0.37
+park 1258273412,park,small,1.33,True,16,-2.03,-2.75,-1.19,37.81,0.33
+Punta Carrasco,park,small,1.32,True,16,-2.68,-3.66,-2.21,37.09,0.31
+Plaza General A. J. Sucre,park,small,1.31,False,16,-4.01,-4.16,-3.37,35.78,0.6
+Parque de la Estación,park,small,1.3,False,16,1.11,0.63,1.67,41.09,0.38
+Parque Costero,park,small,1.26,True,16,-5.76,-6.79,-3.65,34.03,0.09
+Paseo Lineal del Bajo,park,small,1.23,True,16,-0.86,-1.1,-0.71,39.19,0.41
+Plaza Almagro,park,small,1.23,False,16,-2.73,-3.26,-2.49,37.19,0.67
+Plaza San Miguel de Garicoits,park,small,1.22,False,16,-2.67,-2.85,-2.03,37.17,0.6
+Plaza Giordano Bruno,park,small,1.22,False,16,-2.74,-2.98,-2.42,37.33,0.63
+park 1173568321,park,small,1.21,False,16,-0.95,-1.57,-0.23,38.23,0.47
+Plaza Primero de Mayo,park,small,1.2,False,16,-2.87,-3.16,-2.53,37.35,0.63
+Plaza Barrancas de Belgrano #2,park,small,1.2,False,16,-3.81,-4.51,-3.43,35.62,0.66
+Parque Ferroviario Colegiales,park,small,1.2,False,16,-1.46,-1.83,-1.05,38.16,0.46
+Plaza Ingeniero Félix Aguilar,park,small,1.2,False,16,-6.41,-7.39,-5.9,33.24,0.76
+Plaza Mitre,park,small,1.18,False,16,-4.06,-4.41,-3.2,35.86,0.66
+Parque Virginia Bolten,park,small,1.16,True,16,-1.45,-1.73,-0.81,38.76,0.53
+Plaza Pueyrredón,park,small,1.15,False,15,-0.97,-1.32,-0.58,39.09,0.69
+Plaza Mariano Moreno #2,park,small,1.15,False,16,-2.13,-2.42,-1.97,38.12,0.47
+Plaza Ramón Carrillo (No Oficial),park,small,1.15,False,16,0.52,0.13,1.45,40.66,0.37
+park 683725827,park,small,1.12,True,16,-2.35,-2.76,-2.2,37.69,0.39
+Plazoleta San Martín de Tours,park,small,1.1,False,16,-3.47,-3.89,-2.93,36.34,0.68
+Plaza Teniente General Emilio Mitre,park,small,1.1,False,16,-3.65,-4.36,-3.47,36.17,0.5
+Plaza de la Shoá,park,small,1.09,False,16,-0.66,-1.48,-0.32,39.01,0.45
+Plaza Presidente Juan Domingo Perón,park,small,1.08,False,16,-3.18,-3.54,-2.73,36.83,0.48
+Plaza Mariano Boedo,park,small,1.07,False,16,-1.6,-1.94,-1.24,38.45,0.54
+Jardín Guillermo Enrique Hudson,park,small,1.06,True,16,-2.73,-3.27,-1.89,37.21,0.54
+park 446597657,park,small,1.06,False,16,0.79,0.27,0.97,40.71,0.25
+Plazoleta Obispo Enrique Angelelli,park,small,1.06,False,16,0.93,0.35,1.95,40.86,0.51
+Plaza Manzana 66,park,small,1.05,False,16,-0.72,-1.31,-0.33,38.91,0.56
+park 269561218,park,small,1.05,False,16,-1.24,-1.74,-0.93,38.71,0.35
+park 53953434,park,small,1.03,True,16,-3.19,-3.3,-2.76,37.02,0.48
+Plaza Matheu,park,small,1.02,False,15,-1.97,-2.42,-1.71,38.36,0.57
+Paseo Lineal del Bajo #2,park,small,1.0,False,16,-0.62,-0.75,-0.25,39.63,0.3
+industrial 1,sealed,industrial,214.95,True,16,-0.31,-0.67,0.17,39.65,0.13
+industrial 2,sealed,industrial,54.49,False,13,-0.44,-0.7,0.2,39.52,0.15
+industrial 3,sealed,industrial,33.56,True,15,-1.61,-1.87,-1.3,38.47,0.15
+retail 1,sealed,retail,6.64,False,16,-3.65,-4.17,-3.21,36.26,0.23
+retail 2,sealed,retail,5.55,False,16,-2.72,-3.22,-1.96,37.53,0.22
+commercial 1,sealed,commercial,18.07,False,16,-1.69,-2.2,-1.19,38.06,0.13
+commercial 2,sealed,commercial,17.85,True,16,1.3,0.41,1.83,40.77,0.29
+commercial 3,sealed,commercial,15.16,False,16,2.63,2.01,3.18,42.22,0.04
+railway 1,sealed,railway,77.87,False,16,1.75,1.52,2.0,41.81,0.22
+railway 2,sealed,railway,22.89,False,16,1.63,1.33,1.98,41.9,0.19
+railway 3,sealed,railway,9.03,False,16,0.96,0.73,1.26,41.03,0.21

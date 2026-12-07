@@ -1,0 +1,110 @@
+{
+  "city": "Cape Town",
+  "group": "Africa",
+  "centre_lon_lat": [
+    18.424,
+    -33.925
+  ],
+  "box_km": 16.0,
+  "crs": "EPSG:32734",
+  "months": [
+    12,
+    1,
+    2
+  ],
+  "years": [
+    2019,
+    2026
+  ],
+  "landsat_items_found": 544,
+  "scenes_read": 56,
+  "scenes_used": 39,
+  "temperature_gap_share_of_land": 0.0,
+  "sites": {
+    "park": 40,
+    "sealed": 10
+  },
+  "park_comparison": {
+    "scenes": 35,
+    "sealed_sites": [
+      "industrial 1",
+      "industrial 2",
+      "industrial 3",
+      "retail 1",
+      "retail 2",
+      "commercial 1",
+      "commercial 2",
+      "commercial 3",
+      "railway 1",
+      "railway 2"
+    ],
+    "parks": 39,
+    "parks_near_water": 7,
+    "away_from_water_median_delta_c": -0.996,
+    "by_size_away_from_water_c": {
+      "small": -0.544,
+      "medium": -5.43
+    },
+    "relation_away_from_water": {
+      "parks": 32,
+      "pearson_r_delta_vs_ndvi": -0.9,
+      "spearman_r_delta_vs_ndvi": -0.89,
+      "slope_c_per_0.1_ndvi": -1.88,
+      "pearson_r_delta_vs_log10_area": -0.56,
+      "spearman_r_delta_vs_area": -0.33,
+      "slope_c_per_10x_area": -6.05,
+      "pearson_r_ndvi_vs_log10_area": 0.51,
+      "joint_fit_c_per_0.1_ndvi": -1.73,
+      "joint_fit_c_per_10x_area": -1.48,
+      "joint_fit_r2": 0.82
+    }
+  },
+  "model": {
+    "min_scenes_per_pixel": 10,
+    "cells": 17245,
+    "spread_c": 4.594,
+    "p05_c": -8.816,
+    "p95_c": 5.335,
+    "cross_validation": {
+      "linear": {
+        "all_test_cells": {
+          "n": 17245,
+          "r2": 0.77,
+          "mae": 1.632,
+          "rmse": 2.203
+        },
+        "away_from_training_blocks": {
+          "n": 6632,
+          "r2": 0.74,
+          "mae": 1.685,
+          "rmse": 2.257
+        }
+      },
+      "boosting": {
+        "all_test_cells": {
+          "n": 17245,
+          "r2": 0.831,
+          "mae": 1.318,
+          "rmse": 1.886
+        },
+        "away_from_training_blocks": {
+          "n": 6632,
+          "r2": 0.765,
+          "mae": 1.514,
+          "rmse": 2.144
+        }
+      }
+    },
+    "check_parks": {
+      "parks": 22,
+      "r": 0.895,
+      "mae_c": 0.932,
+      "slope_predicted_per_observed": 0.894,
+      "sealed_sites": 10,
+      "park_minus_sealed_away_from_water_c": {
+        "observed": -1.098,
+        "predicted": -0.941
+      }
+    }
+  }
+}

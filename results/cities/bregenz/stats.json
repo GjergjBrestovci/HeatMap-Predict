@@ -1,0 +1,107 @@
+{
+  "city": "Bregenz",
+  "group": "Austria",
+  "centre_lon_lat": [
+    9.747,
+    47.503
+  ],
+  "box_km": 16.0,
+  "crs": "EPSG:32632",
+  "months": [
+    6,
+    7,
+    8
+  ],
+  "years": [
+    2019,
+    2026
+  ],
+  "landsat_items_found": 560,
+  "scenes_read": 48,
+  "scenes_used": 36,
+  "temperature_gap_share_of_land": 0.0,
+  "sites": {
+    "park": 25,
+    "sealed": 8
+  },
+  "park_comparison": {
+    "scenes": 33,
+    "sealed_sites": [
+      "industrial 1",
+      "industrial 2",
+      "industrial 3",
+      "retail 1",
+      "commercial 1",
+      "commercial 2",
+      "commercial 3",
+      "railway 1"
+    ],
+    "parks": 25,
+    "parks_near_water": 19,
+    "away_from_water_median_delta_c": -6.888,
+    "by_size_away_from_water_c": {
+      "small": -6.888
+    },
+    "relation_away_from_water": {
+      "parks": 6,
+      "pearson_r_delta_vs_ndvi": 0.1,
+      "spearman_r_delta_vs_ndvi": -0.03,
+      "slope_c_per_0.1_ndvi": 0.49,
+      "pearson_r_delta_vs_log10_area": -0.24,
+      "spearman_r_delta_vs_area": -0.09,
+      "slope_c_per_10x_area": -3.57,
+      "pearson_r_ndvi_vs_log10_area": 0.89,
+      "joint_fit_c_per_0.1_ndvi": 7.58,
+      "joint_fit_c_per_10x_area": -22.86,
+      "joint_fit_r2": 0.53
+    }
+  },
+  "model": {
+    "min_scenes_per_pixel": 10,
+    "cells": 26148,
+    "spread_c": 4.08,
+    "p05_c": -6.034,
+    "p95_c": 6.745,
+    "cross_validation": {
+      "linear": {
+        "all_test_cells": {
+          "n": 26148,
+          "r2": 0.932,
+          "mae": 0.839,
+          "rmse": 1.061
+        },
+        "away_from_training_blocks": {
+          "n": 10803,
+          "r2": 0.931,
+          "mae": 0.851,
+          "rmse": 1.082
+        }
+      },
+      "boosting": {
+        "all_test_cells": {
+          "n": 26148,
+          "r2": 0.948,
+          "mae": 0.711,
+          "rmse": 0.93
+        },
+        "away_from_training_blocks": {
+          "n": 10803,
+          "r2": 0.942,
+          "mae": 0.764,
+          "rmse": 0.992
+        }
+      }
+    },
+    "check_parks": {
+      "parks": 6,
+      "r": 0.713,
+      "mae_c": 0.69,
+      "slope_predicted_per_observed": 0.926,
+      "sealed_sites": 8,
+      "park_minus_sealed_away_from_water_c": {
+        "observed": -9.518,
+        "predicted": -8.276
+      }
+    }
+  }
+}
