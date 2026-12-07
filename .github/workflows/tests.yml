@@ -20,3 +20,28 @@ jobs:
           cache-dependency-path: requirements.txt
       - run: pip install -r requirements.txt pytest
       - run: pytest -q
+
+  # The draw tool in a real browser: tests/draw_smoke.js draws with the mouse, the keyboard and on a phone,
+  # checks every message, the link, the tables and the cell at the cross, and runs exact outlines of prepared
+  # sites through the worker against the committed numbers. Map tiles and the address search are answered
+  # with a blank image: nothing goes out.
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --no-save --no-package-lock playwright-core@1.65.2
+      - run: npx playwright-core install --with-deps chromium-headless-shell
+      - run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory site > /dev/null 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8765/ > /dev/null && break; sleep 1; done
+          mkdir -p screenshots
+          node tests/draw_smoke.js screenshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: draw-screenshots
+          path: screenshots
+          retention-days: 7

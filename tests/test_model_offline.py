@@ -257,3 +257,26 @@ def test_model_and_scenarios_end_to_end(tmp_path, monkeypatch):
     with pytest.raises(SystemExit, match="cover"):
         edit.drop(columns="cover").to_file(tmp_path / "bad.geojson", driver="GeoJSON")
         scenario.read_edits(tmp_path / "bad.geojson")
+
+    # The what-if step: many sites through the same tool, with the unchanged city's features computed once
+    from uhi import what_if
+    bundle, saved = scenario.load_bundle(cache)
+    sites = gpd.GeoDataFrame({
+        "site": ["car_park-1", "park-1"], "kind": ["car_park", "park"], "id": [1, 1], "name": ["Parkplatz X 1", "Feld"],
+        "district": [1, None], "number": [1, None], "area_ha": [36.0, 144.0], "lon": [16.4, 16.5], "lat": [48.2, 48.2],
+    }, geometry=[_km_box(grid30, *CAR_PARK_KM), _km_box(grid30, *FIELD_KM)], crs=data.CRS)
+    table, all_cells = what_if.run_all(bundle, saved, sites, grid30, log=lambda line: None)
+    assert table["cover"].tolist() == ["trees", "lawn", "housing", "car_park"] and len(table) == 4
+    trees = table.iloc[0]
+    assert trees["change_c"] == pytest.approx(park, abs=6e-4)  # the example scenario (stats.json has three decimals)
+    assert trees["inside_cells"] == demo["car_park_to_tree_park"]["inside"]["cells"]
+    assert trees["before_c"] > 2 and trees["low_c"] < trees["change_c"] < trees["high_c"]
+    assert table.iloc[2]["change_c"] == pytest.approx(built_over, abs=6e-4)
+    assert table.iloc[3]["change_c"] > 2  # a field (+1) as a car park (+5)
+    one = sites.iloc[[0]].assign(cover="lawn", height_m=np.nan)
+    direct, told = scenario.run(bundle, saved, one, grid30)  # the tool by itself, computing everything anew
+    mine = all_cells[(all_cells["site"] == "car_park-1") & (all_cells["cover"] == "lawn")].reset_index(drop=True)
+    assert len(mine) == len(direct) == told["cells_changed"] == table.iloc[1]["cells_changed"]
+    np.testing.assert_allclose(mine["change_c"], direct["change_c"], atol=1e-9)
+    np.testing.assert_allclose(mine["low_c"], direct["low_c"], atol=1e-9)
+    assert table.iloc[1]["change_c"] == pytest.approx(told["inside"]["mean_change_c"], abs=1e-9)

@@ -51,7 +51,10 @@ a, .link { color: var(--accent); }
 }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.skip { position: absolute; left: 8px; top: -60px; z-index: 2000; padding: 8px 12px; background: var(--surface); border-radius: 8px; }
+.skip {
+  position: absolute; left: 8px; top: -60px; z-index: 2000; display: flex; align-items: center; min-height: 44px;
+  padding: 8px 12px; background: var(--surface); border-radius: 8px;
+}
 .skip:focus { top: 8px; }
 
 .app { display: grid; grid-template-columns: var(--panel-w) minmax(0, 1fr); height: 100vh; height: 100dvh; }
@@ -78,11 +81,17 @@ li { margin-bottom: 8px; }
 .about { margin-top: 12px; }
 .about strong { color: var(--ink); }
 header .segmented { margin: 12px 0 0; }
+/* The title, and beside it the choice of language */
+.head { display: flex; align-items: flex-start; gap: 12px; }
+.head h1 { flex: 1; margin-bottom: 0; }
+header .lang { flex: none; margin: 0; }
+.lang button { min-width: 44px; padding: 4px 8px; }
+.lede { margin-top: 8px; }
 header .key { margin-top: 4px; }
 
 .choices { display: grid; gap: 4px; }
 .choices label { display: flex; align-items: center; gap: 8px; min-height: var(--tap); cursor: pointer; }
-.choices input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.choices input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
 
 /* The map layer: four choices as a block of buttons, the chosen one filled */
 .layers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -108,7 +117,7 @@ header .key { margin-top: 4px; }
 .swatch-sealed { background: rgba(82, 81, 78, .7); border: 1px dashed var(--ink); } /* dashed, as on the map */
 
 .slider { display: flex; align-items: center; gap: 12px; min-height: var(--tap); font-size: 14px; color: var(--ink-2); margin-top: 8px; }
-.slider input { flex: 1; min-height: 24px; accent-color: var(--accent); }
+.slider input { flex: 1; min-width: 0; min-height: var(--tap); accent-color: var(--accent); }
 
 .segmented { display: flex; border: 1px solid var(--line-strong); border-radius: 8px; overflow: hidden; margin-bottom: 8px; }
 .segmented button {
@@ -135,9 +144,11 @@ header .key { margin-top: 4px; }
 .card-value { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .card-detail { grid-column: 1 / -1; font-size: 14px; color: var(--ink-2); }
 
-.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 12px; }
+/* three in a row where each gets 96 px, fewer in a narrower panel: a number is never cut off */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin: 8px 0 12px; }
 .tile { border-radius: 8px; padding: 12px 8px; display: grid; gap: 4px; }
 .tile-value { font-size: 20px; font-weight: 600; white-space: nowrap; }
+.nb { white-space: nowrap; }
 .tile-label { font-size: 12px; line-height: 1.3; } /* ink, not grey: on the deepest tint in a grey box grey falls to 4.4:1 */
 
 /* A grey box around each group of results and each limit, as around the legends */
@@ -160,7 +171,12 @@ summary { padding: 8px 0; min-height: var(--tap); cursor: pointer; }
 .panel td:nth-child(2):not(:last-child) { text-align: left; } /* the kind of a site is a word; numbers stand right */
 .panel thead th { font-size: 12px; font-weight: 400; color: var(--ink-2); border-top: 0; }
 .panel tbody th { font-weight: 400; }
-.panel tbody .link { min-height: var(--tap); text-align: left; }
+.panel tbody .link { min-width: var(--tap); min-height: var(--tap); text-align: left; }
+
+/* The words: each with what it means here */
+.words { margin: 0; }
+.words dt { font-weight: 600; margin-top: 8px; }
+.words dd { margin: 0; font-size: 14px; color: var(--ink-2); }
 
 .sources li { margin-bottom: 8px; }
 /* The credits close the panel as a block of their own, out to its edges */
@@ -175,6 +191,56 @@ summary { padding: 8px 0; min-height: var(--tap); cursor: pointer; }
   background: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px;
 }
 .load-error[hidden] { display: none; }
+
+/* The place search, in the corner of the map above the zoom buttons. On a narrow map it is a button that opens. */
+.search {
+  --h: max(var(--tap), 40px);
+  position: absolute; z-index: 1001; top: 10px; left: 10px; width: min(320px, calc(100% - 20px));
+}
+.map-wrap .leaflet-top.leaflet-left { top: calc(max(var(--tap), 40px) + 10px); }
+.search svg { display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.search-open, .search-field, .search-drop {
+  background: var(--surface); color: var(--ink); border-radius: 8px; box-shadow: 0 1px 5px rgba(0, 0, 0, .4);
+}
+.search-open {
+  display: none; align-items: center; justify-content: center; width: 48px; height: var(--h); padding: 0; border: 0; cursor: pointer;
+}
+.search-open[aria-expanded="true"] { box-shadow: 0 1px 5px rgba(0, 0, 0, .4), inset 0 0 0 2px var(--accent); }
+.search-field { display: flex; align-items: center; height: var(--h); }
+.search-icon { flex: none; margin: 0 0 0 12px; color: var(--ink-2); }
+.search input {
+  flex: 1; min-width: 0; height: 100%; padding: 0 8px; border: 0; border-radius: 8px; background: none; color: inherit;
+  font: inherit; text-overflow: ellipsis;
+}
+.search input::placeholder { color: var(--ink-2); opacity: 1; }
+.search input:focus-visible { outline-offset: -2px; }
+.search-clear {
+  flex: none; display: grid; place-items: center; width: var(--h); height: var(--h); padding: 0; border: 0; border-radius: 8px;
+  background: none; color: var(--ink-2); cursor: pointer;
+}
+.search-clear:focus-visible, .search-open:focus-visible { outline-offset: -2px; }
+.search-clear[hidden], .search-drop[hidden], .search-drop [hidden] { display: none; }
+.search-drop { margin-top: 4px; max-height: min(60vh, 420px); overflow-y: auto; overscroll-behavior: contain; }
+.search ul { list-style: none; margin: 0; padding: 4px; }
+.search li {
+  display: flex; flex-direction: column; justify-content: center; min-height: var(--tap); margin: 0; padding: 4px 8px 4px 12px;
+  border-radius: 4px; font-size: 14px; line-height: 18px; cursor: pointer;
+}
+/* the line that Enter would take: a bar beside it as well as the grey behind it */
+.search li[aria-selected="true"] { background: var(--cell); box-shadow: inset 4px 0 0 var(--accent); }
+.so-name { font-weight: 600; overflow-wrap: anywhere; }
+.so-detail { font-size: 12px; color: var(--ink-2); }
+.so-action .so-name { font-weight: 400; color: var(--accent); text-decoration: underline; }
+.search-status, .search-credit { margin: 0; padding: 8px 12px; font-size: 14px; }
+.search-credit { font-size: 12px; color: var(--ink-2); }
+.search ul:not([hidden]) ~ p { border-top: 1px solid var(--line); }
+@media (max-width: 1040px) {
+  .search { width: auto; }
+  .search-open { display: flex; }
+  .search .search-icon, .search:not(.open) .search-field, .search:not(.open) .search-drop { display: none; }
+  .search.open { right: 10px; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; }
+  .search.open .search-drop { grid-column: 1 / -1; }
+}
 
 /* The colour scale, on the map where the colours are */
 .map-legend {
@@ -197,7 +263,9 @@ summary { padding: 8px 0; min-height: var(--tap); cursor: pointer; }
 .ml-bands button:hover::after { box-shadow: inset 0 0 0 2px var(--accent), inset 0 0 0 4px #fcfcfb; }
 .ml-bands.picked button[aria-pressed="false"]::after { background: rgba(236, 235, 231, .82); } /* pale, as the rest of the map then is */
 .ml-bands button[aria-pressed="true"]::after { box-shadow: inset 0 0 0 3px var(--accent), inset 0 0 0 5px #fcfcfb; }
-.ml-bands button:focus-visible { outline-offset: -3px; } /* around the whole button: above and below the bar it lies on the card */
+/* The ring runs around the whole button, with the card's colour on both sides of it: on the dark ends of the bar
+   the ring alone would not show. */
+.ml-bands button:focus-visible { outline-offset: -3px; box-shadow: inset 0 0 0 5px var(--surface); }
 .ml-marker {
   position: absolute; top: -4px; bottom: -4px; width: 4px; margin-left: -2px; border-radius: 2px;
   background: var(--ink); box-shadow: 0 0 0 2px var(--surface); pointer-events: none;
@@ -216,7 +284,8 @@ summary { padding: 8px 0; min-height: var(--tap); cursor: pointer; }
   flex: 1; margin: 0; min-height: 24px; padding: 3px 8px; font-size: 14px; line-height: 18px;
   background: var(--cell); border-radius: 4px;
 }
-.ml-all { flex: none; padding: 0 4px; font-size: 14px; }
+.ml-all { position: relative; flex: none; padding: 0 4px; font-size: 14px; }
+.ml-all::before { content: ""; position: absolute; inset: -12px -8px -8px; } /* a finger gets 44 px of it */
 .ml-all[hidden] { display: none; }
 
 /* Map furniture. The map is light in both colour schemes, so what lies on it has its colours fixed here. */
@@ -235,6 +304,14 @@ summary { padding: 8px 0; min-height: var(--tap); cursor: pointer; }
 .leaflet-popup-content td { padding: 1px 8px 1px 0; white-space: nowrap; vertical-align: top; }
 .leaflet-popup-content td.wrap { white-space: normal; padding-right: 0; }
 .leaflet-popup-content .link { color: #0d366b; display: block; margin-top: 4px; text-align: left; }
+/* A change that can be shown on the map: a button of its own, large enough for a finger */
+.leaflet-popup-content .pick {
+  display: block; width: 100%; min-height: var(--tap); margin: 4px 0 8px; padding: 4px 12px; text-align: left; font: inherit;
+  font-weight: 600; color: #0d366b; background: #fcfcfb; border: 1px solid #c3c2b7; border-radius: 8px; cursor: pointer;
+}
+.leaflet-popup-content .pick:hover { border-color: #52514e; }
+.leaflet-popup-content .pick:focus-visible { outline: 2px solid #0d366b; outline-offset: 2px; }
+.leaflet-popup-content .wi-head { margin-top: 8px; padding-top: 8px; border-top: 1px solid #e1e0d9; }
 .leaflet-interactive:focus-visible { outline: 3px solid #0d366b; }
 .leaflet-bar a { color: #0d366b; } /* white, as Leaflet makes them, with navy signs */
 .leaflet-container .leaflet-control-attribution { background: #fff; color: #0b0b0b; }
@@ -244,11 +321,72 @@ summary { padding: 8px 0; min-height: var(--tap); cursor: pointer; }
   padding: 0 4px; font-size: 12px; font-weight: 600; color: #0b0b0b; font-variant-numeric: tabular-nums;
 }
 .station-label::before { display: none; }
+/* The pin of a place that was searched for: ink with a light rim, as everything drawn on the map */
+.found svg { position: absolute; left: 8px; bottom: 2px; overflow: visible; }
+.found path { fill: #0b0b0b; stroke: #fcfcfb; stroke-width: 2; }
+.found circle { fill: #fcfcfb; }
+.found:focus-visible { outline: 3px solid #0d366b; outline-offset: 0; border-radius: 8px; }
+/* With the keyboard on the map, a cross marks its middle: the place that Enter reads */
+.crosshair { display: none; position: absolute; z-index: 999; left: 50%; top: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; pointer-events: none; }
+.crosshair::before, .crosshair::after { content: ""; position: absolute; background: #0b0b0b; box-shadow: 0 0 0 1.5px #fcfcfb; }
+.crosshair::before { left: 13px; top: 0; width: 2px; height: 28px; }
+.crosshair::after { left: 0; top: 13px; width: 28px; height: 2px; }
+#map:focus-visible ~ .crosshair { display: block; }
+
+/* Draw your own: the choice of cover and its button in the panel, the bar on the map while corners are set */
+.draw-covers { border: 0; margin: 8px 0; padding: 0; display: grid; gap: 4px; }
+.draw-covers legend { padding: 0; margin-bottom: 4px; font-size: 14px; color: var(--ink-2); }
+.draw-covers label { display: flex; align-items: center; gap: 8px; min-height: var(--tap); cursor: pointer; }
+.draw-covers input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.action {
+  font: inherit; font-weight: 600; min-height: max(var(--tap), 40px); padding: 6px 16px; cursor: pointer;
+  color: var(--surface); background: var(--accent); border: 0; border-radius: 8px;
+}
+.action:disabled { opacity: .5; cursor: not-allowed; }
+.draw-status:empty { display: none; }
+#draw-link-status:empty { display: none; }
+.draw-share { display: block; margin-top: 8px; min-height: var(--tap); }
+.cell-read { display: block; margin-top: 8px; min-height: var(--tap); text-align: left; }
+.draw-link { display: block; width: 100%; margin-top: 8px; min-height: var(--tap); padding: 4px 8px; font: inherit; font-size: 14px;
+  color: var(--ink); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px; }
+.draw-link[hidden] { display: none; }
+.draw-bar {
+  position: absolute; z-index: 1050; left: 50%; bottom: 36px; transform: translateX(-50%); width: min(780px, calc(100% - 20px));
+  padding: 8px 12px; background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .18);
+}
+.draw-bar[hidden] { display: none; }
+.draw-hint { margin: 0 0 8px; font-size: 14px; }
+.draw-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.draw-buttons button {
+  flex: 1 1 auto; font: inherit; font-size: 14px; min-height: 44px; padding: 4px 12px; cursor: pointer;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 8px;
+}
+.draw-buttons button.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 600; }
+.draw-bar.busy #draw-add, .draw-bar.busy #draw-undo, .draw-bar.busy #draw-done,
+.draw-bar.busy #draw-delete, .draw-bar.busy #draw-insert, .draw-bar.busy #draw-hole, .draw-bar.busy #draw-part { display: none; }
+.corner-hole span { background: #fcfcfb; box-shadow: 0 0 0 3px #6250d6; } /* a cut-out's corners are hollow, as its line is dashed */
+.draw-buttons button:disabled { opacity: .45; cursor: not-allowed; }
+.draw-buttons button[hidden] { display: none; }
+/* corners while a shape is drawn: a 44 px target around a dot; the selected one is larger and ringed, not only darker */
+.corner { display: flex; align-items: center; justify-content: center; cursor: move; border-radius: 50%; }
+.corner span { width: 14px; height: 14px; border-radius: 50%; background: #6250d6; box-shadow: 0 0 0 2px #fcfcfb; }
+.corner.selected span { width: 20px; height: 20px; background: #0b0b0b; box-shadow: 0 0 0 3px #fcfcfb, 0 0 0 5px #6250d6; }
+.corner:focus-visible { outline: 2px solid #0d366b; outline-offset: -4px; }
+.corner-mid { display: flex; align-items: center; justify-content: center; cursor: copy; }
+.corner-mid span { width: 10px; height: 10px; border-radius: 50%; background: #fcfcfb; border: 2px solid #6250d6; }
+/* while corners are set: the cross stands in the middle, and what lies on the map takes no clicks */
+.drawing .crosshair { display: block; }
+.drawing #map { cursor: crosshair; }
+.drawing .leaflet-sites-pane *, .drawing .leaflet-outlines-pane *, .drawing .leaflet-points-pane *,
+.drawing .leaflet-cells-pane *, .drawing .leaflet-marker-pane * { pointer-events: none !important; }
 
 /* Phone: the map on top, the panel as a sheet below it */
 @media (max-width: 760px) {
   .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: 58fr 42fr; }
   .app.sheet-open { grid-template-rows: 30fr 70fr; }
+  .app.drawing { grid-template-rows: minmax(0, 1fr) 0; } /* while corners are set, the map takes the whole screen */
+  .app.drawing .panel { display: none; }
   .map-wrap { order: 1; }
   .panel { order: 2; border-right: 0; border-top: 1px solid var(--line-strong); }
   .panel-scroll { padding-top: 0; }
@@ -261,6 +399,10 @@ summary { padding: 8px 0; min-height: var(--tap); cursor: pointer; }
   .lede { display: none; }
   h2 { margin-top: 16px; }
   .map-legend { left: 66px; right: 8px; top: 8px; width: auto; }
+  .search { top: 8px; left: 8px; }
+  .search.open { right: 8px; }
+  .map-wrap .leaflet-top.leaflet-left { top: 52px; }
+  .map-wrap .leaflet-left .leaflet-control { margin-left: 8px; }
   .ml-bands { inset: -12px 0; }
   .app.sheet-open .ml-foot { display: none; }
   .leaflet-control-attribution { font-size: 12px; max-width: calc(100vw - 90px); }
@@ -280,4 +422,69 @@ summary { padding: 8px 0; min-height: var(--tap); cursor: pointer; }
   .map-legend { left: auto; right: 8px; width: min(280px, calc(100% - 70px)); }
   .app.sheet-open .ml-foot { display: flex; }
   .leaflet-popup-content { max-height: calc(100vh - 190px); max-height: calc(100dvh - 190px); }
+}
+
+/* ------------------------------------------------------------------ the page "Then and now" (then-and-now.html) */
+.bt-page { height: auto; min-height: 100%; }
+.bt-wrap { max-width: 760px; margin: 0 auto; padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); }
+.bt-header .lede { display: block; max-width: 68ch; } /* the map page hides it on a phone; this page needs it */
+.bt-back { display: inline-flex; align-items: center; min-height: var(--tap); font-size: 14px; }
+.bt-status { margin: 16px 0; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: 8px; }
+.bt-status[hidden] { display: none; }
+.bt-headline { padding: 12px; background: var(--plane); border-radius: 8px; }
+.bt-headline:empty { display: none; }
+
+/* The scatter: as wide as its box (backtest.js draws it at that width), the picked site ringed */
+.bt-scatter svg { display: block; max-width: 100%; height: auto; margin: 8px auto 4px; }
+.bt-grid { stroke: var(--line); }
+.bt-zero { stroke: var(--line-strong); }
+.bt-diagonal { stroke: var(--ink-2); stroke-dasharray: 5 4; }
+.bt-noise { stroke: var(--line-strong); stroke-width: 2; }
+.bt-dot { fill: var(--scenario); fill-opacity: .7; stroke: var(--surface); stroke-width: 1; cursor: pointer; }
+.bt-dot:hover { fill-opacity: 1; }
+.bt-dot.bt-flagged { fill: var(--surface); fill-opacity: 1; stroke: var(--scenario); stroke-width: 2; } /* the photo check flags it */
+.bt-dot.bt-picked { fill-opacity: 1; stroke: var(--ink); stroke-width: 2.5; }
+.bt-dot.bt-flagged.bt-picked { stroke: var(--ink); }
+.bt-tick { font-size: 12px; fill: var(--ink-2); font-variant-numeric: tabular-nums; }
+.bt-axis { font-size: 13px; fill: var(--ink); }
+
+/* The two tables: words left, numbers right */
+.bt-table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.bt-table th, .bt-table td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; vertical-align: top; }
+.bt-table th:first-child { padding-left: 0; text-align: left; }
+.bt-table td:last-child { padding-right: 0; }
+.bt-table thead th { font-size: 12px; font-weight: 400; color: var(--ink-2); border-top: 0; vertical-align: bottom; }
+.bt-table tbody th { font-weight: 400; }
+.bt-table td { white-space: nowrap; }
+.bt-main-row > * { font-weight: 600; background: rgb(var(--grade) / .14); }
+.bt-main-row > th:first-child { padding-left: 8px; }
+.bt-first-guess > * { border-top: 2px solid var(--line-strong); }
+.bt-sites .link { min-height: var(--tap); text-align: left; }
+.bt-sites .link[aria-pressed="true"] { font-weight: 600; text-decoration: none; }
+.bt-picked-row > * { background: rgb(var(--grade) / .14); }
+.bt-picked-row > th:first-child { padding-left: 8px; }
+.bt-use { display: block; font-size: 12px; color: var(--ink-2); }
+.bt-flag { display: block; font-size: 12px; color: var(--ink); font-style: italic; }
+p.bt-flag { font-size: 14px; margin-top: 4px; }
+p.bt-flag[hidden] { display: none; }
+.bt-pm { color: var(--ink-2); }
+
+/* One site: two photos side by side (one above the other on a phone), and its numbers */
+.bt-detail { margin: 8px 0 16px; padding: 12px; background: var(--plane); border-radius: 8px; scroll-margin-top: 8px; }
+.bt-detail[hidden] { display: none; }
+.bt-detail h3 { margin-top: 0; }
+.bt-photos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; margin: 12px 0; }
+.bt-photos figure { margin: 0; min-width: 0; }
+.bt-photo { height: 260px; border-radius: 8px; background: #e9e8e4; }
+.bt-photo .leaflet-tile-pane { filter: none; } /* photos in their own colours: the map page greys its base map */
+.bt-more { min-height: var(--tap); margin-bottom: 12px; }
+.bt-photos figcaption { font-size: 14px; color: var(--ink-2); margin-top: 4px; }
+.bt-numbers { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; margin: 0 0 12px; font-size: 14px; }
+.bt-numbers dt { color: var(--ink-2); }
+.bt-numbers dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.bt-verdict { margin: 0; padding-left: 12px; border-left: 3px solid var(--scenario); }
+@media (max-width: 560px) {
+  .bt-photo { height: 210px; }
+  .bt-numbers { grid-template-columns: 1fr; gap: 0; }
+  .bt-numbers dd { text-align: left; margin-bottom: 8px; font-weight: 600; }
 }

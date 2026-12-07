@@ -5,6 +5,12 @@ name: pages
 # this workflow only uploads the folder, with the project report (docs/report.pdf)
 # put next to the page, which links to it. Pages must be set to "GitHub Actions"
 # as its source (Settings > Pages).
+#
+# Two jobs, as deploy-pages recommends: build uploads the folder as the artifact
+# github-pages, deploy publishes it. In one job, deploy-pages asked for the artifact
+# a third of a second after the upload, and on 3 of the first 10 runs the artifact
+# service did not list it yet ("No artifacts named github-pages"); deploy-pages asks
+# only once. Between two jobs the artifact has the seconds it needs.
 
 on:
   push:
@@ -17,8 +23,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 # One deployment at a time; a newer one waits instead of cancelling a running one.
 concurrency:
@@ -26,17 +30,26 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - run: cp docs/report.pdf site/report.pdf
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write     # to deploy to Pages
+      id-token: write  # to show the deployment comes from this repository's workflow
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v5

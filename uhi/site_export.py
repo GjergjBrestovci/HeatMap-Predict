@@ -12,6 +12,13 @@ stations and scenarios, and `meta.json`, which tells the page what each file is.
 Nothing is analysed anew. The maps are recomputed the way the analysis steps
 compute them and compared with the numbers in `results/` before anything is
 written; a mismatch (for example a model bundle from another run) stops the export.
+
+    python -m uhi.site_export --only what-if
+
+writes only the what-if sites (`results/what_if`, made by `python -m uhi.what_if`)
+and their entry in `meta.json`. That part needs no cache and no model: the cells are
+in the results, and they must give the numbers of the table. `--only backtest` does the same
+for the page "Then and now" (`results/backtest`, made by `python -m uhi.backtest`).
 """
 
 from __future__ import annotations
@@ -30,7 +37,7 @@ from rasterio.transform import array_bounds, from_bounds
 from rasterio.warp import Resampling, calculate_default_transform, reproject, transform
 from shapely.geometry import mapping, shape
 
-from . import air_model, air_scenario, data, layout, model, scenario
+from . import air_model, air_scenario, data, layout, model, scenario, what_if
 from . import air_model_stats as ams
 from . import eu_layout as eu
 from . import features as ft
@@ -348,6 +355,144 @@ def scenario_entry(model_id: str, name: str, cover: str, summary: dict, geometry
     return entry
 
 
+def what_if_sites(folder: Path, out: Path, simplify_m: float = 1.0) -> list[dict]:
+    """The what-if sites as GeoJSON features, each with its changes, and a cell file per change.
+
+    `folder` is `results/what_if`: `summary.csv` (one row per site and cover), `cells.csv`
+    (every changed cell of every row) and `sites.geojson` (the outlines). Before a
+    cell file is written its cells are counted and averaged again; they must give the
+    row of the table.
+    """
+    summary = pd.read_csv(folder / "summary.csv")
+    cells = {key: part for key, part in pd.read_csv(folder / "cells.csv").groupby(["site", "cover"], sort=False)}
+    outlines = gpd.read_file(folder / "sites.geojson").set_index("site")
+    if set(outlines.index) != set(summary["site"]):
+        raise SystemExit("What if: the outlines are not those of the sites in the table.")
+    shapes = outlines.geometry.to_crs(data.CRS).simplify(simplify_m).to_crs("EPSG:4326")
+    features = []
+    for site, rows in summary.groupby("site", sort=False):
+        first = rows.iloc[0]
+        changes = []
+        for row in rows.itertuples():
+            part = cells.get((site, row.cover))
+            what = f"What if, {site} as {row.cover}"
+            if part is None:
+                raise SystemExit(f"{what}: no cells in the results.")
+            own, rest = part[part["inside"].astype(bool)], part[~part["inside"].astype(bool)]
+            close(len(part), row.cells_changed, f"{what}, cells", 0)
+            close(len(own), row.inside_cells, f"{what}, cells inside", 0)
+            close(len(rest), row.around_cells, f"{what}, cells around", 0)
+            change = {"id": f"what_if_{site}_{row.cover}", "cover": row.cover, "cells": int(len(part)),
+                      "cells_file": f"what_if/{site}_{row.cover}.json",
+                      "cells_outside_training_range": int(row.cells_outside_training_range),
+                      "strongest_change_c": _clean(row.strongest_change_c)}
+            for name, group, columns in (("inside", own, ("change_c", "low_c", "high_c")),
+                                         ("around", rest, ("around_change_c", "around_low_c", "around_high_c"))):
+                if not len(group):
+                    continue
+                for column, cell_column in zip(columns, ("change_c", "low_c", "high_c")):
+                    close(group[cell_column].mean(), getattr(row, column), f"{what}, {column}")
+                change[name] = {"cells": int(len(group)), "change_c": _clean(getattr(row, columns[0])),
+                                "low_c": _clean(getattr(row, columns[1])), "high_c": _clean(getattr(row, columns[2]))}
+            if len(own):
+                close(own["before_c"].mean(), row.before_c, f"{what}, before")
+                change["inside"]["before_c"] = _clean(row.before_c)
+            write_json(out / change["cells_file"], cell_table(part, 90.0, data.CRS))
+            changes.append(change)
+        properties = {"site": site, "kind": first["kind"], "name": first["name"], "area_ha": round(float(first["area_ha"]), 2),
+                      "building_share": round(float(first["building_share"]), 2)}
+        if first["kind"] == "car_park":
+            properties.update(district=int(first["district"]), district_name=what_if.DISTRICTS[int(first["district"])],
+                              number=int(first["number"]))
+        entry = feature(geometry_json(shapes.loc[site]), properties)
+        entry["properties"]["changes"] = changes
+        features.append(entry)
+    return features
+
+
+BACKTEST_SITE_COLUMNS = (  # what the page shows of a site
+    "site", "district_name", "ha", "cells", "class_2014", "class_2024",
+    "before_summers", "after_summers", "scenes_before", "scenes_after", "before_c", "after_c",
+    "observed_change_c", "noise_sd_c", "noise_low_c", "noise_high_c",
+    "predicted_change_c", "predicted_seen_c", "predicted_five_c", "predicted_low_c", "predicted_high_c",
+    "planned_change_c", "predicted_with_nearby_c", "other_built_over_nearby_ha",
+)
+BACKTEST_PHOTO_COLUMNS = ("photo_year", "photo_seen")  # the check by eye, where the results carry it
+# the scores the page shows, each with the columns of the site table it comes from: prediction, and its band
+BACKTEST_SCORES = {
+    "model_out_of_fold": ("predicted_change_c", None, None),
+    "model_five_with_band": ("predicted_five_c", "predicted_low_c", "predicted_high_c"),
+    "model_seen_by_four": ("predicted_seen_c", None, None),
+    "model_with_nearby_out_of_fold": ("predicted_with_nearby_c", None, None),
+    "planner_out_of_fold": ("planned_change_c", None, None),
+}
+
+
+def backtest_export(res: Path, out: Path) -> dict:
+    """`backtest.json` for the page "Then and now", from `results/backtest` (made by `python -m uhi.backtest`).
+
+    Nothing is computed anew, but everything is checked: each site's observed change must be the mean of its cells,
+    and every score the page shows must be the one its sites give. A mismatch stops the export.
+    """
+    from . import backtest
+
+    folder = res / "backtest"
+    stats = json.loads((folder / "stats.json").read_text(encoding="utf-8"))
+    table = pd.read_csv(folder / "sites.csv")
+    cells = pd.read_csv(folder / "cells.csv")
+    outlines = gpd.read_file(folder / "sites.geojson").set_index("site")
+    per_site = cells.groupby("site")["observed_change_c"].mean()
+    for row in table.itertuples():
+        close(per_site[row.site], row.observed_change_c, f"{row.site}: observed change from its cells", 2e-4)
+    obs = table["observed_change_c"]
+    for name, (column, low, high) in BACKTEST_SCORES.items():
+        found = backtest.scores(obs, table[column], None if low is None else table[low], None if high is None else table[high])
+        for key, value in found.items():
+            if key == "sites":
+                if value != stats["all"][name]["sites"]:
+                    raise SystemExit(f"{name}: {value} sites in the table, {stats['all'][name]['sites']} in stats.json")
+            elif value is not None:
+                close(value, stats["all"][name][key], f"{name} {key}", 2e-4)
+    for key, value in backtest.baselines(obs).items():
+        close(value, stats["all"]["baselines"][key], f"baseline {key}", 2e-4)
+    # the two readings of the observation the page names besides: against fields that stayed fields, and with the
+    # before window ending a summer earlier (on the sites that window measures)
+    others = [("against_stable_farmland_out_of_fold", table, "observed_vs_stable_farmland_c", "predicted_change_c")]
+    if "green_in_the_photo" in stats["all"]:
+        others.append(("green_in_the_photo", table[table["photo_seen"] == "green"], "observed_change_c", "predicted_change_c"))
+    if "before_a_summer_earlier" in stats["all"]:
+        early = table[np.isfinite(table["early_observed_change_c"])]
+        others.append(("before_a_summer_earlier", early, "early_observed_change_c", "early_predicted_change_c"))
+    for name, part, observed, predicted in others:
+        expected = stats["all"][name].get("model_out_of_fold", stats["all"][name])
+        for key, value in backtest.scores(part[observed], part[predicted]).items():
+            if key == "sites":
+                if value != expected["sites"]:
+                    raise SystemExit(f"{name}: {value} sites in the table, {expected['sites']} in stats.json")
+            elif value is not None:
+                close(value, expected[key], f"{name} {key}", 2e-4)
+    close(table["noise_sd_c"].median(), stats["all"]["noise_sd_median_c"], "median noise", 0.006)
+    if len(table) != stats["land_use"]["sites_measured"] or set(outlines.index) != set(table["site"]):
+        raise SystemExit("the sites of sites.csv, sites.geojson and stats.json are not the same")
+    columns = BACKTEST_SITE_COLUMNS + tuple(c for c in BACKTEST_PHOTO_COLUMNS if c in table)
+    sites = []
+    for row in table.itertuples():
+        entry = {c: _clean(getattr(row, c)) for c in columns}
+        entry["outline"] = geometry_json(outlines.geometry[row.site])
+        sites.append(entry)
+    summary = {k: stats[k] for k in ("land_use", "all", "photo_check") if k in stats}
+    write_json(out / "backtest.json", {"summary": summary, "noise_z": backtest.NOISE_Z, "sites": sites})
+    return {"file": "backtest.json", "sites": len(sites)}
+
+
+def what_if_export(res: Path, out: Path) -> dict:
+    """Write the what-if files and return their entry for `meta.json`."""
+    features = what_if_sites(res / "what_if", out)
+    write_geojson(out / "what_if.geojson", features)
+    return {"file": "what_if.geojson", "cell_m": 90.0, "model": "surface", "place": "Vienna",
+            "sites": len(features), "changes": sum(len(f["properties"]["changes"]) for f in features)}
+
+
 # -------------------------------------------------------------------- recomputed maps
 
 
@@ -466,10 +611,24 @@ def main() -> None:
     parser.add_argument("--cache", default=Path("data/cache"), type=Path)
     parser.add_argument("--results", default=Path("results"), type=Path)
     parser.add_argument("--out", default=Path("site/data"), type=Path)
+    parser.add_argument("--only", choices=["what-if", "backtest"], help="write only this part and its entry in meta.json")
     args = parser.parse_args()
     first, last = (int(y) for y in args.years.split("-"))
     res, out = args.results, args.out
     out.mkdir(parents=True, exist_ok=True)
+    if args.only == "backtest":
+        meta = json.loads((out / "meta.json").read_text(encoding="utf-8"))
+        meta["backtest"] = backtest_export(res, out)
+        write_json(out / "meta.json", meta)
+        print(f"{meta['backtest']['sites']} backtest sites; the whole page: {folder_bytes(out.parent) / 1e6:.2f} MB")
+        return
+    if args.only == "what-if":
+        meta = json.loads((out / "meta.json").read_text(encoding="utf-8"))
+        meta["what_if"] = what_if_export(res, out)
+        write_json(out / "meta.json", meta)
+        print(f"{meta['what_if']['sites']} what-if sites with {meta['what_if']['changes']} changes; "
+              f"the whole page: {folder_bytes(out.parent) / 1e6:.2f} MB")
+        return
 
     # Landsat windows: the gap mask decides the sealed sites, the scenes make the surface map
     grid30 = data.landsat_grid()
@@ -531,6 +690,10 @@ def main() -> None:
         "before_domain": {"surface": [-SURFACE_LIMIT_C, SURFACE_LIMIT_C], "air": [-AIR_LIMIT_C, AIR_LIMIT_C]},
         "scenarios": scenarios,
     }
+    if (res / "what_if" / "summary.csv").exists():
+        meta["what_if"] = what_if_export(res, out)
+    if (res / "backtest" / "stats.json").exists():
+        meta["backtest"] = backtest_export(res, out)
     write_json(out / "meta.json", meta)
 
     for path in sorted(p for p in out.rglob("*") if p.is_file()):

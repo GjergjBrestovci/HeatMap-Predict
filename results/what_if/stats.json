@@ -1,0 +1,65 @@
+{
+  "car_park_source": "Stadt Wien, Realnutzungskartierung 2022 (REALNUT2022OGD), class 'Parkplätze u. Parkhäuser', at least 1 ha",
+  "park_source": "the parks of results/multi_scene/site_summary.csv, outlines from Stadt Wien, OEFFGRUENFLOGD",
+  "sites": 152,
+  "scenarios": 304,
+  "kinds": {
+    "car_park": {
+      "sites": 57,
+      "area_ha": {
+        "min": 1.0011041341091018,
+        "max": 5.874405891187763,
+        "total": 109.97482957330793
+      },
+      "covers": {
+        "lawn": {
+          "with_a_cell_inside": 56,
+          "without_a_cell_inside": 1,
+          "min_change_c": -2.8192746502907524,
+          "median_change_c": -0.9174632826717297,
+          "max_change_c": 0.509971094061552,
+          "band_excludes_zero": 33,
+          "cells": 8072
+        },
+        "trees": {
+          "with_a_cell_inside": 56,
+          "without_a_cell_inside": 1,
+          "min_change_c": -3.5180298846704794,
+          "median_change_c": -1.3931166188129795,
+          "max_change_c": 0.16781256386906557,
+          "band_excludes_zero": 46,
+          "cells": 8077
+        }
+      },
+      "mostly_building": 4
+    },
+    "park": {
+      "sites": 95,
+      "area_ha": {
+        "min": 1.0108086036982535,
+        "max": 373.52239526439587,
+        "total": 1021.53655099103
+      },
+      "covers": {
+        "car_park": {
+          "with_a_cell_inside": 95,
+          "without_a_cell_inside": 0,
+          "min_change_c": 0.17170100637479685,
+          "median_change_c": 1.9929477147339913,
+          "max_change_c": 8.429434617688248,
+          "band_excludes_zero": 89,
+          "cells": 20839
+        },
+        "housing": {
+          "with_a_cell_inside": 95,
+          "without_a_cell_inside": 0,
+          "min_change_c": -0.2749009380580231,
+          "median_change_c": 1.3777116093791046,
+          "max_change_c": 6.809314261913097,
+          "band_excludes_zero": 75,
+          "cells": 20774
+        }
+      }
+    }
+  }
+}

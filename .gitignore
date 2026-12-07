@@ -8,3 +8,5 @@ data/cache/
 results/**/local/
 # local state of the Serena MCP server
 .serena/
+# playwright-core for tests/draw_smoke.js
+node_modules/

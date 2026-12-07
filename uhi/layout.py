@@ -11,10 +11,12 @@ into rasters tile by tile, and only the rasters are kept.
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import re
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 from pathlib import Path
 
 import geopandas as gpd
@@ -276,6 +278,26 @@ def build_layers(cache: Path, grid30: data.Grid, s2_years: range, s2_dates: int,
     path.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(path, **layers)
     return layers
+
+
+def layer_record(cache: Path, layers: dict) -> dict:
+    """Which city the model saw: a fingerprint of every layer and the days its sources were fetched.
+
+    The city's land-cover map and tree register change a little from month to month. With
+    this in the results, a later run can tell "the model changed" from "the city's map
+    changed". The days are those of the cached downloads (file times, UTC).
+    """
+    def day(path: Path) -> str:
+        return datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc).strftime("%Y-%m-%d")
+
+    tiles_ = sorted((cache / "layout").glob("fmzk_*.npz"))
+    trees = cache / "layout" / "baumkataster.csv"
+    days = sorted(day(p) for p in tiles_)
+    return {
+        "sha256": {name: hashlib.sha256(np.ascontiguousarray(layers[name]).tobytes()).hexdigest() for name in sorted(layers)},
+        "fetched": {"land_cover_and_heights": [days[0], days[-1]] if days else None,
+                    "tree_register": day(trees) if trees.exists() else None},
+    }
 
 
 def polygon_mask(geometry, grid: data.Grid) -> np.ndarray:

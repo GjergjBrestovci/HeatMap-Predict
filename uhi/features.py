@@ -8,7 +8,7 @@ pixels), close to the 100 m at which the thermal sensor really measures.
 from __future__ import annotations
 
 import numpy as np
-from scipy import ndimage, signal
+from scipy import ndimage
 
 # Land cover at 10 m, from the Flächenmehrzweckkarte.
 NONE, BUILDING, ROAD, PAVED, RAIL, GRASS, FOREST, FIELD, WATER, OTHER = range(10)
@@ -19,6 +19,9 @@ RADII_M = (150, 500)
 FINE = 3  # 10 m pixels per 30 m pixel, and 30 m pixels per 90 m cell
 WATER_DIST_CAP_M = 2000.0
 MIN_CELL_VALID = 6  # of the 9 Landsat pixels of a cell
+# Means within a radius are sums of whole numbers: every value is first rounded to a multiple of this step,
+# about a millionth and far finer than anything the layers can tell. See `disc_mean`.
+MEAN_STEP = 2.0**-20
 
 
 def block_mean(a: np.ndarray, n: int = FINE, min_valid: int = 1) -> np.ndarray:
@@ -30,7 +33,8 @@ def block_mean(a: np.ndarray, n: int = FINE, min_valid: int = 1) -> np.ndarray:
     blocks = a[:h, :w].reshape(h // n, n, w // n, n).astype("float32")
     valid = np.isfinite(blocks)
     count = valid.sum(axis=(1, 3))
-    total = np.where(valid, blocks, 0).sum(axis=(1, 3))
+    # added up in 64 bits: nine 32-bit numbers then give the same sum in any order, here or in another language
+    total = np.where(valid, blocks, 0).astype("float64").sum(axis=(1, 3))
     with np.errstate(invalid="ignore", divide="ignore"):
         return np.where(count >= min_valid, total / count, np.nan).astype("float32")
 
@@ -41,14 +45,50 @@ def disc(radius_px: float) -> np.ndarray:
     return (x * x + y * y <= radius_px * radius_px).astype("float32")
 
 
-def disc_mean(a: np.ndarray, radius_px: float) -> np.ndarray:
-    """Mean of the finite values within `radius_px` of every pixel (the edge has fewer)."""
-    kernel = disc(radius_px)
+def disc_sum(whole: np.ndarray, radius_px: float) -> np.ndarray:
+    """Sum of whole numbers within `radius_px` of every pixel; beyond the edge there is nothing.
+
+    The disc is taken row by row. A running sum along each row gives the sum of any
+    stretch of it as the difference of two of its values. All of these are whole
+    numbers below 2^53, which 64-bit floats hold exactly, so the result is exact:
+    it does not depend on the size of the array, on the order of the additions or
+    on the library, and where there is nothing the sum is 0, not nearly 0.
+    """
+    h, w = whole.shape
+    if whole.size and np.abs(whole).max() * (w + 1) >= 2.0**53:
+        raise ValueError("The numbers are too large to be added up exactly.")
+    r = int(np.floor(radius_px))
+    # the running sums, with r columns of "nothing yet" before the row and r + 1 of "all of it" after
+    run = np.zeros((h, w + 2 * r + 2), dtype="float64")
+    np.cumsum(whole, axis=1, out=run[:, r + 1 : r + 1 + w])
+    run[:, r + 1 + w :] = run[:, r + w : r + w + 1]
+    out = np.zeros((h, w), dtype="float64")
+    for dy in range(max(-r, 1 - h), min(r, h - 1) + 1):  # the rows of the disc that the map has at all
+        half = int(np.floor(np.sqrt(radius_px * radius_px - dy * dy)))  # as `disc`: x^2 + y^2 <= radius^2
+        # columns x - half to x + half of the row: the running sum after x + half, minus the one before x - half
+        stretch = run[:, r + 1 + half : r + 1 + half + w] - run[:, r - half : r - half + w]
+        if dy >= 0:
+            out[: h - dy] += stretch[dy:]
+        else:
+            out[-dy:] += stretch[: h + dy]
+    return out
+
+
+def disc_mean(a: np.ndarray, radius_px: float, step: float = MEAN_STEP) -> np.ndarray:
+    """Mean of the finite values within `radius_px` of every pixel (the edge has fewer).
+
+    The values are rounded to multiples of `step` and added up as whole numbers
+    (`disc_sum`), then divided once. A mean of nothing but zeros is exactly zero, and a
+    part of a map gives the same means as the whole map, away from the cut. An earlier
+    version used a Fourier transform, which is faster to write down but leaves numerical
+    dust of about 1e-17 where the answer is zero; a tree model can split on that dust.
+    """
     valid = np.isfinite(a)
-    total = signal.fftconvolve(np.where(valid, a, 0).astype("float64"), kernel, mode="same")
-    count = signal.fftconvolve(valid.astype("float64"), kernel, mode="same")
+    whole = np.floor(np.where(valid, a, 0).astype("float64") / step + 0.5)
+    total = disc_sum(whole, radius_px)
+    count = disc_sum(valid.astype("float64"), radius_px)
     with np.errstate(invalid="ignore", divide="ignore"):
-        return np.where(count > 0.5, total / count, np.nan).astype("float32")
+        return np.where(count > 0, total / count * step, np.nan).astype("float32")
 
 
 def cell_centres(a30: np.ndarray) -> np.ndarray:

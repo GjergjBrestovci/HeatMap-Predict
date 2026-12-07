@@ -164,3 +164,48 @@ taken again. Each line below was checked in a browser at 1280x800 and 375x667 un
 - The edge of a picked range is still a raster edge: stairs from zoom 13.
 - The width of a range button on a phone is 35 px (eight ranges in 281 px).
 - Not tested here either: a real screen reader, a real phone, Safari and Firefox, 200 % zoom.
+
+---
+
+## Second pass, 2 December 2026
+
+With the place search and the German page. Every finding above was checked again on `main` after #13, in headless
+Chromium at 1280x800, 800x700, 375x667 (touch) and 667x375 (touch), in both languages. Measured means measured in
+that browser, not on a phone.
+
+**Already fixed by #13, measured again**
+
+| Finding | Measured on `main` |
+|---|---|
+| Fix 1, tables overflow | tables 367 px in a 367 px panel (desktop), 343 in 343 (phone), 247 in 247 (landscape); no horizontal scroll of the page |
+| Fix 2, tab order | the scale stands before the map in the document; 32 Tab stops from the top to the first range without a skip link, 2 with it (was 233) |
+| Fix 3, landscape popup | 185 px high at 667x375 (was 57) |
+| Fix 4 range and dots, fix 5 sealed sites dashed, fix 6 wording in Zurich | as described above; read in the code and seen on the page |
+| Scale card, readout in words, loading text, sticky block gone, text sizes | as described above; sizes found: 12, 13, 14, 16, 20 px, weights 400 and 600 |
+
+**Fixed in this pass**
+
+| Finding | What was done |
+|---|---|
+| Overflow, phone held sideways (not in the list above: found while measuring fix 1) | The three headline tiles were 13 px wider than the 279 px panel. They now wrap (`auto-fit`, 96 px each at least). |
+| Fix 7, focus ring on the dark ends of the bar | The ring was navy on navy at the cool end. It now has the card's colour on both sides (`box-shadow` under the outline); seen in both colour schemes. |
+| A layer value cannot be read without a pointer | With the map in focus, Enter reads the value at its middle, where a cross stands; the search reads the value at an address. |
+| `role="application"` on the map | Now `role="region"`; its label says what the arrow keys and Enter do. |
+| Tables without a name, bare heads "ha" and "°C" | Each table is named by the line that opens it (`aria-labelledby`); "ha" and "°C" are read as "Area in hectares" and "Difference in °C". |
+| Sheet handle read as "Back to the map, expanded" | The handle no longer carries `aria-expanded`: its words say what a press does. It names what it controls. |
+| Popup with the sheet open | Opening the sheet closes an open popup (opening a popup already closed the sheet). |
+| Popup under the scale card when the card's line wraps | The room kept for the card is measured when the popup opens, after the line is written. |
+| Targets under 44 px on a phone | Skip links 44 px high (were 40), opacity slider 44 (was 24), "Show all" takes a 44 px touch, short table names are 44 px wide. |
+| Jargon without a gloss | A section "Words used here" (sealed, median, scene, NDVI, cell, held out, r and R², band); "fold models" and "held-out" are written out where they stood. |
+| "Limits" meant two things | The readout says "outside the city boundary"; "Limits" is only the section of caveats. |
+| Sensor dots tell their value by colour only | The key now says where a sensor's number is: in its popup and in the table. |
+| "with its band in brackets" on the cards | The cards have no brackets; the sentence now says where the band stands. |
+
+**Still open**
+
+- The edge of a picked range is a raster edge: stairs one cell wide from zoom 13. A fine line needs a vector layer drawn per view.
+- A range button is 35 px wide on a phone (32 px sideways, 28 px on the ten-range scale); 44 px each does not fit the card beside the zoom buttons.
+- On a phone the map is first on the screen and last in the Tab order; the three skip links are the way around.
+- The pale colours near zero look like the paled land outside the city; only the city line separates them.
+- Spacing is not on one scale everywhere.
+- Not tested: a real screen reader, a real phone, Safari and Firefox, 200 % zoom.

@@ -40,7 +40,8 @@ the Pages workflow puts a copy there when it publishes.
 ## Results map
 
 **<https://gjergjbrestovci.github.io/HeatMap-Predict/>** shows the results below on one
-interactive page (Leaflet on an OpenStreetMap base map, works on a phone):
+interactive page (Leaflet on an OpenStreetMap base map, works on a phone), in English and
+in German ([auf Deutsch](https://gjergjbrestovci.github.io/HeatMap-Predict/#lang=de)):
 
 ![The results map: surface temperature by day, parks, sealed sites and weather stations](docs/map/vienna_surface.jpg)
 
@@ -59,11 +60,43 @@ interactive page (Leaflet on an OpenStreetMap base map, works on a phone):
   the air layer only; on the surface layers they show the number.
 - **Scenarios:** the four examples of each model where they are, with the cells before and
   after and the change with its band.
+- **What if:** click one of the 57 car parks of at least 1 ha (dashed violet outline) to see
+  what the surface model says if it became a park with trees or a lawn; click one of the 95
+  parks to see what building on it would do. The popup gives today's value, the value after
+  and the change with its band for both choices; picking one redraws the cells of the map
+  before, after and as a change, as the examples do. See "What if" below.
 - **Tables:** parks, sealed sites, stations and sensors as numbers, each row a button that
   finds the place on the map, for anyone who cannot point at a colour.
-- A side panel with what each layer is, the headline numbers, the limits, and the data
-  sources with their licences. The address of the page holds the layer, the scenario and the
-  view, so a view can be passed on as a link.
+- **Place search:** the field in the corner of the map (a button on a phone) finds the
+  page's own parks, sealed sites, stations, sensors and scenarios by name while typing, with
+  no network: "tuerkenschanz" and "Kongresspark" find Türkenschanzpark and Kongreßpark. An
+  address or any other place in Vienna or Zurich is looked up only when the reader picks
+  "Search addresses …" in the list. The map goes there, sets a pin and says what a click at
+  that point would: the value of the layer in view.
+- **German:** the DE/EN switch beside the title turns the whole page: panel, layer names,
+  scale, popups, tables, search and error texts, with a decimal comma (−3,1 °C). The choice is
+  part of the address (`#lang=de&layer=…`); an address without it is English.
+- A side panel with what each layer is, the headline numbers, the words used, the limits, and
+  the data sources with their licences. The address of the page holds the language, the layer,
+  the scenario and the view, so a view can be passed on as a link.
+
+**The address search uses the public Nominatim server of the OpenStreetMap Foundation**, under
+its [usage policy](https://operations.osmfoundation.org/policies/nominatim/). What that asks
+of this page, and how the page keeps to it:
+
+| The policy asks | The page |
+|---|---|
+| no search while typing (auto-complete is forbidden) | typing only searches the page's own names; a call is made when the reader picks the search line |
+| at most one request a second, one at a time | calls are queued 1.1 s apart; one city per call, the second city only if the first had nothing or the reader asks |
+| no repeated identical queries | answers are kept for the visit and reused |
+| a Referer that identifies the application | the browser sends the page's address; nothing else about the reader is added |
+| attribution | "Addresses: Nominatim, © OpenStreetMap contributors" under the answers, and a line in "Data and licences" |
+| be able to switch the service off or to another one | `GEOCODER` at the top of `site/app.js`: another `url`, or `null` for no address search |
+| no personal data | the page says before the call that the typed text goes to nominatim.openstreetmap.org |
+
+The limit of one request a second holds for all readers of the page together; with more than a
+handful of readers searching at once, the page needs its own geocoder or a paid one. If the
+service cannot be reached, the page says so and the search of its own places goes on working.
 
 Nothing on the page is told by colour alone: the cool and the warm end of the scale are
 named, every value can be read as a number and in words ("2.6 °C warmer than the city
@@ -71,9 +104,16 @@ average"), parks have a light casing, sealed sites a dashed outline, and a picke
 dark edge. That is for readers who cannot tell red from green: checked with a simulation of
 deuteranopia, protanopia and tritanopia. With no colour vision at all the cool and the warm
 end of the scale are the same grey; the words, the numbers and the tables still tell them apart. On a phone the map sits on
-top and the panel is a sheet below it; controls are 44 px high.
+top and the panel is a sheet below it; controls are 44 px high. Without a pointer: the first
+Tab stop leads to the search, and with the map in focus the arrow keys move it and Enter
+reads the value at its middle, where a cross stands.
 
-The page is plain HTML and JavaScript in `site/`, with no build step. Its data files in
+The page is plain HTML and JavaScript in `site/`, with no build step: `index.html` is the
+English page, `texts.js` holds the German of it and every text the script writes in both
+languages, `core.js` the parts that need no page (number formats, name matching, the address
+question), `app.js` the map. A German text has no result in it: where the English page has
+`<span data-n="…">0.67</span>` the German text has the empty span and takes the number from
+there, so there is one copy of every number and of every data file. Its data files in
 `site/data/` (1.7 MB) are written by `python -m uhi.site_export`, which reads the tables in
 `results/`, recomputes the maps the way the analysis steps do, and stops if they do not
 match the committed numbers. Nothing new is analysed there.
@@ -95,7 +135,256 @@ gh run download --name air-model-bundle --dir data/cache
 The fitted models are artifacts of the last `model` and `air-model` runs and expire after 90
 days; after that, run those two steps again first. `.github/workflows/pages.yml` publishes
 `site/` with GitHub Pages on every push to `main` that touches it. The tests check that the
-numbers in the side panel and the exported sites and scenarios are the ones in `results/`.
+numbers in the side panel and the exported sites and scenarios are the ones in `results/`
+(`tests/test_site_export.py`), that the German page has a text for every key of the English
+one with the same numbers and gaps, and, with Node, the number formats, the name matching and
+the address question (`tests/test_site_page.py`). The page itself was checked in a headless
+browser; that is not part of the test suite.
+
+## Files for the browser: the model and the city, exact
+
+`python -m uhi.browser_export` writes `site/data/model/`: `trees.bin.gz` (the five fitted tree
+models, 0.6 MB), `tiles/` (the city as the model sees it at 10 m, in 395 squares of 1.26 km,
+21.6 MB together, 54 kB a tile) and `model.json`, which describes both. The page does not use
+them yet; they are the ground for a what-if on a shape the reader draws.
+
+- **Exact, not coarse.** A tree model answers in steps: stored in 8 bits the layers would move
+  101 of 93,130 cells by more than 0.1 °C and the worst by 0.45 °C, and finer steps do not help
+  (greenness in 16 bits: still 0.28 °C in the worst cell). So the tiles hold land cover,
+  building height, tree crowns and greenness as they are; each tile is read back and compared
+  bit by bit before it is written. The numbers are in `results/browser_export/stats.json`.
+- **The same model.** The packed trees give the fitted models' predictions to 0.0000001 °C on
+  every cell. From the tiles and the packed trees alone, the "before" values of
+  `results/what_if/cells.csv` come out again to the table's four decimals; a test does that
+  for three sites on every run.
+- **The same bytes.** The same input gives byte-identical files (fixed compression, no time
+  stamps), so making them anew changes the repository only when the model or the city changed.
+- **For a reader:** nothing until a shape is drawn. Then the model (0.61 MB) and the tiles around
+  the shape, measured over the 304 prepared changes (`node tests/scenario_check.js --sizes`): 1.2 MB
+  in the median, 1.0–1.35 MB for a car park, at most 3.3 MB (the Prater); 58 of the 304 need more
+  than 1.25 MB, all of them large parks. Where a shape adds or takes away water, the distance to
+  water can change up to 2 km off. For that the page fetches `water.bin.gz` (84 kB, only for such a
+  shape): every cell's distance to water and, per 30 m pixel, whether it is at least half water. It
+  searches that map with the shape's own changes, as SciPy's distance transform searches the whole
+  grid, and loads tiles only around the cells whose distance changes. Before this file the worst case
+  was 4.2 MB, and before the narrower search 8.6 MB.
+- **Corners** by a click or a tap, or without a pointer: the arrow keys move the map, and Enter or
+  "Corner at the cross" sets a corner at the cross in its middle. "Done" closes the shape; "Undo"
+  takes back the last change; Escape or "Cancel" stops. On a phone the map takes the whole screen
+  while corners are set. Every button is at least 44 px high.
+- **Editing corners**, while drawing or with "Change the corners of this shape" on a result: drag a
+  corner (mouse or finger); a small circle halfway along an edge adds a corner there; "Delete corner"
+  and "Add a corner after it" act on the selected corner. Without a pointer, Tab reaches the corners
+  (each is announced, "Corner 2 of 5"), the arrow keys move the one in focus (Shift for finer steps),
+  Delete removes it and + adds one after it. "Done" computes the edited shape and the address follows;
+  "Cancel" brings the shape back as it was.
+- **Cut-out areas and further parts.** Once a ring has three corners, "Cut out an area" starts a ring of
+  corners inside the shape that is left out, and "Add another part" starts a further part beside it; their
+  corners are set, moved, added and deleted like the outline's (a cut-out's line is dashed and its corners
+  hollow). A cut-out must lie inside a part, and no part or cut-out inside another; the size limits count
+  the area without the cut-outs. A link carries the further rings after `~` (`h:` a cut-out, `p:` a part).
+  To keep the bar small on a phone, its instructions show until the first corner is set, the buttons for a
+  selected corner only while one is selected, and those for further rings once the current ring is closed.
+- **Loading while drawing.** As soon as "Draw a shape on the map" is pressed, the worker fetches the
+  model; half a second after each change of the corners it fetches the tiles a shape over them will
+  need first (at most 64), so that much of the download happens while the reader is still drawing.
+  The progress line says how much is left in MB ("1.2 of 2.4 MB"), counting tiles fetched ahead that
+  are still on their way. `model.json` lists every tile's size for that. A browser without
+  `DecompressionStream` is told so, and the draw button goes off.
+- **Limits** (`HeatScenario.LIMITS`): from 0.1 ha (ten pixels of 10 m) to 400 ha (just above the
+  Prater, the largest prepared site), every corner in Vienna or within 50 m of the page's simplified
+  city line, no edges crossing. A shape beyond them is not computed, and the reason is said.
+- **The cell at the cross.** While cells are shown (a drawn shape or a prepared what-if), Enter on
+  the map, or "Read the cell in the middle of the map", reads the cell under the cross aloud and opens
+  its popup: before, after, change and band.
+- **Another cover, the same shape.** Picking another cover while a drawn result is shown computes the
+  same corners again. Every drawn shape of the visit stands in the tables ("What if: your drawn
+  shapes"), the latest first; a row shows its shape again. The note also says where the cells inside
+  stand today and after the change.
+- **A link to the shape.** While a drawn shape is shown, the page's address holds its cover and corners
+  (`#…&draw=trees&corners=16.417866,48.270097;…`), and "Copy a link to this shape" copies it, showing
+  it in a field as well, for browsers that do not allow copying. Opening the link computes the shape
+  again, with the same numbers: corners are kept to 0.000001° (about 10 cm) as they are set, so the
+  link holds exactly the shape that was computed. A damaged link (a wrong cover, fewer than three or
+  more than 200 corners) or a shape beyond the limits says so and computes nothing.
+- **What a drawn shape can and cannot say** stands under the draw button, in four points taken from
+  the limits of the prepared sites: a comparison of surfaces on a summer late morning, not air or a
+  forecast; small and thin shapes and a band across zero; cells beyond the training range, with
+  their dashed edge, where the model answers as for the most extreme places it knows; and what
+  "built over" means.
+- **The same numbers.** `node tests/scenario_check.js --drawn` takes every prepared site from its exact
+  outline, as a reader would draw it (the outline, further parts and cut-out areas), with its corners in
+  longitude and latitude, through the page's checks and back: all 304 changes of the 152 sites, the 29 with
+  holes or several parts among them, give the committed numbers to the tables' four decimals.
+  `tests/test_scenario_js.py` does it for a few sites on every run, and checks the limits, the cell table
+  against `uhi.site_export` and the page's controls.
+- **In a browser:** `tests/draw_smoke.js` (headless Chromium through playwright-core; its own job,
+  `browser`, in the tests workflow, with the screenshots as an artifact) draws with the mouse, with the keyboard only and on a phone, provokes each message, runs
+  exact outlines through the worker and takes the screenshots in `docs/map/draw_*.jpg`.
+
+## Zurich in the browser: the night-air model
+
+`python -m uhi.air_browser_export` writes `site/data/air/`: `model.json` (the night-air ridge model, its five fold
+models, and everything `uhi.air_scenario` takes from the bundle and the layout code) and `tiles/` (Zurich at
+10 m in 156 squares of 1.26 km, 9.2 MB together, 61 kB a tile: the cover and the greenness, and per 30 m pixel
+the elevation and its height above the mean within 1 km). The export recomputes the ridge from the stored
+numbers on all 261,360 pixels and stops if it differs from the fitted models by more than 0.000002 °C (it
+differs by at most 0.0000009 °C: the fitted ridge adds up in 32 bits, in its BLAS library's order); every tile
+is read back bit for bit before it is written.
+
+`airEngine` in `site/scenario.js` follows `uhi.air_scenario.run` step by step: cells of 30 m, the means within
+150 m and 500 m as exact sums, "built over" as rows of houses counted from the scenario tool's window, and the
+band from the fold models' spread and the model's error. Against `run` on 124 scenarios in Zurich (the four
+committed examples and 30 shapes of 0.3 to 60 ha, each with the four covers) it gives the same cells and the
+same numbers to 0.000001 °C. Shapes are rasterized as GDAL does, through the inverse geotransform; where an
+outline traced from a raster runs exactly through pixel centres, even a nanometre of projection decides, so the
+tests hand both sides the outlines as PROJ projects them.
+
+**On the page,** "Draw your own" works in the city the map shows. In Zurich the worker loads `data/air` instead of
+`data/model` and the shape goes to the night-air model: the bar says so ("Zurich: the air at night."), the result
+shows as the night-air examples do (30 m cells on the night-air layer, against the mean of Zurich's sensor
+network, labelled "air at night, transferred from other cities"), and a fifth point under the draw button says
+what that model can and cannot say. A link's city follows from its corners, so links from before stay Vienna's.
+
+**The bar for Zurich** is `results/air_what_if`: `python -m uhi.air_what_if` runs OSM car parks (at least 0.5 ha)
+as trees and lawn and OSM parks (at least 1 ha) built over and as a car park through `uhi.air_scenario`, in the
+analysis step `air-what-if`, which also writes `site/data/air` from the same model. `node tests/air_check.js`
+holds the browser to it; `tests/test_air_browser_export.py` runs a few sites on every run.
+
+From run 47154823051 (air model bundle `45835669…`, the one the committed `site/data/air` comes from; the files
+that run wrote for the page are those committed, byte for byte once unpacked): 48 sites, 96 changes.
+
+| Sites | Change | Smallest | Median | Largest | Whole band on one side of zero |
+|---|---|---|---|---|---|
+| 10 car parks, 0.5 to 1.7 ha | park with trees (`trees`) | −0.16 °C | −0.30 °C | −0.70 °C | 0 of 10 |
+| | lawn (`lawn`) | −0.16 °C | −0.29 °C | −0.69 °C | 0 of 10 |
+| 38 parks, 1.0 to 10.8 ha | built over (`housing`) | −0.27 °C | +0.20 °C | +0.67 °C | 0 of 38 |
+| | car park (`car_park`) | −0.10 °C | +0.44 °C | +1.55 °C | 4 of 38 |
+
+Predicted change of the air at 2–3 m on hot, calm, clear nights, mean of the 30 m cells inside the site; "air,
+night, transferred from other cities". The changes are small, and the band of the five models takes in zero
+for 92 of the 96. Three of the ten car parks are mostly under a roof (multi-storey).
+
+`node tests/air_check.js` against these: all 96 within 0.05 °C, the same cells in every one, the largest
+difference of a cell 0.00005 °C, which is the rounding of `cells.csv`.
+
+## What if: car parks as parks, parks built over
+
+`python -m uhi.what_if` runs the scenario tool of the surface model for 152 sites in Vienna,
+two changes each, and writes `results/what_if/`: `summary.csv` (one row per site and change:
+the mean change inside the site with its band, today's value, the cells around), `cells.csv`
+(every changed 90 m cell of every row), `sites.geojson` (the outlines) and `stats.json`.
+
+| Sites | Change | Smallest | Median | Largest | Whole band on one side of zero |
+|---|---|---|---|---|---|
+| 57 car parks, 1.0 to 5.9 ha | park with trees (`trees`) | +0.2 °C | −1.4 °C | −3.5 °C | 46 of 57 |
+| | lawn (`lawn`) | +0.5 °C | −0.9 °C | −2.8 °C | 33 of 57 |
+| 95 parks, 1.0 to 374 ha | built over (`housing`) | −0.3 °C | +1.4 °C | +6.8 °C | 75 of 95 |
+| | car park (`car_park`) | +0.2 °C | +2.0 °C | +8.4 °C | 89 of 95 |
+
+Predicted change of the late-morning summer surface temperature, mean of the 90 m cells whose
+centre lies inside the site. It is not air temperature.
+
+- **Car parks** are the polygons of at least 1 ha in the class "Parkplätze u. Parkhäuser" of
+  the city's 2022 land-use map (Realnutzungskartierung), not OpenStreetMap: it is the map the
+  example "the largest car park" was chosen from, one rule for the whole city, and already in
+  the pipeline. It has no names: a car park goes by district and rank by size ("Parkplatz
+  Simmering 1"). Four of the 57 are mostly a building (multi-storey); they are kept and marked,
+  and the change takes the building away too. One holds no cell centre and has no number of
+  its own.
+- **Parks** are the 95 of the multi-scene study, with its outlines. `housing` is the scenario
+  tool's cover of that name: built over the way Vienna has built on green land since 2014 (in
+  those places about 28 % buildings of 13 m, 36 % grass, the rest mostly paved), not dense housing.
+- **Every change is one call of `uhi.scenario.run`**, as a GeoJSON file given to
+  `python -m uhi.scenario` would be; the unchanged city's features are computed once for all
+  304 runs. Four rows were checked against that tool run on its own from the outline in
+  `sites.geojson`: Parkplatz Favoriten 1 as trees (−2.4174 °C, band −3.1535 to −1.6814),
+  Parkplatz Donaustadt 10 as lawn (+0.4113, −0.2963 to +1.1189) and Volksgarten built over
+  (+1.6203, +0.7784 to +2.4621) are the same to four decimals; the Prater as a car park differs
+  by 0.0003 °C, because the outline file rounds its corners to 0.1 m.
+- **Limits.** The model compares places; it does not forecast. A car park here is often one to
+  three cells: for 11 of the 57 the tree park cannot be told from no change, and such a site
+  can move by several tenths of a degree with a small change of the model (when the model was
+  fitted again on exact features, 28 of the 302 changes moved by more than 0.2 °C, one by
+  0.55 °C). Read its band, not its second digit. Where Vienna really built on green land since
+  2014 the surface warmed by 0.6 °C on average and the model said 0.9 °C for those places, so
+  the direction of "built over" is safer than its size. A
+  whole park as one car park is beyond anything the model was trained on (the Prater: 617 of
+  1,647 cells have a feature outside the training range).
+
+```bash
+gh workflow run analysis.yml -f step=what-if -f years=2013-2026   # about 17 minutes
+gh run download --name results-what-if --dir /tmp/what-if && cp /tmp/what-if/what_if/* results/what_if/
+python -m uhi.site_export --only what-if    # the page's files; stops if the cells do not give the table
+```
+
+## Then and now: land built over since 2014, observed against the model
+
+`python -m uhi.backtest` (analysis step `backtest`) takes the land that the city's land-use map shows green in
+2012 and 2014 and built in 2022 and 2024, and asks of every site: how did its surface change between the
+satellite summers before and after, and what does the surface model say that change should be? The page
+`then-and-now.html` shows the answer site by site, with the city's aerial photos of 2014 and 2022 (live from the
+city's map service; the page stores none).
+
+**Answer: on average the model is right; per site the noise is as big as the signal.** From run 47167207016
+(analysis step `backtest`, with the model of the model step, bundle `f3265254`); a local run gave the same numbers.
+
+| 52 sites of 1.1 to 7.0 ha | Average change | Error per site | r |
+|---|---:|---:|---:|
+| Observed (Landsat 8/9) | +0.59 °C | | |
+| Model, the fold model that never saw the site | +0.49 °C | 0.71 °C | 0.41 |
+| Model, all five (as on the map); observed inside their band at 60 % of the sites | +0.49 °C | 0.75 °C | 0.36 |
+| Model, the four that saw the site (leakage control) | +0.49 °C | 0.77 °C | 0.34 |
+| Model, with other building within 500 m turned back too | +0.53 °C | 0.71 °C | 0.41 |
+| What-if tool, "built over" on the outline (what a planner could have asked in 2014) | +0.45 °C | 0.78 °C | 0.14 |
+| Guess: the same average change everywhere | +0.59 °C | 0.67 °C | |
+| Guess: no change | 0.00 °C | 0.78 °C | |
+
+- **The average.** The mean error, −0.11 °C, is within the ±0.25 °C that chance allows a mean over 52 sites
+  (1.96 standard errors of the errors).
+- **Per site.** Land that did not change, laid in each site's own cells ("placebo sites"), scatters by 1.36 °C
+  (median standard deviation) between the same summers, ±2.7 °C for 95 %. So 50 of the 52 predictions lie
+  inside their site's band, and per site the model does not beat the same average guessed everywhere (0.71
+  against 0.67 °C). It beats "no change" (0.78 °C) and ranks the sites somewhat (r = 0.41). The 16 sites of at
+  least three cells: r = 0.50, error 1.04 °C, the same-average guess 1.03 °C.
+- **Leakage.** The model learnt from 2019–2026, these sites included. The four fold models that saw a site do no
+  better than the one that did not (0.77 against 0.71 °C), so it has not learnt these places by heart.
+- **Fields changed too.** Fields that stayed fields moved by +0.25 °C against the city mean between the same
+  summers. Measured against them, the sites changed by +0.34 °C; the model's +0.49 °C lies between the two
+  readings.
+- **The land-use map lags behind the ground.** A check by eye of every site in the city's aerial photo of the end
+  of its before window (`data/backtest_photos.csv`, with what each photo shows): 8 of the 52 are already built
+  there and 11 a building site, so their "before" holds part of the change; the page marks them. Without them,
+  the 33 left: observed +0.53 °C, predicted +0.45 °C (mean error −0.08 °C, within ±0.27 °C), error per site
+  0.63 °C against 0.59 °C for the same-average guess. Ending every before window a summer earlier instead, all
+  52: observed +0.59 °C, predicted +0.49 °C, error per site 0.90 °C (fewer scenes before).
+
+**Limits.** Surface at late morning on clear summer days, against the city mean, as everywhere here: not the air,
+not the night. The "before" is partly assumed: no 10 m map of 2014 exists, so the model sees today's layout with
+the site turned back into its 2014 cover, at today's typical greenness of that cover. Most sites hold one to three
+cells of 90 m, and one thermal measurement is 100 m wide, so their edges mix with the land around. **One
+direction only:** sealed land made green is left out. The land-use map shows 78 ha of it, 10 sites of at least
+1 ha, few of them dated, and files the large new parks under street space or housing blocks.
+
+**Method** (in detail in the module's docstring). *Sites:* the land-use editions 2012–2024 on the 30 m Landsat
+grid; green (farmland, forest, other green) in 2012 and 2014, built (building land, traffic) in 2022 and 2024;
+eight-connected, at least 1 ha; the editions between date each site (last green, first built). *Observed:* every
+Landsat 8/9 summer scene of 2013–2026 with at least half the city clear (103), surface minus the clear city mean;
+per 90 m cell the median over the summers from 2013 to the last green edition, and from the first built edition
+to 2026; the years between are left out. *Noise:* the same cells in the same arrangement on every place where
+they all fall on land of the site's old kind that never changed; ±1.96 standard deviations of those changes.
+*Predicted:* the scenario tool's own steps: today's layout at 10 m against the same with the site turned back,
+each cell by the fold model that never saw it; the five-model band as on the map. *Guesses:* the observed mean
+for every site, and zero. *Two more readings:* every before window a summer shorter (`BEFORE_LAG`), with its own
+noise; and only the sites the photo check shows green.
+
+**Run it.** `python -m uhi.backtest [--out results/backtest]` after the model step (it needs `data/cache/model`
+or the `model-bundle` artifact) and with the Landsat cache; on Actions the step `backtest`, about 8 minutes.
+It reads the photo check from `data/backtest_photos.csv`; a site the check does not name stays out of that reading.
+Then `python -m uhi.site_export --only backtest` writes `site/data/backtest.json` for the page and stops if a
+number is not that of its sites. `node tests/backtest_smoke.js` checks the page in a browser (see its header).
+`results/backtest` holds `sites.csv`, `cells.csv`, `scenes.csv`, `sites.geojson`, `stats.json` and
+`predicted_against_observed.png`.
 
 ## Multi-scene analysis: parks vs sealed areas, summers 2013–2026
 
@@ -688,7 +977,7 @@ groups; each cell is predicted by a model trained on the other four groups.
 
 | Model | Test cells | R² | Mean absolute error |
 |---|---|---:|---:|
-| Gradient boosting | all held-out cells (45,865) | 0.961 | 0.64 °C |
+| Gradient boosting | all held-out cells (45,865) | 0.960 | 0.64 °C |
 | Gradient boosting | at least 500 m from any training block (18,309) | 0.958 | 0.67 °C |
 | Linear (ridge) | all held-out cells | 0.933 | 0.82 °C |
 | Linear (ridge) | at least 500 m from any training block | 0.930 | 0.84 °C |
@@ -699,7 +988,7 @@ second row is the honest score and the error the scenario tool uses.
 
 **Check 2: parks.** For the 60 parks of the first part that hold at least three cells, the
 prediction by models that did not see them follows the observed value closely: r = 0.97,
-mean error 0.44 °C, slope 0.95. The model knows which parks are cooler than others.
+mean error 0.43 °C, slope 0.96. The model knows which parks are cooler than others.
 
 **Check 3: land that was really built over.** 251 ha were green in the 2012 and 2014 land-use
 maps and sealed in 2022 and 2024 (148 cells). A reduced model, with only the features that
@@ -707,13 +996,15 @@ exist for both dates, is trained on 2013–2016 and asked for 2019–2026:
 
 | | Observed change | Predicted, with NDVI | Predicted, without NDVI |
 |---|---:|---:|---:|
-| Built-over cells (148) | +0.59 °C | +0.96 °C | +0.51 °C |
-| Unchanged cells (42,697) | +0.05 °C | −0.08 °C | +0.03 °C |
+| Built-over cells (148) | +0.59 °C | +0.90 °C | +0.46 °C |
+| Unchanged cells (42,697) | +0.05 °C | −0.07 °C | +0.03 °C |
 
-The average is right in sign and size; cell by cell it is weak (r = 0.43 with NDVI, 0.20
+The average is right in sign and size; cell by cell it is weak (r = 0.36 with NDVI, 0.13
 without; mean error 0.9 °C). "With NDVI" knows how green the place is afterwards, which a
 planner does not. This is a sanity check on a small sample with a weaker model, not a
-validation of the scenario tool.
+validation of the scenario tool. The page "Then and now" (`python -m uhi.backtest`, see
+[Then and now](#then-and-now-land-built-over-since-2014-observed-against-the-model)) repeats it site by site with the
+full model.
 
 ![Parks and conversions, observed against predicted](results/model/checks.png)
 
@@ -739,10 +1030,10 @@ polygon, with the band in brackets:
 
 | Scenario | Area | Predicted change inside | Cells around (within 500 m) |
 |---|---:|---:|---:|
-| Car park → park with trees | 5.9 ha | **−2.7 °C** (−3.6 to −1.7) | −0.1 °C |
-| Car park → lawn | 5.9 ha | **−1.6 °C** (−2.4 to −0.7) | −0.1 °C |
+| Car park → park with trees | 5.9 ha | **−2.8 °C** (−3.8 to −1.9) | −0.1 °C |
+| Car park → lawn | 5.9 ha | **−1.6 °C** (−2.4 to −0.8) | −0.1 °C |
 | 1 ha of that car park → pocket park with trees | 1.0 ha | **−0.7 °C** (−1.5 to +0.1) | −0.0 °C |
-| Field → built over | 205 ha | **−0.3 °C** (−1.1 to +0.5) | −0.1 °C |
+| Field → built over | 205 ha | **−0.4 °C** (−1.3 to +0.4) | −0.1 °C |
 
 - The tree park agrees with the first part of this project, where parks of 3–30 ha away from
   water were 3.9 °C cooler than sealed sites.
@@ -816,14 +1107,50 @@ features of a cell that lie beyond anything in today's Vienna; treat such cells 
    forest, field, water and unmapped; building height; NDVI; each for the cell and as the
    mean within 150 m and 500 m. Tree crowns for the cell and 150 m. Elevation and distance
    to water. No coordinates and no district, so the model cannot learn where a cell is.
+   The means within a radius are exact: every value is rounded to a millionth and whole
+   numbers are added up with running sums along the rows of the disc, then divided once.
+   Whole numbers are exact in 64-bit floats, so a share of zero is zero, a part of the city
+   gives the same numbers as the whole city, and the feature table has the same fingerprint
+   on every machine (`features_sha256` in `stats.json`).
 4. **Models:** ridge regression as baseline, gradient boosting
    (`HistGradientBoostingRegressor`) as the model; five-fold cross-validation over 2 km
    blocks. The five boosting models together are the scenario tool.
 
+**Fitted again on 2 December 2026.** Until then the means within 150 m and 500 m came from a
+Fourier transform. Where a share is zero (no rail, field, water or forest nearby) that leaves
+numbers of about 1e-17, half of them negative, in a pattern that depends on the size of the
+array and the library. The trees split on it: 11,564 of the model's 60,000 splits sat on
+such dust. The numbers published before were the fitted model's own and repeated exactly,
+but only with the same code on the whole city, and part of every prediction hung on noise.
+With exact means no split sits on dust (1,085 sit at exactly zero: "any rail nearby, or
+none"). Old against new:
+
+| | before | now |
+|---|---|---|
+| Error on blocks away from training, R² | 0.669 °C, 0.958 | 0.668 °C, 0.958 |
+| Error on all held-out cells, R² | 0.641 °C, 0.961 | 0.643 °C, 0.960 |
+| Prediction per cell in the city | | median shift 0.06 °C, 99 % within 0.36 °C, worst 0.96 °C |
+| Car park → park with trees | −2.67 °C (−3.61 to −1.74) | −2.83 °C (−3.81 to −1.85) |
+| Car park → lawn | −1.56 °C (−2.39 to −0.72) | −1.61 °C (−2.43 to −0.79) |
+| Pocket park | −0.74 °C (−1.53 to +0.05) | −0.71 °C (−1.47 to +0.06) |
+| Field → built over | −0.30 °C (−1.13 to +0.54) | −0.43 °C (−1.29 to +0.44) |
+| Real conversions, predicted | +0.51 to +0.96 °C | +0.46 to +0.90 °C |
+| What-if table, 302 changes with a number | | 91 moved by more than 0.1 °C, 28 by more than 0.2 °C, the largest by 0.55 °C |
+
+The comparison also contains a little newer city data: the run fetched the city's map
+again, and 106 of 7.5 million land-cover pixels, 20 building heights and 128 tree-crown
+pixels differ from the copy of 27 November. `stats.json` now records a fingerprint of every
+layer and the day it was fetched (`layers`), so that a later run can tell a changed model
+from a changed map. The night-air model uses the same means; it is linear, its maps moved by
+at most 0.000003 °C, and its results were left as they were.
+
 Run it with `gh workflow run analysis.yml -f step=model -f years=2013-2026`, then
 `gh run download --name results-model --dir results`. The first run fetches the
 Flächenmehrzweckkarte (about 2 million polygons, 2–3 GB) and keeps only rasters; it took
-13 minutes, later runs about 3. Outputs in `results/model/`:
+13 minutes, later runs about 3. With `-f trial=true` the fitted model is kept apart
+(artifact `model-bundle-trial`, cache not saved) and `-f step=what-if -f trial=true` runs
+with that one: a new fit can be compared before it replaces the stored model. Outputs in
+`results/model/`:
 
 | File | Content |
 |---|---|
@@ -1060,7 +1387,7 @@ scripted downloads.
 - **Only hot, calm, clear nights,** evening and the hours after 2 am. No daytime, and no felt
   temperature: humidity, wind and radiation (UTCI, mean radiant temperature) are not modelled.
 - **Air mixes.** The same change of cover moves the air less, and over a wider area, than the
-  surface: −0.7 °C for a 1.7 ha tree park at night, against −2.7 °C at the surface by day
+  surface: −0.7 °C for a 1.7 ha tree park at night, against −2.8 °C at the surface by day
   for a 5.9 ha car park in Vienna.
 - **Differences between places, not changes over time.** The model has learned that green
   places are cooler at night than sealed ones; it assumes that a place made green becomes like
