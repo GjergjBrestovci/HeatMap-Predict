@@ -107,7 +107,8 @@ jobs:
         if: inputs.step == 'cities'
         env:
           PYTHONUNBUFFERED: "1"
-        run: python -m uhi.cities --city all --compare
+          REFRESH: ${{ inputs.refresh && '--refresh' || '' }}
+        run: python -m uhi.cities --city all --compare $REFRESH
 
       # Needs the model from an earlier model run with the same years (in the cache).
       - name: Scenarios
