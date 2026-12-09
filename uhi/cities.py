@@ -3,7 +3,8 @@
 Usage (from the repository root):
     python -m uhi.cities --city graz          # one city
     python -m uhi.cities --city all           # every city in `CITIES`
-    python -m uhi.cities --compare            # the tables over all cities that have run
+    python -m uhi.cities --compare            # the tables over all cities that have run (on this machine:
+                                              # it needs their cells in data/cache/cities)
 
 Vienna's own analysis (`multi_scene`, `model`) rests on the city's land-use maps. This
 module repeats its two satellite parts with layers that cover the whole world, so the
@@ -392,18 +393,25 @@ def transfer(train: dict, test: dict) -> dict:
 
 
 def compare(cache_root: Path, out_root: Path) -> pd.DataFrame:
-    """One row per city: the park comparison, the held-out score and the Vienna model there."""
+    """One row per city: the park comparison, the held-out score and the Vienna model there.
+
+    The Vienna model needs the cells of every city with a model. `run_city` leaves them in the cache, which is
+    not in the repository; without them nothing is written, since the table would lose its Vienna columns.
+    """
     def cells(key):
         path = cache_root / key / "cells.npz"
         return dict(np.load(path)) if path.exists() else None
 
+    stats = {key: json.loads(path.read_text(encoding="utf-8")) for key in CITIES
+             if (path := out_root / key / "stats.json").exists()}
+    missing = [key for key, s in stats.items() if "model" in s and not (cache_root / key / "cells.npz").exists()]
+    if missing:
+        raise SystemExit(f"No cells in {cache_root} for: {', '.join(missing)}. The table needs them for the Vienna "
+                         f"model, so {out_root / 'summary.csv'} is left as it is. "
+                         f"Run first: python -m uhi.cities --city {' '.join(missing)}")
     reference = cells(REFERENCE_CITY)
     rows = []
-    for key in CITIES:
-        path = out_root / key / "stats.json"
-        if not path.exists():
-            continue
-        s = json.loads(path.read_text(encoding="utf-8"))
+    for key, s in stats.items():
         parks, fitted = s.get("park_comparison", {}), s.get("model", {})
         check = fitted.get("check_parks", {})
         delta = check.get("park_minus_sealed_away_from_water_c", {})
@@ -442,6 +450,7 @@ def main() -> None:
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")  # city names on a Windows console
     years = tuple(int(y) for y in args.years.split("-"))
+    failed = []
     for key in (list(CITIES) if args.city == ["all"] else args.city):
         if key not in CITIES:
             raise SystemExit(f"Unknown city '{key}'. Use one of: {', '.join(CITIES)}")
@@ -449,8 +458,11 @@ def main() -> None:
             run_city(key, args.cache, args.out, years, args.max_items, args.refresh)
         except (SystemExit, OSError, ValueError) as exc:  # one city must not stop the others
             print(f"{key}: failed, {type(exc).__name__}: {exc}")
+            failed.append(key)
     if args.compare:
         print(compare(args.cache, args.out).round(2).to_markdown(index=False))
+    if failed:  # the others have run, but the run as a whole has not worked
+        raise SystemExit(f"Failed: {', '.join(failed)}")
 
 
 if __name__ == "__main__":

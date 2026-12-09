@@ -1,10 +1,16 @@
 """The city pipeline on a synthetic city: known temperatures come out as known differences. No network."""
 
+import json
+import sys
+from datetime import datetime
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 
 gpd = pytest.importorskip("geopandas")
-from shapely.geometry import box
+from rasterio.errors import RasterioIOError
+from shapely.geometry import box, mapping
 
 from uhi import cities, core, data
 from uhi import eu_layout as eul
@@ -34,7 +40,8 @@ def test_osm_polygons_reads_ways_and_relations():
     assert out.area.iloc[0] == pytest.approx(out.area.iloc[1])  # the two half rings were joined
 
 
-def test_analyse_on_a_synthetic_city():
+def _synthetic_city():
+    """Four parks at PARK_C in built-up land at SEALED_C, one industrial site, four clear scenes."""
     grid = data.make_grid((0, 0, N * 30, N * 30), 30.0, 0.0)
     squares = {"Park A": (600, 600, 1200), "Park B": (2400, 900, 3000), "Park C": (900, 3600, 1500),
                "Park D": (3900, 3900, 4500)}
@@ -62,7 +69,11 @@ def test_analyse_on_a_synthetic_city():
             "nir08": np.where(green, 20000, 13000).astype("uint16"),
             "qa_pixel": np.full(lst.shape, CLEAR, dtype="uint16"),
         }
-    elev30 = np.full(grid.shape, 200.0, dtype="float32")
+    return grid, scenes, wc10, np.full(grid.shape, 200.0, dtype="float32"), osm
+
+
+def test_analyse_on_a_synthetic_city():
+    grid, scenes, wc10, elev30, osm = _synthetic_city()
 
     out = cities.analyse(scenes, wc10, elev30, osm, grid)
 
@@ -86,3 +97,108 @@ def test_every_city_has_a_grid_of_the_same_size():
     shapes = {cities.city_grid(key)[0].shape for key in cities.CITIES}
     assert all(abs(h - 534) <= 1 and abs(w - 534) <= 1 for h, w in shapes)
     assert cities.city_grid("buenos_aires")[1] == eul.utm_crs(-58.38, -34.6) == "EPSG:32721"
+
+
+def _item(day, cloud, footprint, platform="landsat-8"):
+    return SimpleNamespace(id=f"{platform} {day} {cloud}", datetime=datetime.fromisoformat(day),
+                           geometry=mapping(footprint), properties={"eo:cloud_cover": cloud, "platform": platform})
+
+
+def test_landsat_scenes_takes_the_clearest_whole_scenes_of_the_season(monkeypatch, tmp_path):
+    grid, crs = cities.city_grid("graz")
+    whole, west_missing = box(14, 46, 17, 48), box(15.44, 46, 17, 48)  # the second starts at the city centre
+    found = [
+        _item("2024-07-01", 5.0, whole),
+        _item("2024-07-01", 2.0, whole),  # a second row of the same overpass, the clearer one
+        _item("2024-07-09", 30.0, whole, "landsat-9"),
+        _item("2024-08-02", 60.0, whole),  # the fourth clearest of three
+        _item("2024-07-17", 80.0, whole),  # too cloudy
+        _item("2024-05-30", 0.0, whole),  # not in the season
+        _item("2024-07-25", 1.0, west_missing),  # does not cover the box
+        _item("2024-06-15", 10.0, whole),  # its file cannot be read
+    ]
+    monkeypatch.setattr(data, "_search", lambda *args, **kwargs: found)
+
+    def arrays(item, grid, cache, crs):
+        if item.properties["eo:cloud_cover"] == 10.0:
+            raise RasterioIOError("broken file")
+        return item.id
+
+    monkeypatch.setattr(data, "_landsat_item_arrays", arrays)
+
+    scenes, n_found = cities.landsat_scenes(tmp_path, grid, crs, cities.NORTH, (2019, 2026), 3, False)
+
+    assert n_found == 8
+    assert scenes == {"2024-07-01_landsat-8": "landsat-8 2024-07-01 2.0",
+                      "2024-07-09_landsat-9": "landsat-9 2024-07-09 30.0"}
+
+
+def test_run_city_writes_the_results_and_leaves_the_cells_in_the_cache(monkeypatch, tmp_path):
+    grid, scenes, wc10, elev30, osm = _synthetic_city()
+    monkeypatch.setattr(cities, "city_grid", lambda key: (grid, "EPSG:32633"))
+    monkeypatch.setattr(cities, "landsat_scenes", lambda *args: (scenes, 9))
+    monkeypatch.setattr(eul, "worldcover", lambda *args: wc10)
+    monkeypatch.setattr(eul, "elevation", lambda *args: elev30)
+    monkeypatch.setattr(cities, "fetch_osm", lambda *args: osm)
+    cache, out = tmp_path / "cache", tmp_path / "out"
+    (cache / "graz").mkdir(parents=True)  # the downloads make it
+
+    stats = cities.run_city("graz", cache, out, (2019, 2026), 80, False)
+
+    assert stats == json.loads((out / "graz" / "stats.json").read_text(encoding="utf-8"))
+    assert (stats["city"], stats["landsat_items_found"], stats["scenes_used"]) == ("Graz", 9, 4)
+    assert stats["park_comparison"]["away_from_water_median_delta_c"] == pytest.approx(PARK_C - SEALED_C, abs=0.1)
+    assert {path.name for path in (out / "graz").iterdir()} == {
+        "stats.json", "scenes.csv", "scene_site.csv", "site_summary.csv", "class_summary.csv", "cooling_by_size.png",
+        "parks_check.csv", "maps.png"}
+    cells = np.load(cache / "graz" / "cells.npz")
+    assert len(cells["X"]) == len(cells["y"]) > 0 and cells["X"].shape[1] == len(cells["names"])
+    assert cities.compare(cache, out)["city"].tolist() == ["Graz"]  # the table reads what the run left
+
+
+def test_compare_needs_the_cells_of_every_city_with_a_model(tmp_path):
+    cache, out = tmp_path / "cache", tmp_path / "out"
+    rng = np.random.default_rng(1)
+    kinds = {"vienna": {"model": {}}, "graz": {"model": {}}, "linz": {"note": "too few clear scenes"}}
+    for key, more in kinds.items():
+        name, group = cities.CITIES[key][:2]
+        (out / key).mkdir(parents=True)
+        (out / key / "stats.json").write_text(
+            json.dumps({"city": name, "group": group, "scenes_used": 4, "sites": {"park": 2}, **more}), encoding="utf-8")
+        if "model" in more:  # one rule makes the temperature in both cities
+            X = rng.normal(size=(400, 2))
+            (cache / key).mkdir(parents=True)
+            np.savez_compressed(cache / key / "cells.npz", X=X, y=3 * X[:, 0] + rng.normal(0, 0.1, 400),
+                                names=np.array(["a", "b"]))
+
+    table = cities.compare(cache, out).set_index("city")
+
+    assert table.index.tolist() == ["Vienna", "Graz", "Linz"]
+    assert table.loc["Graz", "vienna_model_r"] > 0.9
+    assert table.loc[["Vienna", "Linz"], "vienna_model_r"].isna().all()  # Vienna itself, and a city without a model
+    assert table.loc["Linz", "note"] == "too few clear scenes"
+    written = (out / "summary.csv").read_bytes()
+    assert b"vienna_model_r,vienna_model_slope,vienna_model_mae_c,predict_zero_mae_c" in written.splitlines()[0]
+
+    (cache / "graz" / "cells.npz").unlink()
+    with pytest.raises(SystemExit, match=r"for: graz\."):
+        cities.compare(cache, out)
+    assert (out / "summary.csv").read_bytes() == written  # not written again with the Vienna columns lost
+
+
+def test_a_failed_city_fails_the_run_after_the_others_have_run(monkeypatch, tmp_path):
+    ran = []
+
+    def run_city(key, *args):
+        ran.append(key)
+        if key == "graz":
+            raise OSError("no connection")
+
+    monkeypatch.setattr(cities, "run_city", run_city)
+    paths = ["--cache", str(tmp_path), "--out", str(tmp_path)]
+    monkeypatch.setattr(sys, "argv", ["cities", "--city", "graz", "linz", *paths])
+    with pytest.raises(SystemExit, match="^Failed: graz$"):
+        cities.main()
+    assert ran == ["graz", "linz"]
+    monkeypatch.setattr(sys, "argv", ["cities", "--city", "linz", *paths])
+    cities.main()  # no city failed: no error
