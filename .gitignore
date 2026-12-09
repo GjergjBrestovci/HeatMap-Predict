@@ -10,3 +10,5 @@ results/**/local/
 .serena/
 # playwright-core for tests/draw_smoke.js
 node_modules/
+# page snapshots and screenshots of the Playwright MCP browser
+.playwright-mcp/
