@@ -63,6 +63,7 @@ CITIES = {
     # FAIRUrbTemp networks (uhi.air_obs), boxes around their stations; extra training cities only.
     "bern": (7.355, 46.89, 7.525, 47.00),
     "freiburg": (7.71, 47.93, 7.935, 48.065),
+    "biel": (7.205, 47.11, 7.43, 47.19),
 }
 
 # Land cover at 10 m.

@@ -13,12 +13,13 @@ Sources (open, no account, no key):
     Winterthur  city MeteoHelix network, 10-min, ~25 stations, 2023-2026 (raw data,
                 so QC is done here: gross range, flatliners, spatial outliers).
     Bern        University of Bern logger network, 10-min, ~55 stations, 2019-2022, from the
+    Biel        University of Bern logger network in Biel/Bienne, 10-min, ~39 stations, 2023 only;
     Freiburg    FAIRUrbTemp compilation (CC BY 4.0, Amini et al.); University of Freiburg
                 street-light network, 1-min, ~40 stations, 2022-2023, same compilation. Its
                 QC version is used (values that failed its seven checks are NA there).
     Weather     MeteoSwiss open data (CC BY 4.0): Zurich/Fluntern (SMA) for Zurich;
                 Aadorf/Taenikon (TAE, about 13 km from Winterthur, has Tmax, sunshine
-                and wind) for Winterthur; Bern/Zollikofen (BER) for Bern. DWD open data
+                and wind) for Winterthur; Bern/Zollikofen (BER) for Bern; Grenchen (GRE, ~10 km) for Biel. DWD open data
                 (CC BY 4.0) for Freiburg: station 1443 Freiburg, inside the network.
 
 Night selection (named constants below): daily Tmax >= TMAX_DEFAULT_C on the day the
@@ -104,7 +105,7 @@ SMN_BASE = "https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn"
 # FAIRUrbTemp (Amini et al. 2026, Sci. Data, doi:10.1038/s41597-026-06804-4; data doi:10.48620/93247,
 # CC BY 4.0). The figshare mirror serves the same files without the BORIS portal's browser check.
 FIGSHARE_FILE = "https://ndownloader.figshare.com/files/{}"
-FAIRURBTEMP_FILES = {"bern": 57457048, "freiburg": 57457066}  # QualityControl..._SEF_output.zip
+FAIRURBTEMP_FILES = {"bern": 57457048, "freiburg": 57457066, "biel": 57457030}  # QualityControl..._SEF_output.zip
 FAIRURBTEMP_DOI = "https://doi.org/10.48620/93247"
 FAIRURBTEMP_CITATION = ("Amini, S. et al. (2026): Comprehensive compilation and quality assessment of street-level "
                         "urban air temperature measurements across European networks. Scientific Data, "
@@ -340,6 +341,10 @@ def load_freiburg(cache: Path) -> pd.DataFrame:
     return load_fairurbtemp("freiburg", "Freiburg", cache)
 
 
+def load_biel(cache: Path) -> pd.DataFrame:
+    return load_fairurbtemp("biel", "Biel", cache)
+
+
 # ---- weather -------------------------------------------------------------------------
 
 
@@ -537,11 +542,21 @@ register_source(Source(
                          "M. Zeeman), compiled in FAIRUrbTemp: " + FAIRURBTEMP_CITATION,
           "urls": [FAIRURBTEMP_DOI, FIGSHARE_FILE.format(FAIRURBTEMP_FILES["freiburg"])],
           "period": "2022-2023, 1-min, FAIRUrbTemp QC version"}))
+register_source(Source(
+    key="fairurbtemp_biel", city="Biel", loader=load_biel, weather_station="GRE", interval_min=10,
+    outlier_c=SPATIAL_OUTLIER_C,
+    meta={"licence": "CC BY 4.0 (FAIRUrbTemp)",
+          "attribution": "University of Bern, Climatology Unit (Biel/Bienne logger network, M. Gubler), compiled in "
+                         "FAIRUrbTemp: " + FAIRURBTEMP_CITATION,
+          "urls": [FAIRURBTEMP_DOI, FIGSHARE_FILE.format(FAIRURBTEMP_FILES["biel"])],
+          "period": "2023, May-September, 10-min, FAIRUrbTemp QC version"}))
 
 WEATHER_NOTES = {
     "SMA": "MeteoSwiss Zuerich/Fluntern, inside the Zurich network",
     "TAE": "MeteoSwiss Aadorf/Taenikon, nearest station to Winterthur (about 13 km) with Tmax, sunshine and "
            "hourly wind; Zuerich/Kloten (KLO) is about 15 km away, Fluntern about 20 km",
+    "GRE": "MeteoSwiss Grenchen, about 10 km north-east of Biel on the same plain at the foot of the Jura; Biel "
+           "itself has no MeteoSwiss station",
     "BER": "MeteoSwiss Bern/Zollikofen, about 5 km north of Bern's old town, at the edge of the network",
     "01443": "DWD Freiburg (station 1443), inside the Freiburg network; sunshine relative to the astronomical "
              "day length",

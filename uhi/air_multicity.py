@@ -1,12 +1,12 @@
-"""Does training on more cities make the night-air model transfer better? Zurich alone against Zurich + Bern + Freiburg.
+"""Does training on more cities make the night-air model transfer better? Zurich alone against Zurich + Bern + Freiburg (+ Biel).
 
 Usage (from the repository root, after `python -m uhi.air_obs` and
-`python -m uhi.eu_layout --city zurich|winterthur|bern|freiburg|vienna`):
+`python -m uhi.eu_layout --city zurich|winterthur|bern|freiburg|biel|vienna`):
     python -m uhi.air_multicity [--out results/air_multicity]
 
 The model in use (`uhi.air_model`, trained on Zurich only) is not changed here. This module
 fits the same model kinds, on the same features and target, for every combination of the
-training cities Zurich, Bern and Freiburg (Bern and Freiburg from the FAIRUrbTemp
+training cities Zurich, Bern, Freiburg and Biel (the last three from the FAIRUrbTemp
 compilation), and scores each fit in every city it was not trained in:
 
 * Winterthur (r, slope of predicted on observed, spread ratio, MAE against "predict zero"),
@@ -32,9 +32,9 @@ import pandas as pd
 from . import air_model as am
 from . import air_model_stats as ams
 
-TRAINING_CITIES = ("zurich", "bern", "freiburg")
-TEST_CITIES = ("winterthur", "zurich", "bern", "freiburg", "vienna")
-CITY_NAMES = {**am.CITY_NAMES, "bern": "Bern", "freiburg": "Freiburg"}
+TRAINING_CITIES = ("zurich", "bern", "freiburg", "biel")
+TEST_CITIES = ("winterthur", "zurich", "bern", "freiburg", "biel", "vienna")
+CITY_NAMES = {**am.CITY_NAMES, "bern": "Bern", "freiburg": "Freiburg", "biel": "Biel"}
 KINDS = ams.MODEL_KINDS  # zero, elevation, ridge, forest
 BASELINE = ("zurich",)
 POOLED = TRAINING_CITIES
@@ -190,7 +190,7 @@ def main() -> None:
     args.out.mkdir(parents=True, exist_ok=True)
 
     obs = pd.read_csv(args.obs)
-    data = {c: d for c in ("zurich", "winterthur", "bern", "freiburg") if (d := city_data(c, obs, args.root))}
+    data = {c: d for c in ("zurich", "winterthur", "bern", "freiburg", "biel") if (d := city_data(c, obs, args.root))}
     vienna = vienna_data(args.vienna_stations, args.root)
     scores = evaluate(data, vienna)
     scores.round(3).to_csv(args.out / "scores.csv", index=False)

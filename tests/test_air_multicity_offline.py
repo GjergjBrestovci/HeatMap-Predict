@@ -9,6 +9,7 @@ from uhi import air_multicity as mc
 
 
 def test_training_sets_are_every_combination_smallest_first():
+    assert len(mc.training_sets()) == 15             # Zurich, Bern, Freiburg, Biel
     sets = mc.training_sets(("zurich", "bern", "freiburg"))
     assert sets[0] == ("zurich",) and sets[-1] == ("zurich", "bern", "freiburg") and len(sets) == 7
 

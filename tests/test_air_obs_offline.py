@@ -369,7 +369,7 @@ def test_a_new_source_is_one_registered_loader():
 
 
 def test_the_default_registry_has_the_four_networks():
-    assert {s.city for s in ao.SOURCES.values()} == {"Zurich", "Winterthur", "Bern", "Freiburg"}
+    assert {s.city for s in ao.SOURCES.values()} == {"Zurich", "Winterthur", "Bern", "Freiburg", "Biel"}
     for s in ao.SOURCES.values():
         assert {"licence", "attribution", "urls", "period"} <= set(s.meta)
 
