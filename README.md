@@ -1349,9 +1349,9 @@ The band combines how much the five cross-validation models disagree about the c
 (1.96 standard deviations) with the larger of the in-city and the cross-city error, 0.75 °C
 at night. It is deliberately wide.
 
-### More training cities: Bern and Freiburg (experiment)
+### More training cities: Bern, Freiburg and Biel (experiment)
 
-Does the model transfer better if it learns from more than one city? Two more street networks
+Does the model transfer better if it learns from more than one city? Three more street networks
 come from **FAIRUrbTemp** (CC BY 4.0, see below), with the same hot, calm, clear-night
 selection (Tmax ≥ 30 °C, the threshold Zurich sets):
 
@@ -1360,11 +1360,14 @@ selection (Tmax ≥ 30 °C, the threshold Zurich sets):
 | Zurich | 91 | 2019–2026 | 62 / 64 | 1.30 °C | MeteoSwiss Zürich/Fluntern |
 | Bern | 55 | 2019–2022 | 34 / 34 | 1.16 °C | MeteoSwiss Bern/Zollikofen |
 | Freiburg | 39 | 2022–2023 | 31 / 34 | 1.39 °C | DWD Freiburg (1443) |
+| Biel/Bienne | 37 | 2023 only | 9 / 12 | 0.97 °C | MeteoSwiss Grenchen (about 10 km) |
 | Winterthur (test only) | 23 | 2023–2026 | 52 / 54 | 0.59 °C | MeteoSwiss Aadorf/Tänikon |
 
 `python -m uhi.air_multicity` (Actions step `air-multicity`) fits the same ridge and forest, on
-the same features, for every combination of the three training cities and tests each fit in
-every city it has not seen. The Zurich-only row reproduces checks b and c above exactly.
+the same features, for every combination of the training cities and tests each fit in every
+city it has not seen. The Zurich-only row reproduces checks b and c above exactly. Biel's
+FAIRUrbTemp release covers one summer; its nine hot evenings are fewer than the ten a station
+needs, so Biel takes part at night only.
 
 **Night (02–04), ridge, before and after:**
 
@@ -1374,6 +1377,10 @@ every city it has not seen. The Zurich-only row reproduces checks b and c above 
 | Zurich + Bern + Freiburg → Winterthur | 0.48 | 0.72 | 1.49 | 0.61 °C | 0.46 °C |
 | Zurich → Vienna, six low stations | 0.72 | 0.61 | 0.85 | 1.00 °C | 1.44 °C |
 | Zurich + Bern + Freiburg → Vienna | 0.65 | 0.42 | 0.65 | 1.04 °C | 1.44 °C |
+| Zurich + Bern + Freiburg + Biel → Winterthur | 0.47 | 0.71 | 1.49 | 0.60 °C | 0.46 °C |
+| Zurich + Bern + Freiburg + Biel → Vienna | 0.62 | 0.41 | 0.66 | 1.08 °C | 1.44 °C |
+| Zurich → Biel | 0.79 | 0.96 | 1.22 | 0.54 °C | 0.68 °C |
+| Zurich + Bern + Freiburg → Biel (Biel left out) | 0.81 | 0.72 | 0.89 | 0.42 °C | 0.68 °C |
 
 **Leaving one city out (night, ridge):**
 
@@ -1398,13 +1405,19 @@ every city it has not seen. The Zurich-only row reproduces checks b and c above 
 - **Vienna does not improve.** r falls from 0.72 to 0.65 and the MAE stays at about 1.0 °C;
   the predicted contrasts become too weak (0.65 of the observed). With six stations these
   differences are within noise, but the direction is not better.
+- **Biel, the weaker-contrast city, is where pooling clearly pays off as a test city:**
+  Zurich alone exaggerates Biel's contrasts by 1.2 times (MAE 0.54 °C), the three pooled cities
+  get the size about right (0.89) with a lower error (0.42 °C, "predict zero" 0.68 °C).
+- **Adding Biel to the training does not help the other checks.** Winterthur stays at 0.60 °C
+  (0.61 without Biel), Vienna moves from 1.04 to 1.08 °C. Twelve nights of one summer are a thin
+  target, and Biel's spread (0.97 °C) is still well above Winterthur's (0.59 °C).
 - **In the evening** pooling changes little (Winterthur MAE 0.47 → 0.43 °C, Vienna 0.56 →
   0.62 °C). The random forest shows the same pattern (Winterthur night MAE 0.56 °C either way,
   Vienna 0.82 → 0.89 °C).
 
 **The model in use stays the Zurich-only one.** More cities make the model more cautious,
-which helps where Zurich exaggerates (Winterthur) and hurts where Zurich's contrasts are about
-right (Vienna). A city with weak night contrasts in the training set, or Vienna's own
+which helps where Zurich exaggerates (Winterthur, Biel) and hurts where Zurich's contrasts are
+about right (Vienna). A city with weak night contrasts in the training set, or Vienna's own
 crowd-sourced stations (see "Adding data later"), would be the next test. All scores per
 training set, test city, window and model are in
 [`results/air_multicity/scores.csv`](results/air_multicity/scores.csv).
@@ -1417,8 +1430,8 @@ All open, no account or key.
 |---|---|---|
 | Zurich street-sensor network (Stadt Zürich UGZ, meteoblue sensors, 15 min, 2019–2026) | target, Zurich | CC0 1.0 (Open Data Stadt Zürich) |
 | Winterthur city network (Stadt Winterthur, Fachstelle Umwelt, 10 min, 2023–2026) | target, Winterthur | opendata.swiss "open use" (commercial use allowed, no reference required) |
-| Bern (University of Bern logger network, 10 min, 2019–2022) and Freiburg (University of Freiburg street-light network, 1 min, 2022–2023), from FAIRUrbTemp, QC version | training cities in the multi-city experiment | CC BY 4.0: Amini, S. et al. (2026), *Scientific Data*, doi:10.1038/s41597-026-06804-4; dataset doi:10.48620/93247 |
-| MeteoSwiss Zürich/Fluntern, Aadorf/Tänikon and Bern/Zollikofen, daily and hourly | choosing hot, calm, clear nights | CC BY 4.0, © MeteoSwiss |
+| Bern (University of Bern logger network, 10 min, 2019–2022), Biel/Bienne (University of Bern logger network, 10 min, 2023) and Freiburg (University of Freiburg street-light network, 1 min, 2022–2023), from FAIRUrbTemp, QC version | training cities in the multi-city experiment | CC BY 4.0: Amini, S. et al. (2026), *Scientific Data*, doi:10.1038/s41597-026-06804-4; dataset doi:10.48620/93247 |
+| MeteoSwiss Zürich/Fluntern, Aadorf/Tänikon, Bern/Zollikofen and Grenchen, daily and hourly | choosing hot, calm, clear nights | CC BY 4.0, © MeteoSwiss |
 | DWD station Freiburg (1443), daily climate and hourly wind | choosing hot, calm, clear nights in Freiburg | CC BY 4.0, © Deutscher Wetterdienst |
 | GeoSphere Austria, Vienna stations (via the night station analysis) | Vienna check | CC BY 4.0, © GeoSphere Austria |
 | ESA WorldCover 2021, 10 m | trees, grass, crops, water, other built-up | CC BY 4.0, © ESA WorldCover project / contains modified Copernicus Sentinel data (2021) |
@@ -1430,7 +1443,7 @@ All open, no account or key.
 
 The Zurich network is also part of **FAIRUrbTemp** (Amini et al. 2026, *Scientific Data*,
 CC BY 4.0), a harmonised collection of street-sensor networks in 12 European cities. For
-Zurich we take the city's own, longer release. Bern and Freiburg come from FAIRUrbTemp, through
+Zurich we take the city's own, longer release. Bern, Biel and Freiburg come from FAIRUrbTemp, through
 its figshare mirror, because the Bern repository (BORIS) blocks scripted downloads.
 
 ### Limits
