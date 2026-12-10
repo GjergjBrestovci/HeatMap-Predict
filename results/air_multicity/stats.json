@@ -1,0 +1,392 @@
+{
+  "headline_model": "ridge",
+  "stations": {
+    "zurich": {
+      "evening": 91,
+      "night": 91
+    },
+    "winterthur": {
+      "evening": 23,
+      "night": 23
+    },
+    "bern": {
+      "evening": 55,
+      "night": 55
+    },
+    "freiburg": {
+      "evening": 38,
+      "night": 39
+    }
+  },
+  "elevation_ref_m": {
+    "zurich": 456.528,
+    "winterthur": 455.007,
+    "bern": 550.479,
+    "freiburg": 285.113
+  },
+  "spread_c": {
+    "zurich": {
+      "evening": 1.7,
+      "night": 1.299
+    },
+    "winterthur": {
+      "evening": 0.881,
+      "night": 0.588
+    },
+    "bern": {
+      "evening": 1.345,
+      "night": 1.155
+    },
+    "freiburg": {
+      "evening": 1.628,
+      "night": 1.393
+    }
+  },
+  "headline": {
+    "ridge": {
+      "evening": {
+        "winterthur": {
+          "before_zurich_only": {
+            "n": 23,
+            "r": 0.823,
+            "slope_pred_per_obs": 0.959,
+            "spread_ratio": 1.166,
+            "mae": 0.466
+          },
+          "after_zurich_bern_freiburg": {
+            "n": 23,
+            "r": 0.813,
+            "slope_pred_per_obs": 0.858,
+            "spread_ratio": 1.054,
+            "mae": 0.432
+          },
+          "predict_zero_mae": 0.667
+        },
+        "vienna": {
+          "before_zurich_only": {
+            "n": 6,
+            "r": 0.95,
+            "slope_pred_per_obs": 0.697,
+            "spread_ratio": 0.734,
+            "mae": 0.563
+          },
+          "after_zurich_bern_freiburg": {
+            "n": 6,
+            "r": 0.931,
+            "slope_pred_per_obs": 0.622,
+            "spread_ratio": 0.668,
+            "mae": 0.625
+          },
+          "predict_zero_mae": 1.492
+        },
+        "leave_one_city_out": {
+          "zurich": {
+            "trained_on": "bern+freiburg",
+            "scores": {
+              "n": 91,
+              "r": 0.809,
+              "slope_pred_per_obs": 0.525,
+              "spread_ratio": 0.649,
+              "mae": 0.812
+            },
+            "predict_zero_mae": 1.301
+          },
+          "bern": {
+            "trained_on": "zurich+freiburg",
+            "scores": {
+              "n": 55,
+              "r": 0.845,
+              "slope_pred_per_obs": 0.737,
+              "spread_ratio": 0.873,
+              "mae": 0.54
+            },
+            "predict_zero_mae": 1.101,
+            "zurich_only": {
+              "n": 55,
+              "r": 0.835,
+              "slope_pred_per_obs": 0.799,
+              "spread_ratio": 0.956,
+              "mae": 0.589
+            }
+          },
+          "freiburg": {
+            "trained_on": "zurich+bern",
+            "scores": {
+              "n": 38,
+              "r": 0.904,
+              "slope_pred_per_obs": 0.945,
+              "spread_ratio": 1.045,
+              "mae": 0.618
+            },
+            "predict_zero_mae": 1.26,
+            "zurich_only": {
+              "n": 38,
+              "r": 0.89,
+              "slope_pred_per_obs": 0.927,
+              "spread_ratio": 1.041,
+              "mae": 0.668
+            }
+          }
+        }
+      },
+      "night": {
+        "winterthur": {
+          "before_zurich_only": {
+            "n": 23,
+            "r": 0.469,
+            "slope_pred_per_obs": 0.902,
+            "spread_ratio": 1.923,
+            "mae": 0.752
+          },
+          "after_zurich_bern_freiburg": {
+            "n": 23,
+            "r": 0.484,
+            "slope_pred_per_obs": 0.722,
+            "spread_ratio": 1.491,
+            "mae": 0.606
+          },
+          "predict_zero_mae": 0.459
+        },
+        "vienna": {
+          "before_zurich_only": {
+            "n": 6,
+            "r": 0.718,
+            "slope_pred_per_obs": 0.611,
+            "spread_ratio": 0.851,
+            "mae": 0.999
+          },
+          "after_zurich_bern_freiburg": {
+            "n": 6,
+            "r": 0.648,
+            "slope_pred_per_obs": 0.422,
+            "spread_ratio": 0.65,
+            "mae": 1.04
+          },
+          "predict_zero_mae": 1.438
+        },
+        "leave_one_city_out": {
+          "zurich": {
+            "trained_on": "bern+freiburg",
+            "scores": {
+              "n": 91,
+              "r": 0.77,
+              "slope_pred_per_obs": 0.454,
+              "spread_ratio": 0.59,
+              "mae": 0.687
+            },
+            "predict_zero_mae": 1.065
+          },
+          "bern": {
+            "trained_on": "zurich+freiburg",
+            "scores": {
+              "n": 55,
+              "r": 0.858,
+              "slope_pred_per_obs": 0.829,
+              "spread_ratio": 0.965,
+              "mae": 0.468
+            },
+            "predict_zero_mae": 0.963,
+            "zurich_only": {
+              "n": 55,
+              "r": 0.847,
+              "slope_pred_per_obs": 1.034,
+              "spread_ratio": 1.22,
+              "mae": 0.599
+            }
+          },
+          "freiburg": {
+            "trained_on": "zurich+bern",
+            "scores": {
+              "n": 39,
+              "r": 0.757,
+              "slope_pred_per_obs": 0.695,
+              "spread_ratio": 0.918,
+              "mae": 0.717
+            },
+            "predict_zero_mae": 1.149,
+            "zurich_only": {
+              "n": 39,
+              "r": 0.736,
+              "slope_pred_per_obs": 0.757,
+              "spread_ratio": 1.028,
+              "mae": 0.773
+            }
+          }
+        }
+      }
+    },
+    "forest": {
+      "evening": {
+        "winterthur": {
+          "before_zurich_only": {
+            "n": 23,
+            "r": 0.808,
+            "slope_pred_per_obs": 0.847,
+            "spread_ratio": 1.048,
+            "mae": 0.445
+          },
+          "after_zurich_bern_freiburg": {
+            "n": 23,
+            "r": 0.763,
+            "slope_pred_per_obs": 0.867,
+            "spread_ratio": 1.136,
+            "mae": 0.523
+          },
+          "predict_zero_mae": 0.667
+        },
+        "vienna": {
+          "before_zurich_only": {
+            "n": 6,
+            "r": 0.924,
+            "slope_pred_per_obs": 0.521,
+            "spread_ratio": 0.563,
+            "mae": 0.826
+          },
+          "after_zurich_bern_freiburg": {
+            "n": 6,
+            "r": 0.895,
+            "slope_pred_per_obs": 0.551,
+            "spread_ratio": 0.616,
+            "mae": 0.721
+          },
+          "predict_zero_mae": 1.492
+        },
+        "leave_one_city_out": {
+          "zurich": {
+            "trained_on": "bern+freiburg",
+            "scores": {
+              "n": 91,
+              "r": 0.822,
+              "slope_pred_per_obs": 0.533,
+              "spread_ratio": 0.649,
+              "mae": 0.79
+            },
+            "predict_zero_mae": 1.301
+          },
+          "bern": {
+            "trained_on": "zurich+freiburg",
+            "scores": {
+              "n": 55,
+              "r": 0.735,
+              "slope_pred_per_obs": 0.597,
+              "spread_ratio": 0.812,
+              "mae": 0.711
+            },
+            "predict_zero_mae": 1.101,
+            "zurich_only": {
+              "n": 55,
+              "r": 0.738,
+              "slope_pred_per_obs": 0.597,
+              "spread_ratio": 0.809,
+              "mae": 0.684
+            }
+          },
+          "freiburg": {
+            "trained_on": "zurich+bern",
+            "scores": {
+              "n": 38,
+              "r": 0.877,
+              "slope_pred_per_obs": 0.818,
+              "spread_ratio": 0.933,
+              "mae": 0.713
+            },
+            "predict_zero_mae": 1.26,
+            "zurich_only": {
+              "n": 38,
+              "r": 0.871,
+              "slope_pred_per_obs": 0.807,
+              "spread_ratio": 0.926,
+              "mae": 0.714
+            }
+          }
+        }
+      },
+      "night": {
+        "winterthur": {
+          "before_zurich_only": {
+            "n": 23,
+            "r": 0.48,
+            "slope_pred_per_obs": 0.67,
+            "spread_ratio": 1.395,
+            "mae": 0.564
+          },
+          "after_zurich_bern_freiburg": {
+            "n": 23,
+            "r": 0.394,
+            "slope_pred_per_obs": 0.517,
+            "spread_ratio": 1.313,
+            "mae": 0.563
+          },
+          "predict_zero_mae": 0.459
+        },
+        "vienna": {
+          "before_zurich_only": {
+            "n": 6,
+            "r": 0.862,
+            "slope_pred_per_obs": 0.469,
+            "spread_ratio": 0.543,
+            "mae": 0.825
+          },
+          "after_zurich_bern_freiburg": {
+            "n": 6,
+            "r": 0.821,
+            "slope_pred_per_obs": 0.44,
+            "spread_ratio": 0.536,
+            "mae": 0.887
+          },
+          "predict_zero_mae": 1.438
+        },
+        "leave_one_city_out": {
+          "zurich": {
+            "trained_on": "bern+freiburg",
+            "scores": {
+              "n": 91,
+              "r": 0.763,
+              "slope_pred_per_obs": 0.432,
+              "spread_ratio": 0.566,
+              "mae": 0.718
+            },
+            "predict_zero_mae": 1.065
+          },
+          "bern": {
+            "trained_on": "zurich+freiburg",
+            "scores": {
+              "n": 55,
+              "r": 0.827,
+              "slope_pred_per_obs": 0.63,
+              "spread_ratio": 0.762,
+              "mae": 0.511
+            },
+            "predict_zero_mae": 0.963,
+            "zurich_only": {
+              "n": 55,
+              "r": 0.782,
+              "slope_pred_per_obs": 0.657,
+              "spread_ratio": 0.84,
+              "mae": 0.56
+            }
+          },
+          "freiburg": {
+            "trained_on": "zurich+bern",
+            "scores": {
+              "n": 39,
+              "r": 0.657,
+              "slope_pred_per_obs": 0.509,
+              "spread_ratio": 0.775,
+              "mae": 0.839
+            },
+            "predict_zero_mae": 1.149,
+            "zurich_only": {
+              "n": 39,
+              "r": 0.628,
+              "slope_pred_per_obs": 0.474,
+              "spread_ratio": 0.755,
+              "mae": 0.876
+            }
+          }
+        }
+      }
+    }
+  },
+  "runtime_s": 9
+}
