@@ -171,6 +171,30 @@ def slim(payload: dict) -> dict:
     return {"elements": keep}
 
 
+OVERPASS_SPLIT_DEPTH = 2  # a tile the servers refuse is fetched as 2 x 2 parts, those again if needed
+
+
+def fetch_box(south: float, west: float, north: float, east: float, depth: int = 0, post=None) -> dict:
+    """The Overpass answer for one box; if the servers give up on it, the merged answers of its four quarters.
+
+    Busy servers often refuse a large query again and again (HTTP 502/504) but answer smaller ones.
+    """
+    post = _post_overpass if post is None else post
+    try:
+        return post(overpass_query(south, west, north, east), retries=4 if depth < OVERPASS_SPLIT_DEPTH else 8)
+    except SystemExit:
+        if depth >= OVERPASS_SPLIT_DEPTH:
+            raise
+    print(f"  splitting the box into quarters (level {depth + 1})")
+    mid_lat, mid_lon = (south + north) / 2, (west + east) / 2
+    elements: dict[int, dict] = {}
+    for s, n in ((south, mid_lat), (mid_lat, north)):
+        for w, e in ((west, mid_lon), (mid_lon, east)):
+            for el in fetch_box(s, w, n, e, depth + 1, post)["elements"]:
+                elements[el["id"]] = el
+    return {"elements": list(elements.values())}
+
+
 def fetch_osm(cache: Path, grid: data.Grid, crs: str, refresh: bool = False) -> list[dict]:
     """All OSM ways of interest in the grid's box, fetched in tiles; raw responses are cached."""
     minx, miny, maxx, maxy = grid.bounds
@@ -185,7 +209,7 @@ def fetch_osm(cache: Path, grid: data.Grid, crs: str, refresh: bool = False) -> 
             else:
                 w, s, e, n = transform_bounds(crs, "EPSG:4326", x, y, min(x + TILE_M, maxx), min(y + TILE_M, maxy))
                 print(f"OSM: tile {i + 1 + j * len(xs)} of {len(xs) * len(ys)} ...")
-                payload = _post_overpass(overpass_query(s, w, n, e))
+                payload = fetch_box(s, w, n, e)
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(gzip.compress(json.dumps(slim(payload)).encode()))
                 time.sleep(2)

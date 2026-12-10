@@ -226,3 +226,25 @@ def test_check_tile_window_is_centred_and_one_overpass_tile_wide():
     assert sub.transform.c == pytest.approx(grid30.transform.c + cols.start * 30.0)
     with pytest.raises(ValueError):
         eu.tile_slices(grid30, crs, 10.0, 48.2)
+
+
+def test_a_refused_overpass_box_is_fetched_in_quarters_and_merged():
+    calls = []
+
+    def post(query, retries):
+        calls.append(query)
+        if len(calls) == 1:
+            raise SystemExit("Overpass did not answer")
+        return {"elements": [{"type": "way", "id": 7}, {"type": "way", "id": len(calls)}]}
+
+    out = eu.fetch_box(47.0, 8.0, 47.1, 8.1, post=post)
+    assert len(calls) == 5                       # the box, then its four quarters
+    assert sorted(el["id"] for el in out["elements"]) == [2, 3, 4, 5, 7]   # way 7 is in every quarter, kept once
+
+
+def test_overpass_gives_up_after_the_last_split_level():
+    def post(query, retries):
+        raise SystemExit("Overpass did not answer")
+
+    with pytest.raises(SystemExit):
+        eu.fetch_box(47.0, 8.0, 47.1, 8.1, post=post)
