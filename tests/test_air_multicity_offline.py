@@ -50,3 +50,16 @@ def test_vienna_is_scored_on_the_low_stations(monkeypatch):
     scores = mc.evaluate(data, vienna, sets=[("zurich",)])
     v = scores[(scores["test"] == "vienna") & (scores["model"] == "ridge")]
     assert (v["n"] == 6).all() and (v["r"] > 0.9).all()
+
+
+def test_a_city_without_stations_in_a_window_is_left_out_of_that_window():
+    rng = np.random.default_rng(2)
+    biel = _city(rng, 30, 0.5)
+    biel["X"]["evening"], biel["y"]["evening"] = biel["X"]["evening"][:0], biel["y"]["evening"][:0]
+    data = {"zurich": _city(rng, 60, 1.0), "biel": biel}
+    scores = mc.evaluate(data, None)
+    evening = scores[scores["window"] == "evening"]
+    assert evening.empty or not (evening["train"].str.contains("biel") | (evening["test"] == "biel")).any()
+    night = scores[scores["window"] == "night"]
+    assert {"zurich", "biel"} <= set(night["test"])
+    assert set(night[night["test"] == "biel"]["train"]) == {"zurich"}

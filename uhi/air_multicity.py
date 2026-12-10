@@ -88,9 +88,11 @@ def spread_ratio(s: dict) -> float:
 def evaluate(data: dict, vienna: dict | None, sets=None) -> pd.DataFrame:
     """One row per window, training set, test city and model kind."""
     rows = []
-    sets = training_sets([c for c in TRAINING_CITIES if c in data]) if sets is None else sets
     for window in am.WINDOWS:
-        for train in sets:
+        # a city with no station in this window (Biel's one summer has too few hot evenings) is left out of it
+        have = [c for c in TRAINING_CITIES if c in data and len(data[c]["y"][window])]
+        window_sets = training_sets(have) if sets is None else [s for s in sets if all(c in have for c in s)]
+        for train in window_sets:
             X = np.vstack([data[c]["X"][window] for c in train])
             y = np.concatenate([data[c]["y"][window] for c in train])
             models = {k: ams.make_model(k).fit(X, y) for k in KINDS}
@@ -102,7 +104,7 @@ def evaluate(data: dict, vienna: dict | None, sets=None) -> pd.DataFrame:
                         if vienna is None:
                             continue
                         s = ams.vienna_check_scores(vienna["obs"][window], model.predict(vienna["X"]), vienna["altitude"])
-                    elif test in data:
+                    elif test in data and len(data[test]["y"][window]):
                         s = ams.transfer_scores(data[test]["y"][window], model.predict(data[test]["X"][window]))
                     else:
                         continue
