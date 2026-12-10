@@ -60,6 +60,9 @@ CITIES = {
     "zurich": (8.44, 47.32, 8.63, 47.44),
     "winterthur": (8.65, 47.44, 8.82, 47.56),
     "vienna": data.VIENNA_BBOX,
+    # FAIRUrbTemp networks (uhi.air_obs), boxes around their stations; extra training cities only.
+    "bern": (7.355, 46.89, 7.525, 47.00),
+    "freiburg": (7.71, 47.93, 7.935, 48.065),
 }
 
 # Land cover at 10 m.

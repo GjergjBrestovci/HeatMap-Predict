@@ -11,7 +11,7 @@ on:
       step:
         description: Which analysis to run
         type: choice
-        options: [multi-scene, stations, night-stations, warming-split, model, scenario, what-if, backtest, air-model, air-scenario, air-what-if, site]
+        options: [multi-scene, stations, night-stations, warming-split, model, scenario, what-if, backtest, air-model, air-multicity, air-scenario, air-what-if, site]
         default: multi-scene
       years:
         description: "First and last summer, e.g. 2013-2026; for warming-split 1981-2026"
@@ -173,6 +173,28 @@ jobs:
           python -m uhi.air_obs
           for city in zurich winterthur vienna; do python -m uhi.eu_layout --city "$city"; done
           python -m uhi.air_model
+          rm -rf results/night_stations
+
+      # The night-air model trained on more cities (python -m uhi.air_multicity): Zurich alone against Zurich +
+      # Bern + Freiburg (FAIRUrbTemp, about 370 MB of zips from figshare, only summers kept), tested on Winterthur,
+      # Vienna's GeoSphere stations and the city left out. Adds OSM, WorldCover, GHSL, Sentinel-2 and DEM layers for
+      # Bern and Freiburg. Does not change the model in use (air-model-bundle) or results/air_model.
+      - name: Air multi-city
+        if: inputs.step == 'air-multicity'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PYTHONUNBUFFERED: "1"
+        run: |
+          if [ ! -f data/cache/model/layers.npz ]; then
+            run_id=$(gh api "repos/$REPO/actions/artifacts?name=model-bundle&per_page=20" \
+              --jq '[.artifacts[] | select(.expired == false)][0].workflow_run.id')
+            echo "FMZK rasters from the model-bundle artifact of run $run_id"
+            gh run download "$run_id" --repo "$REPO" --name model-bundle --dir data/cache/model
+          fi
+          python -m uhi.air_obs
+          for city in zurich winterthur bern freiburg vienna; do python -m uhi.eu_layout --city "$city"; done
+          python -m uhi.air_multicity
           rm -rf results/night_stations
 
       # Needs the air model and the city's layers from an earlier air-model run (in the cache).

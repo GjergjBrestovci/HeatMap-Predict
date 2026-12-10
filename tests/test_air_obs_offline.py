@@ -368,8 +368,8 @@ def test_a_new_source_is_one_registered_loader():
         ao.register_source(reg["toy"], registry=reg)   # duplicate key
 
 
-def test_the_default_registry_has_zurich_and_winterthur():
-    assert {s.city for s in ao.SOURCES.values()} == {"Zurich", "Winterthur"}
+def test_the_default_registry_has_the_four_networks():
+    assert {s.city for s in ao.SOURCES.values()} == {"Zurich", "Winterthur", "Bern", "Freiburg"}
     for s in ao.SOURCES.values():
         assert {"licence", "attribution", "urls", "period"} <= set(s.meta)
 
@@ -414,3 +414,97 @@ def test_run_end_to_end_with_a_toy_source(tmp_path):
     meta = json.loads((out / "sources.json").read_text())
     assert meta["sources"]["toy"]["licence"] == "CC0"
     assert meta["selection"]["tmax_min_c"] == 25.0   # only 12 nights, fewer than 20
+
+
+# ---------------------------------------------------------------- FAIRUrbTemp and DWD
+
+SEF_TEXT = (
+    "SEF\t1.0.0\nID\tCHE_BRN_log_45\nName\tCHE_BRN_Zytglogge\nLat\t46.9483\nLon\t7.4474\nAlt\tNA\n"
+    "Source\tUniversity of Bern\nLink\thttps://boris.unibe.ch/161882/\nVbl\tta\nStat\tpoint\nUnits\t°C\n"
+    "Meta\tURBNET Project |qc = gross_errors\n"
+    "Year\tMonth\tDay\tHour\tMinute\tPeriod\tValue\tMeta\n"
+    "2019\t05\t31\t22\t00\t0\t 8.58\torig.time=2019-06-01 00:00:00 I \n"
+    "2019\t06\t30\t22\t00\t0\t 21.50\torig.time=2019-07-01 00:00:00 I \n"
+    "2019\t06\t30\t22\t10\t0\t   NA\torig.time=2019-07-01 00:10:00 I \n"
+    "2019\t07\t01\t00\t20\t0\t 20.25\torig.time=2019-07-01 02:20:00 I \n"
+)
+
+
+def test_sef_header_and_utc_values_summer_only_without_failed_values():
+    header, df = ao.parse_sef(io.StringIO(SEF_TEXT))
+    assert header["ID"] == "CHE_BRN_log_45" and header["Lat"] == "46.9483"
+    assert list(df["t_air_c"]) == [21.5, 20.25]                      # May and the NA row are gone
+    assert df["timestamp_utc"].iloc[0] == pd.Timestamp("2019-06-30T22:00:00Z")
+
+
+def test_fairurbtemp_zip_reads_only_the_qc_folder(tmp_path):
+    import zipfile
+
+    path = tmp_path / "city.zip"
+    with zipfile.ZipFile(path, "w") as zf:
+        zf.writestr("X//SEF_output/QC/Log_45_AirTemp_10min_UTC.tsv", SEF_TEXT)
+        zf.writestr("X//SEF_output/RAW/Log_45_AirTemp_10min_UTC.tsv", SEF_TEXT.replace("21.50", "99.0"))
+    df = ao.parse_fairurbtemp_zip(path, "fairurbtemp_bern", "Bern")
+    assert list(df.columns) == ao.STANDARD_COLUMNS
+    assert len(df) == 2 and df["t_air_c"].max() == 21.5
+    assert df["station_id"].iloc[0] == "CHE_BRN_log_45" and np.isnan(df["elevation_m"].iloc[0])
+    assert df["lon"].iloc[0] == pytest.approx(7.4474)
+
+
+def test_bern_and_freiburg_are_registered_with_their_weather():
+    assert ao.SOURCES["fairurbtemp_bern"].weather_station == "BER"
+    fr = ao.SOURCES["fairurbtemp_freiburg"]
+    assert fr.weather_loader is ao.load_dwd_weather and fr.interval_min == 1
+    for s in (ao.SOURCES["fairurbtemp_bern"], fr):
+        assert "CC BY 4.0" in s.meta["licence"] and "10.48620/93247" in s.meta["attribution"]
+
+
+def test_possible_sunshine_is_about_16_hours_at_midsummer_in_freiburg():
+    h = ao.possible_sunshine_h([pd.Timestamp("2023-06-21"), pd.Timestamp("2023-08-31")], 48.0)
+    assert h[0] == pytest.approx(16.0, abs=0.3) and 13.0 < h[1] < 14.0
+
+
+def test_dwd_daily_has_tmax_and_sunshine_relative_to_day_length():
+    text = ("STATIONS_ID;MESS_DATUM;QN_3;  FX;  FM;QN_4; RSK;RSKF; SDK;SHK_TAG;  NM; VPM;  PM; TMK; UPM; TXK; TNK; TGK;eor\n"
+            "       1443;20230621;   10;  14.8;   4.4;    9;  0.0;   6;   14.000;   0;   6.0;  12.2;  990.80;   16.1;   67.00;   31.3;   11.1;    7.0;eor\n"
+            "       1443;20230622;   10;  14.8;   4.4;    9;  0.0;   6;   -999;   0;   6.0;  12.2;  990.80;   16.1;   67.00;   -999;   11.1;    7.0;eor\n")
+    d = ao.parse_dwd_daily(text, 48.0)
+    first = d.loc[pd.Timestamp("2023-06-21").date()]
+    assert first["tmax_c"] == 31.3 and first["sunshine_h"] == 14.0
+    assert first["sunshine_rel"] == pytest.approx(14.0 / 16.0, abs=0.02)
+    assert d.iloc[1].isna().all()
+
+
+def test_dwd_hourly_wind_is_utc():
+    text = "STATIONS_ID;MESS_DATUM;QN_3;   F;   D;eor\n       1443;2023070100;   10;   1.4; 210;eor\n       1443;2023070101;   10;-999; 210;eor\n"
+    h = ao.parse_dwd_hourly_wind(text)
+    assert h["timestamp_utc"].iloc[0] == pd.Timestamp("2023-07-01T00:00:00Z")
+    assert h["wind_ms"].iloc[0] == 1.4 and np.isnan(h["wind_ms"].iloc[1])
+
+
+def test_a_source_with_its_own_weather_loader_uses_it(tmp_path):
+    nights = [d.date() for d in pd.date_range("2023-06-20", periods=12)]
+    frames = []
+    for night in nights:
+        t0 = pd.Timestamp(f"{night:%Y-%m-%d}T18:00:00Z")
+        for sid, off in {"a": -1.0, "b": 1.0}.items():
+            frames.append(pd.DataFrame({"source": "toy", "city": "Toyville", "station_id": sid, "lon": 8.0, "lat": 47.0,
+                                        "elevation_m": 400.0, "timestamp_utc": pd.date_range(t0, periods=8, freq="15min"),
+                                        "t_air_c": 20 + off}))
+    obs = pd.concat(frames, ignore_index=True)
+    daily = pd.DataFrame({"tmax_c": 32.0, "sunshine_rel": 0.9, "sunshine_h": 13.0}, index=pd.Index(nights, name="date"))
+    hourly = pd.DataFrame({"timestamp_utc": pd.date_range("2023-06-20T00:00:00Z", periods=24 * 14, freq="h"), "wind_ms": 1.0})
+    called = []
+
+    def own(station, years, cache):
+        called.append(station)
+        return daily, hourly
+
+    def default(station, years, cache):
+        raise AssertionError("the default weather loader must not be used")
+
+    src = ao.Source(key="toy", city="Toyville", loader=lambda cache: obs, weather_station="01443", interval_min=15,
+                    weather_loader=own, meta={"licence": "CC0", "attribution": "t", "urls": [], "period": "2023"})
+    summary = ao.run(out=tmp_path / "out", cache=tmp_path / "c", sources={"toy": src}, weather_loader=default)
+    assert called == ["01443"]
+    assert set(summary[summary["window"] == "evening"]["station_id"]) == {"a", "b"}

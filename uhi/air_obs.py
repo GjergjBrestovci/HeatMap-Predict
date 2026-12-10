@@ -12,9 +12,14 @@ Sources (open, no account, no key):
     Zurich      UGZ / meteoblue street network, 15-min, ~90 stations, 2019-2026 (CC0).
     Winterthur  city MeteoHelix network, 10-min, ~25 stations, 2023-2026 (raw data,
                 so QC is done here: gross range, flatliners, spatial outliers).
+    Bern        University of Bern logger network, 10-min, ~55 stations, 2019-2022, from the
+    Freiburg    FAIRUrbTemp compilation (CC BY 4.0, Amini et al.); University of Freiburg
+                street-light network, 1-min, ~40 stations, 2022-2023, same compilation. Its
+                QC version is used (values that failed its seven checks are NA there).
     Weather     MeteoSwiss open data (CC BY 4.0): Zurich/Fluntern (SMA) for Zurich;
                 Aadorf/Taenikon (TAE, about 13 km from Winterthur, has Tmax, sunshine
-                and wind) for Winterthur.
+                and wind) for Winterthur; Bern/Zollikofen (BER) for Bern. DWD open data
+                (CC BY 4.0) for Freiburg: station 1443 Freiburg, inside the network.
 
 Night selection (named constants below): daily Tmax >= TMAX_DEFAULT_C on the day the
 evening belongs to (for 02-04, the day before), mean wind <= CALM_WIND_MS over the window,
@@ -96,6 +101,16 @@ CATALOGUE_URL = "https://www.web.statistik.zh.ch/ogd/daten/zhweb.json"
 WINTERTHUR_ID = "2142@stadt-winterthur"
 WINTERTHUR_YEARS = range(2023, 2027)  # the network started in November 2022: no summer in 2022
 SMN_BASE = "https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn"
+# FAIRUrbTemp (Amini et al. 2026, Sci. Data, doi:10.1038/s41597-026-06804-4; data doi:10.48620/93247,
+# CC BY 4.0). The figshare mirror serves the same files without the BORIS portal's browser check.
+FIGSHARE_FILE = "https://ndownloader.figshare.com/files/{}"
+FAIRURBTEMP_FILES = {"bern": 57457048, "freiburg": 57457066}  # QualityControl..._SEF_output.zip
+FAIRURBTEMP_DOI = "https://doi.org/10.48620/93247"
+FAIRURBTEMP_CITATION = ("Amini, S. et al. (2026): Comprehensive compilation and quality assessment of street-level "
+                        "urban air temperature measurements across European networks. Scientific Data, "
+                        "doi:10.1038/s41597-026-06804-4; dataset doi:10.48620/93247 (CC BY 4.0)")
+SEF_HEADER_LINES = 12  # "SEF 1.0.0" ... "Meta"; the column names follow
+DWD_BASE = "https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate"
 
 DOWNLOADED: list[tuple[str, int]] = []  # (url, bytes) of this process, for reporting
 
@@ -255,6 +270,76 @@ def load_winterthur(cache: Path) -> pd.DataFrame:
     return qc_raw_sensors(pd.concat(parts, ignore_index=True))
 
 
+def parse_sef(fh) -> tuple[dict, pd.DataFrame]:
+    """One Station Exchange Format file (text handle): its header and (timestamp_utc, t_air_c), summer only.
+
+    The time columns of FAIRUrbTemp's files are UTC (the local time is kept in the Meta column);
+    values that failed its quality control are NA and are dropped here.
+    """
+    header = {}
+    for _ in range(SEF_HEADER_LINES):
+        key, _, value = fh.readline().rstrip("\r\n").partition("\t")
+        header[key] = value.strip()
+    import io
+
+    # pandas may rewind a handle it is given, so the rest of the file is passed as a new one
+    df = pd.read_csv(io.StringIO(fh.read()), sep="\t", usecols=["Year", "Month", "Day", "Hour", "Minute", "Value"],
+                     na_values=["NA"], skipinitialspace=True)
+    df = df[df["Month"].isin(SUMMER_MONTHS)].dropna(subset=["Value"])
+    ts = pd.to_datetime(df[["Year", "Month", "Day", "Hour", "Minute"]]
+                        .set_axis(["year", "month", "day", "hour", "minute"], axis=1), utc=True)
+    return header, pd.DataFrame({"timestamp_utc": ts.to_numpy(), "t_air_c": df["Value"].astype(float).to_numpy()}
+                                ).assign(timestamp_utc=lambda d: pd.to_datetime(d["timestamp_utc"], utc=True))
+
+
+def _header_float(header: dict, key: str) -> float:
+    try:
+        return float(header.get(key, ""))
+    except ValueError:
+        return float("nan")
+
+
+def parse_fairurbtemp_zip(path: Path, source: str, city: str) -> pd.DataFrame:
+    """The QC files of one FAIRUrbTemp city archive as the standard table (summer, passed values only)."""
+    import io
+    import zipfile
+
+    parts = []
+    with zipfile.ZipFile(path) as zf:
+        members = [m for m in zf.namelist() if "/QC/" in m and m.endswith(".tsv")]
+        for name in sorted(members):
+            with zf.open(name) as raw:
+                header, df = parse_sef(io.TextIOWrapper(raw, encoding="utf-8", errors="replace"))
+            if df.empty:
+                continue
+            df["station_id"] = header.get("ID") or Path(name).stem
+            df["lon"], df["lat"] = _header_float(header, "Lon"), _header_float(header, "Lat")
+            df["elevation_m"] = _header_float(header, "Alt")
+            parts.append(df)
+    out = pd.concat(parts, ignore_index=True)
+    out["source"], out["city"] = source, city
+    return out[STANDARD_COLUMNS]
+
+
+def load_fairurbtemp(city_key: str, city: str, cache: Path) -> pd.DataFrame:
+    summer = cache / f"fairurbtemp_{city_key}_summer.parquet"
+    if summer.exists():
+        return pd.read_parquet(summer)
+    zpath = download(FIGSHARE_FILE.format(FAIRURBTEMP_FILES[city_key]), cache / f"fairurbtemp_{city_key}.zip")
+    out = parse_fairurbtemp_zip(zpath, f"fairurbtemp_{city_key}", city)
+    out.to_parquet(summer)
+    zpath.unlink()  # only the summer part is kept
+    return out
+
+
+def load_bern(cache: Path) -> pd.DataFrame:
+    return load_fairurbtemp("bern", "Bern", cache)
+
+
+def load_freiburg(cache: Path) -> pd.DataFrame:
+    return load_fairurbtemp("freiburg", "Freiburg", cache)
+
+
 # ---- weather -------------------------------------------------------------------------
 
 
@@ -318,6 +403,87 @@ def load_weather(station: str, years: list[int], cache: Path) -> tuple[pd.DataFr
     return pd.read_parquet(dpath), pd.read_parquet(hpath)
 
 
+DWD_STATIONS = {"01443": {"name": "Freiburg", "lat": 48.0232, "lon": 7.8343}}
+
+
+def possible_sunshine_h(dates, lat: float) -> np.ndarray:
+    """Astronomical day length (hours, sun centre 0.833 deg below the horizon) for the dates at latitude lat."""
+    doy = pd.DatetimeIndex(pd.to_datetime(list(dates))).day_of_year.to_numpy()
+    decl = np.radians(23.44) * np.sin(2 * np.pi * (284 + doy) / 365.0)
+    phi = np.radians(lat)
+    cos_w = (np.sin(np.radians(-0.833)) - np.sin(phi) * np.sin(decl)) / (np.cos(phi) * np.cos(decl))
+    return 2 * np.degrees(np.arccos(np.clip(cos_w, -1, 1))) / 15.0
+
+
+def parse_dwd_daily(text: str, lat: float) -> pd.DataFrame:
+    """DWD daily climate file (produkt_klima_tag): tmax_c (TXK), sunshine_h (SDK), sunshine_rel by day length.
+
+    DWD gives no possible sunshine duration, so the relative value is SDK over the astronomical day length
+    (MeteoSwiss's sremaxdv is relative to the possible duration as well).
+    """
+    import io
+
+    df = pd.read_csv(io.StringIO(text), sep=";", skipinitialspace=True, na_values=["-999"])
+    df.columns = [c.strip() for c in df.columns]
+    date = pd.to_datetime(df["MESS_DATUM"].astype(str), format="%Y%m%d").dt.date
+    sun_h = pd.to_numeric(df["SDK"], errors="coerce").to_numpy()
+    out = pd.DataFrame({"tmax_c": pd.to_numeric(df["TXK"], errors="coerce").to_numpy(),
+                        "sunshine_rel": sun_h / possible_sunshine_h(date, lat), "sunshine_h": sun_h},
+                       index=pd.Index(date, name="date"))
+    return out[~out.index.duplicated(keep="last")]
+
+
+def parse_dwd_hourly_wind(text: str) -> pd.DataFrame:
+    """DWD hourly wind file (produkt_ff_stunde): timestamp_utc (MESS_DATUM, UTC, end of the hour) and wind_ms (F)."""
+    import io
+
+    df = pd.read_csv(io.StringIO(text), sep=";", skipinitialspace=True, na_values=["-999"])
+    df.columns = [c.strip() for c in df.columns]
+    ts = pd.to_datetime(df["MESS_DATUM"].astype(str), format="%Y%m%d%H", utc=True)
+    return pd.DataFrame({"timestamp_utc": ts.to_numpy(), "wind_ms": pd.to_numeric(df["F"], errors="coerce").to_numpy()}
+                        ).assign(timestamp_utc=lambda d: pd.to_datetime(d["timestamp_utc"], utc=True))
+
+
+def _dwd_files(path: str, station: str, cache: Path) -> list[str]:
+    """URLs of the historical and recent zip files of one DWD station in a CDC folder."""
+    import re
+
+    urls = []
+    for part in ("historical", "recent"):
+        resp = requests.get(f"{DWD_BASE}/{path}/{part}/", timeout=120)
+        resp.raise_for_status()
+        names = sorted(set(re.findall(rf'href="([^"]*_{station}_[^"]*\.zip)"', resp.text)))
+        urls += [f"{DWD_BASE}/{path}/{part}/{n}" for n in names]
+    return urls
+
+
+def _dwd_product(url: str, cache: Path) -> str:
+    import zipfile
+
+    zpath = download(url, cache / Path(url).name)
+    with zipfile.ZipFile(zpath) as zf:
+        name = next(n for n in zf.namelist() if n.startswith("produkt"))
+        text = zf.read(name).decode("latin-1")
+    zpath.unlink()
+    return text
+
+
+def load_dwd_weather(station: str, years: list[int], cache: Path) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """(daily, hourly) of one DWD station, the same columns as `load_weather`, summer months, cached."""
+    dpath, hpath = cache / f"dwd_{station}_daily.parquet", cache / f"dwd_{station}_hourly.parquet"
+    if not (dpath.exists() and hpath.exists()):
+        lat = DWD_STATIONS[station]["lat"]
+        daily = pd.concat([parse_dwd_daily(_dwd_product(u, cache), lat) for u in _dwd_files("daily/kl", station, cache)])
+        daily = daily[~daily.index.duplicated(keep="last")].sort_index()
+        daily = daily[[d.month in SUMMER_MONTHS and d.year >= min(years) for d in daily.index]]
+        hourly = pd.concat([summer_only(parse_dwd_hourly_wind(_dwd_product(u, cache)))
+                            for u in _dwd_files("hourly/wind", station, cache)], ignore_index=True)
+        hourly = hourly[hourly["timestamp_utc"].dt.year >= min(years)].drop_duplicates("timestamp_utc", keep="last")
+        daily.to_parquet(dpath)
+        hourly.reset_index(drop=True).to_parquet(hpath)
+    return pd.read_parquet(dpath), pd.read_parquet(hpath)
+
+
 # ---- registry ------------------------------------------------------------------------
 
 
@@ -330,6 +496,7 @@ class Source:
     interval_min: int
     meta: dict = field(default_factory=dict)
     outlier_c: float | None = None  # spatial-outlier QC on window means, None = off
+    weather_loader: Callable | None = None  # None: the default (MeteoSwiss, or what `run` is given)
 
 
 def register_source(source: Source, registry: dict | None = None) -> Source:
@@ -354,14 +521,35 @@ register_source(Source(
           "attribution": "Stadt Winterthur, Fachstelle Umwelt (Stadtklimamessungen Winterthur, raw meteoblue API data)",
           "urls": [CATALOGUE_URL + " (dataset " + WINTERTHUR_ID + ")"],
           "period": "2023-2026 summers (network started 2022-11), 10-min means, own QC"}))
+register_source(Source(
+    key="fairurbtemp_bern", city="Bern", loader=load_bern, weather_station="BER", interval_min=10,
+    outlier_c=SPATIAL_OUTLIER_C,
+    meta={"licence": "CC BY 4.0 (FAIRUrbTemp)",
+          "attribution": "University of Bern (URBNET logger network, M. Gubler et al.), compiled in FAIRUrbTemp: "
+                         + FAIRURBTEMP_CITATION,
+          "urls": [FAIRURBTEMP_DOI, FIGSHARE_FILE.format(FAIRURBTEMP_FILES["bern"])],
+          "period": "2019-2022, May-September, 10-min, FAIRUrbTemp QC version"}))
+register_source(Source(
+    key="fairurbtemp_freiburg", city="Freiburg", loader=load_freiburg, weather_station="01443", interval_min=1,
+    outlier_c=SPATIAL_OUTLIER_C, weather_loader=load_dwd_weather,
+    meta={"licence": "CC BY 4.0 (FAIRUrbTemp)",
+          "attribution": "University of Freiburg, Environmental Meteorology (street-light network, A. Christen, "
+                         "M. Zeeman), compiled in FAIRUrbTemp: " + FAIRURBTEMP_CITATION,
+          "urls": [FAIRURBTEMP_DOI, FIGSHARE_FILE.format(FAIRURBTEMP_FILES["freiburg"])],
+          "period": "2022-2023, 1-min, FAIRUrbTemp QC version"}))
 
 WEATHER_NOTES = {
     "SMA": "MeteoSwiss Zuerich/Fluntern, inside the Zurich network",
     "TAE": "MeteoSwiss Aadorf/Taenikon, nearest station to Winterthur (about 13 km) with Tmax, sunshine and "
            "hourly wind; Zuerich/Kloten (KLO) is about 15 km away, Fluntern about 20 km",
+    "BER": "MeteoSwiss Bern/Zollikofen, about 5 km north of Bern's old town, at the edge of the network",
+    "01443": "DWD Freiburg (station 1443), inside the Freiburg network; sunshine relative to the astronomical "
+             "day length",
 }
-WEATHER_META = {"licence": "CC BY 4.0", "attribution": "MeteoSwiss, open government data (ogd-smn)",
-                "urls": [SMN_BASE + "/<station>/ogd-smn_<station>_{d,h}_{historical,recent}.csv"]}
+WEATHER_META = {"licence": "CC BY 4.0",
+                "attribution": "MeteoSwiss, open government data (ogd-smn); Deutscher Wetterdienst, CDC open data",
+                "urls": [SMN_BASE + "/<station>/ogd-smn_<station>_{d,h}_{historical,recent}.csv",
+                         DWD_BASE + "/{daily/kl,hourly/wind}/{historical,recent}/"]}
 
 
 # ---- windows -------------------------------------------------------------------------
@@ -490,7 +678,7 @@ def run(out: Path, cache: Path, sources: dict[str, Source] | None = None,
             log.info("%s: %d window means dropped as spatial outliers", key, before - len(wm))
         wms.append(wm)
         years = sorted(obs["timestamp_utc"].dt.year.unique().tolist())
-        daily, hourly = weather_loader(src.weather_station, years, cache)
+        daily, hourly = (src.weather_loader or weather_loader)(src.weather_station, years, cache)
         weathers[src.city] = weather_for_windows(daily, hourly, src.city)
     wm = pd.concat(wms, ignore_index=True)
     wm = wm[pd.to_datetime(wm["night"]).dt.month.isin(SUMMER_MONTHS)]
