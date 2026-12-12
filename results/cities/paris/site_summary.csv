@@ -1,0 +1,182 @@
+site,kind,size_class,area_ha,near_water,scenes,delta_median_c,delta_q25_c,delta_q75_c,lst_median_c,ndvi
+Champ-de-Mars,park,medium,28.17,False,16,-8.2,-8.51,-7.66,33.84,0.49
+Cité Universitaire - Parc Est,park,medium,26.18,False,16,-5.1,-5.5,-4.67,36.81,0.51
+Parc des Buttes-Chaumont,park,medium,25.15,True,16,-11.07,-11.87,-10.64,30.21,0.73
+Parc des Beaumonts,park,medium,24.17,False,15,-10.71,-11.41,-10.48,30.9,0.79
+Jardin des Plantes,park,medium,22.58,True,16,-8.8,-9.01,-8.47,32.97,0.54
+Jardin des Tuileries,park,medium,21.94,True,16,-8.49,-8.9,-7.61,33.58,0.46
+Jardin du Luxembourg,park,medium,21.77,False,16,-9.05,-9.66,-8.33,32.87,0.61
+Parc de l'île Saint-Germain,park,medium,20.05,True,16,-9.99,-10.61,-9.43,32.14,0.73
+Parc Suzanne Lenglen,park,medium,18.52,False,16,-2.81,-3.54,-2.5,39.06,0.6
+Parc Départemental des Hautes Bruyères,park,medium,17.86,False,16,-7.93,-8.56,-6.47,34.34,0.63
+Parc de Bercy,park,medium,14.35,True,16,-9.13,-9.55,-8.44,32.85,0.65
+Jardin du Ranelagh,park,medium,12.33,False,15,-9.72,-10.54,-9.19,31.72,0.72
+Grand Parc des Docks de Saint-Ouen,park,medium,9.98,True,16,-6.83,-7.62,-6.4,35.0,0.48
+Parc André Citroën,park,medium,9.38,True,14,-8.25,-8.55,-7.96,33.84,0.56
+park 140402148,park,medium,9.15,False,16,-10.63,-11.05,-9.65,31.18,0.77
+Parc du Coteau de Bièvre,park,medium,8.92,False,16,-5.17,-5.93,-4.54,36.75,0.57
+Cité Universitaire - Parc Ouest,park,medium,7.47,False,16,-4.15,-4.47,-3.81,38.14,0.45
+Parc Georges Brassens,park,medium,7.31,False,16,-8.11,-9.0,-7.6,33.53,0.59
+Jardin des serres d’Auteuil,park,medium,7.05,False,16,-7.32,-7.78,-7.0,34.73,0.55
+Parc Kellermann,park,medium,6.53,False,16,-6.65,-7.05,-6.38,34.94,0.6
+Parc de Ladoucette,park,medium,6.46,False,16,-8.24,-8.75,-7.3,34.05,0.7
+park 141042414,park,medium,5.31,True,15,-11.35,-12.33,-10.46,30.59,0.7
+Parc Frédéric Pic,park,medium,5.04,False,16,-7.23,-7.57,-6.42,35.12,0.69
+Parc des Impressionnistes,park,medium,4.78,False,16,-6.36,-6.84,-5.48,35.98,0.58
+Parc de la Butte du Chapeau Rouge,park,medium,4.71,False,16,-8.09,-9.04,-7.68,33.4,0.66
+Parc Henri Barbusse,park,medium,4.31,False,16,-6.85,-7.35,-6.66,35.0,0.63
+Espaces Verts des Courtillères,park,medium,4.15,False,16,-5.29,-5.93,-4.76,36.84,0.55
+Parc Lebaudy,park,medium,4.11,True,16,-12.66,-13.42,-12.01,29.79,0.77
+Parc de Choisy,park,medium,3.98,False,16,-6.81,-7.17,-6.39,34.93,0.59
+Parc de Bécon,park,medium,3.96,True,16,-7.57,-7.95,-7.34,34.33,0.61
+Tir aux Pigeons,park,medium,3.95,True,15,-9.28,-10.03,-8.49,33.54,0.45
+Parc des Sports,park,medium,3.88,False,16,-4.54,-5.74,-3.82,37.78,0.62
+Jardin Nelson Mandela,park,medium,3.82,False,16,-6.3,-6.96,-5.83,35.48,0.47
+Parc de la Planchette,park,medium,3.6,False,16,-6.86,-7.62,-6.71,34.99,0.61
+Bois de Charonne,park,medium,3.44,False,16,-5.23,-5.38,-4.59,36.88,0.54
+Parc François Mitterrand,park,medium,3.43,False,16,-6.77,-7.53,-6.22,35.17,0.73
+Square René Le Gall,park,medium,3.42,False,16,-6.52,-7.11,-6.01,35.02,0.64
+Parc Robinson,park,medium,3.27,True,16,-9.82,-10.66,-9.41,32.46,0.72
+Parc Henri Barbusse #2,park,medium,3.24,False,16,-10.83,-11.42,-10.04,30.99,0.78
+Parc Frédéric Joliot Curie,park,medium,3.2,False,16,-5.95,-6.37,-5.28,36.09,0.68
+park 86805798,park,medium,3.1,False,16,-8.19,-8.67,-7.16,33.97,0.5
+Parc de Belleville,park,medium,3.09,False,16,-8.29,-8.76,-7.78,33.49,0.72
+Parc Dupeyroux,park,medium,3.08,False,15,-8.97,-9.47,-8.52,32.13,0.77
+Parc du domaine de Château Gaillard,park,medium,3.07,True,15,-8.71,-9.64,-8.34,32.43,0.66
+Square Emmanuel Fleury,park,small,2.96,False,16,-7.69,-8.46,-6.87,34.41,0.63
+Bords de Marne,park,small,2.87,True,15,-10.58,-11.34,-10.25,30.93,0.75
+Jardin Tino Rossi - Musée de la Sculpture en Plein Air,park,small,2.86,True,16,-10.08,-10.53,-9.74,32.34,0.43
+Square du Serment de Koufra,park,small,2.76,False,16,-7.11,-7.79,-6.88,34.68,0.59
+Parc André Malraux,park,small,2.67,False,16,-6.69,-7.67,-6.05,35.45,0.65
+park 354366690,park,small,2.63,False,16,-11.13,-11.97,-10.14,30.59,0.76
+Parc Alsace,park,small,2.62,False,16,-5.21,-5.79,-4.91,36.74,0.58
+Square Lucien Brun,park,small,2.52,False,16,-3.12,-3.51,-2.8,38.85,0.6
+Parc Josette et Maurice Audin,park,small,2.52,False,16,-6.64,-7.25,-6.31,34.9,0.7
+Bords de Marne #2,park,small,2.49,True,15,-10.7,-11.52,-10.46,30.79,0.75
+Parc Roger Salengro,park,small,2.47,False,16,-7.3,-7.83,-6.65,34.52,0.6
+park 960837653,park,small,2.46,False,16,-11.18,-11.7,-10.01,30.41,0.78
+Parc Saint-Jean-Paul II,park,small,2.44,False,16,-8.01,-8.43,-7.66,33.78,0.76
+park 86805801,park,small,2.4,False,16,-9.77,-10.68,-9.2,32.8,0.58
+Parc de la Folie Saint-James,park,small,2.4,False,16,-7.35,-8.1,-6.87,34.71,0.57
+Jardin Atlantique,park,small,2.39,False,16,-6.63,-6.97,-6.3,35.23,0.52
+Promenade des petits bois,park,small,2.37,False,16,-5.25,-5.43,-5.14,36.91,0.63
+Square Séverine,park,small,2.36,False,16,-7.71,-7.96,-7.02,34.4,0.59
+Parc Sainte-Périne,park,small,2.32,False,14,-8.44,-8.86,-8.2,33.76,0.61
+park 667697819,park,small,2.26,False,16,-6.45,-6.79,-6.19,35.66,0.46
+Parc du 8 mai 1945,park,small,2.25,False,16,-7.17,-7.59,-6.59,34.59,0.75
+Parc Richelieu,park,small,2.24,False,16,-8.64,-9.16,-8.06,32.91,0.74
+Parc du Vert-de-Maisons,park,small,2.17,False,15,-6.61,-7.5,-6.35,34.44,0.68
+Square Louise Michel,park,small,2.17,False,16,-5.13,-5.64,-4.54,36.82,0.55
+park 24150532,park,small,2.16,False,16,-4.19,-4.52,-3.68,37.71,0.5
+Parc des Bruyères,park,small,2.15,False,16,-7.78,-8.25,-7.13,34.37,0.63
+Parc du Coteau - Marcel Rosette,park,small,2.12,False,16,-6.61,-7.07,-5.92,35.49,0.65
+Petite Ceinture du 18e,park,small,2.12,False,16,-4.36,-4.5,-4.13,38.02,0.45
+park 1387842605,park,small,2.11,False,16,-2.81,-3.17,-2.28,39.07,0.58
+Jardin du Palais Royal,park,small,2.1,False,16,-5.25,-5.56,-5.08,37.07,0.47
+Parc de la Bergère,park,small,2.09,False,16,-7.81,-8.3,-6.51,34.31,0.69
+Parc François Mitterrand #2,park,small,1.98,False,16,-6.54,-7.01,-5.86,35.74,0.63
+Promenade du Fort,park,small,1.95,False,16,-7.66,-8.35,-6.68,34.45,0.73
+La Petite Ceinture du 14e,park,small,1.95,False,16,-6.01,-6.18,-5.65,36.36,0.58
+Parc Stalingrad,park,small,1.92,False,16,-3.79,-4.13,-3.54,38.07,0.53
+Allée des Cygnes,park,small,1.92,True,15,-12.38,-13.55,-11.14,29.93,0.51
+Jardin Villemin - Mahsa Jîna Amini,park,small,1.89,True,16,-6.35,-6.73,-5.87,35.52,0.59
+park 432864798,park,small,1.87,False,16,-1.44,-1.94,-0.61,40.86,0.42
+La Petite Ceinture du 15e,park,small,1.87,False,16,-6.09,-6.4,-5.7,36.08,0.56
+Square Stalingrad,park,small,1.86,False,16,-5.15,-5.59,-4.46,36.92,0.59
+park 36911849,park,small,1.85,False,15,-3.02,-3.57,-2.69,38.75,0.44
+Parc Henri Matisse,park,small,1.75,False,15,-5.92,-6.32,-5.53,35.86,0.7
+Mail François Mitterrand (parc PVC),park,small,1.72,False,16,-6.5,-7.58,-5.86,35.52,0.62
+Parc des Bruyères #2,park,small,1.71,False,16,-8.08,-8.42,-7.31,34.04,0.52
+Parc Rodin,park,small,1.7,False,16,-8.37,-9.04,-7.92,33.38,0.74
+Parc des Bordières,park,small,1.7,False,15,-6.02,-6.82,-5.8,34.95,0.63
+Square des Batignolles,park,small,1.68,False,16,-6.36,-6.59,-6.12,35.54,0.68
+La Coulée Verte,park,small,1.68,False,16,-6.48,-7.01,-5.7,35.35,0.67
+Square du Maréchal Joffre,park,small,1.63,False,16,-5.41,-5.94,-4.97,36.82,0.51
+Parc Sainte-Barbe,park,small,1.61,False,16,-5.89,-6.78,-5.25,36.04,0.71
+Promenade Amália Rodrigues,park,small,1.61,False,16,-7.0,-7.39,-6.56,34.93,0.55
+Parc de l'Île de la Jatte,park,small,1.58,True,16,-12.12,-12.57,-11.73,30.31,0.69
+park 1056183133,park,small,1.57,False,15,-6.11,-7.17,-5.67,35.13,0.53
+Parc Philippe Pinel,park,small,1.56,False,16,-4.89,-5.07,-4.62,37.34,0.63
+Jardin des Buttes,park,small,1.56,False,16,-7.57,-8.26,-7.17,33.88,0.74
+Jardin Eugénie Djendi,park,small,1.56,False,16,-7.22,-7.53,-6.75,34.77,0.61
+Square Léon-Frapié,park,small,1.53,False,16,-7.16,-7.77,-6.54,35.05,0.59
+park 103196839,park,small,1.52,False,16,-5.5,-5.89,-5.06,36.73,0.54
+Jardins du Val-de-Grâce,park,small,1.51,False,16,-5.15,-5.86,-4.69,36.9,0.57
+Square de la Roquette,park,small,1.51,False,16,-5.85,-6.22,-5.28,36.05,0.53
+Parc de la Maison Blanche,park,small,1.51,False,16,-7.03,-7.41,-6.67,34.95,0.59
+Square du Clos Feuquières,park,small,1.5,False,16,-6.44,-6.97,-5.85,35.5,0.57
+Parc Diderot,park,small,1.5,False,16,-4.53,-4.98,-4.17,37.58,0.37
+park 599324222,park,small,1.5,False,16,-3.31,-3.68,-2.85,38.77,0.5
+Jardin Serge Gainsbourg,park,small,1.48,False,16,-5.8,-6.46,-5.41,35.94,0.62
+Jardin Hans et Sophie Scholl,park,small,1.48,False,16,-5.09,-5.85,-4.78,36.59,0.3
+Jardin panoramique du Coteau,park,small,1.45,False,16,-6.14,-7.29,-5.79,35.43,0.64
+Île au cointre,park,small,1.44,True,16,-8.29,-9.06,-7.35,34.2,0.54
+Square Samuel de Champlain,park,small,1.44,False,16,-9.27,-10.02,-8.46,32.68,0.78
+park 125621117,park,small,1.44,False,16,-6.38,-6.63,-5.88,35.35,0.72
+Allées Missak-Manouchian,park,small,1.43,False,16,-4.0,-4.91,-3.78,38.09,0.56
+park 231632381,park,small,1.43,False,16,-4.49,-4.88,-4.19,37.75,0.42
+Jardin de Reuilly - Paul-Pernin,park,small,1.42,False,16,-6.58,-7.11,-6.38,35.34,0.63
+Jardin de l'Arsenal,park,small,1.41,True,16,-7.32,-7.97,-6.68,34.48,0.43
+park 23843135,park,small,1.41,False,16,-1.48,-2.44,-1.16,40.83,0.43
+Square Diderot,park,small,1.39,False,16,-3.61,-4.03,-3.28,38.54,0.49
+park 103196793,park,small,1.38,False,16,-4.73,-5.28,-4.31,36.96,0.56
+Parc du château de Réghat,park,small,1.38,False,14,-6.27,-6.82,-5.69,35.71,0.74
+Parc de Passy,park,small,1.37,True,15,-7.44,-8.11,-7.18,34.62,0.55
+Parc Aretha Franklin,park,small,1.35,False,15,-3.1,-5.16,1.27,40.79,0.34
+Jardin d'immeubles Albert-Bartholomé,park,small,1.31,False,16,-2.65,-3.38,-1.7,39.44,0.62
+Square Sarah Bernhardt,park,small,1.29,False,16,-5.95,-6.25,-5.62,36.01,0.46
+Parc Paul Vaillant-Couturier,park,small,1.29,False,16,-5.47,-6.07,-5.11,36.75,0.66
+Square Léon-Serpollet,park,small,1.27,False,16,-6.74,-7.1,-6.51,35.4,0.53
+Berges de la Seine,park,small,1.26,True,16,-8.84,-9.63,-7.77,33.86,0.44
+Parc Émile Zola,park,small,1.26,False,16,-6.34,-6.56,-5.63,35.71,0.71
+Jardin du Moulin de la Pointe - Paul Quilès,park,small,1.25,False,16,-6.59,-6.92,-6.49,34.87,0.59
+Parc Pablo Neruda,park,small,1.23,False,16,-5.6,-5.82,-5.25,36.12,0.59
+Parc Léon Salagnac,park,small,1.23,False,16,-5.96,-6.35,-5.44,36.12,0.56
+Parc municipal Lucie-Aubrac,park,small,1.23,False,16,-5.05,-5.31,-4.76,36.88,0.6
+Square Maréchal Leclerc,park,small,1.23,False,16,-5.32,-5.63,-4.75,37.0,0.6
+Jardin sur le toit,park,small,1.22,False,16,-4.23,-4.84,-3.15,38.7,0.44
+park 822687542,park,small,1.22,False,16,-5.78,-6.46,-5.56,36.15,0.69
+Parc de l'Alsacienne,park,small,1.22,False,15,-6.65,-7.05,-6.36,34.89,0.69
+park 103208071,park,small,1.21,True,16,-5.65,-6.12,-5.15,36.81,0.53
+Square du Docteur Calmette,park,small,1.21,False,16,-6.48,-7.24,-5.98,35.19,0.61
+Parc des Hannetons,park,small,1.2,False,15,-5.07,-5.77,-4.49,36.29,0.7
+Parc Diderot #2,park,small,1.2,False,16,-6.32,-7.08,-6.09,35.7,0.6
+Jardin de la Cour d'Honneur,park,small,1.19,False,16,-4.07,-4.41,-3.55,38.3,0.6
+Jardin de l'Intendant,park,small,1.19,False,16,-4.62,-5.18,-3.85,37.36,0.45
+Parc Mozart,park,small,1.16,False,16,-4.6,-4.82,-4.04,37.29,0.53
+park 103196825,park,small,1.15,False,16,-6.73,-7.28,-6.42,34.75,0.65
+Parc des Couronnes,park,small,1.15,False,16,-5.0,-5.33,-4.48,37.04,0.66
+Parc Youri Gagarine,park,small,1.14,False,16,-6.14,-6.63,-5.63,35.93,0.51
+Parc des Prairies du Fort,park,small,1.13,False,16,-5.79,-6.68,-5.41,35.67,0.63
+Esplanade Gaston Monnerville,park,small,1.11,False,16,-7.68,-8.11,-6.85,34.38,0.61
+Square Schnarbach,park,small,1.1,False,16,-6.74,-7.48,-6.43,34.73,0.67
+park 145066523,park,small,1.1,False,15,-4.23,-5.42,-3.63,37.52,0.64
+Square Jean XXIII,park,small,1.1,True,16,-8.95,-9.35,-8.51,33.58,0.46
+Forêt linéaire Nord,park,small,1.08,True,16,-7.2,-7.93,-6.55,34.6,0.56
+Square Sainte-Odile,park,small,1.08,False,16,-7.14,-8.41,-6.74,34.32,0.65
+Square Rachel Carson,park,small,1.07,False,16,-5.57,-5.82,-5.21,36.6,0.46
+Jardin des Grands-Explorateurs Marco Polo et Robert Cavelier-de-la-Salle,park,small,1.06,False,16,-6.5,-6.77,-6.18,35.74,0.54
+Jardin de la Poterne-des-Peupliers,park,small,1.06,False,16,-6.06,-6.33,-5.61,35.86,0.52
+park 343690810,park,small,1.05,False,16,-5.86,-6.38,-4.64,36.58,0.62
+Parc Le Temps des Cerises,park,small,1.05,False,16,-5.96,-6.56,-5.37,36.18,0.58
+Parc Jean-Loup Metton,park,small,1.05,False,16,-6.53,-6.69,-6.14,35.58,0.46
+Parc de Conflans,park,small,1.05,False,16,-4.08,-4.73,-3.8,37.28,0.54
+park 125629919,park,small,1.04,False,16,-5.99,-6.49,-5.63,35.88,0.77
+Square du 19 Mars 1962,park,small,1.04,False,16,-7.09,-7.82,-6.89,34.52,0.69
+park 1056182244,park,small,1.04,False,15,-5.08,-5.76,-4.39,36.33,0.6
+park 103208076,park,small,1.03,False,16,-6.08,-6.62,-5.46,35.96,0.54
+Jardin Pablo Picasso,park,small,1.01,False,16,-4.95,-5.65,-4.58,36.78,0.63
+Square Erik Satie,park,small,1.01,False,16,-5.52,-6.12,-5.11,36.65,0.66
+Square Claude Bernard,park,small,1.01,False,16,-6.98,-7.55,-6.72,34.95,0.73
+industrial 1,sealed,industrial,34.88,True,16,-0.33,-0.44,-0.04,42.05,0.17
+industrial 2,sealed,industrial,28.61,False,16,0.0,-0.12,0.52,42.13,0.21
+industrial 3,sealed,industrial,19.81,True,16,2.59,2.45,3.14,44.63,0.16
+retail 1,sealed,retail,14.32,False,16,-1.81,-1.92,-1.51,40.17,0.21
+retail 2,sealed,retail,9.89,False,16,4.81,4.26,5.48,47.7,0.2
+retail 3,sealed,retail,6.39,False,16,3.33,2.4,3.69,45.5,0.21
+commercial 1,sealed,commercial,48.33,False,16,-0.33,-0.38,0.02,42.04,0.22
+commercial 2,sealed,commercial,26.71,False,16,0.56,0.1,0.94,42.76,0.18
+commercial 3,sealed,commercial,23.09,False,16,-4.76,-5.3,-4.4,37.38,0.34
+railway 1,sealed,railway,88.17,True,16,-0.85,-1.2,-0.47,41.23,0.17
+railway 2,sealed,railway,48.23,False,16,-0.73,-0.98,-0.52,41.53,0.2
+railway 3,sealed,railway,24.11,False,16,-2.57,-2.68,-2.14,39.52,0.12

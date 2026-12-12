@@ -1,0 +1,59 @@
+site,kind,size_class,area_ha,near_water,scenes,delta_median_c,delta_q25_c,delta_q75_c,lst_median_c,ndvi
+Nyckelviken,park,medium,8.32,True,27,-8.48,-9.19,-7.72,26.95,0.75
+Enskedeparken,park,medium,8.15,False,29,-6.9,-7.56,-6.38,27.85,0.77
+Turingeparken,park,medium,5.71,False,29,-4.82,-5.28,-4.02,30.39,0.66
+Klisätra ängar,park,medium,5.02,True,26,-9.83,-10.57,-8.29,25.62,0.81
+Kolerakyrkogården,park,medium,4.24,False,29,-5.24,-5.81,-4.57,29.71,0.74
+park 242726496,park,medium,3.86,True,28,-6.76,-7.89,-6.06,28.54,0.75
+Fredhällsparken,park,medium,3.86,False,29,-2.65,-3.29,-2.3,32.22,0.64
+Kristinebergs slottspark,park,medium,3.47,False,29,-0.91,-1.56,-0.85,33.96,0.63
+Lekparken,park,medium,3.45,False,28,-5.11,-5.34,-4.47,30.04,0.72
+Olympiaplan,park,medium,3.4,False,29,-5.66,-6.37,-4.83,29.33,0.73
+Stamparken,park,medium,3.3,False,29,-2.04,-2.47,-1.54,33.41,0.58
+Grynkvarnsparken,park,medium,3.17,False,29,-5.98,-6.36,-5.3,28.92,0.69
+Bandängsparken,park,medium,3.16,False,29,-5.17,-5.76,-4.66,29.75,0.67
+park 242722565,park,medium,3.14,True,27,-8.87,-9.79,-7.87,26.59,0.8
+Gubbängsparken,park,medium,3.05,False,29,-5.94,-6.42,-4.97,29.2,0.7
+Margaretaparken,park,medium,3.04,False,29,-5.98,-6.63,-5.15,29.27,0.69
+Steningeparken,park,medium,3.03,False,29,-4.94,-5.61,-4.1,29.95,0.71
+Lindeparken,park,medium,3.03,False,29,-4.88,-5.16,-3.99,30.32,0.71
+park 118449868,park,small,2.96,False,26,-5.27,-6.41,-4.05,30.42,0.73
+park 46934907,park,small,2.85,True,28,-8.35,-9.01,-7.74,26.52,0.72
+Blåsutparken,park,small,2.85,False,29,-2.46,-2.99,-2.03,32.28,0.63
+park 32857596,park,small,2.76,True,29,-4.79,-5.52,-3.83,30.42,0.69
+park 242726500,park,small,2.75,True,28,-5.0,-6.37,-4.32,30.31,0.74
+park 624108480,park,small,2.62,False,29,-2.08,-2.53,-1.41,33.03,0.68
+Sjukhusparken,park,small,2.32,False,28,-1.26,-1.69,-1.08,33.93,0.62
+Rudsjöparken,park,small,2.24,False,28,-5.8,-6.34,-4.88,29.95,0.64
+Kristinebergsparken,park,small,2.21,True,29,-2.3,-2.89,-1.84,32.51,0.7
+Tussmöteparken,park,small,2.14,False,29,-4.26,-4.92,-3.56,31.09,0.61
+park 24390495,park,small,2.11,False,29,-5.09,-5.51,-4.61,29.79,0.73
+park 83526469,park,small,2.11,False,27,-8.31,-9.04,-7.32,27.76,0.81
+Kristinebergs strandpark,park,small,2.04,True,29,-1.52,-1.96,-0.98,33.26,0.57
+Storskogsparken,park,small,2.03,False,27,-5.23,-5.68,-4.76,30.01,0.68
+Örby slottspark,park,small,1.97,False,27,-4.49,-4.69,-3.8,31.23,0.65
+Farfarstäppan,park,small,1.74,False,29,-4.37,-4.64,-4.19,30.2,0.63
+park 166391454,park,small,1.7,False,28,-4.29,-4.71,-3.64,31.38,0.73
+park 738936859,park,small,1.68,False,28,-4.19,-4.48,-3.71,30.91,0.68
+Dalenparken,park,small,1.64,False,29,-3.53,-3.65,-2.85,31.74,0.62
+Artur Lundkvists park,park,small,1.55,False,27,-4.45,-4.71,-3.62,30.97,0.65
+park 110784600,park,small,1.54,False,29,-3.53,-4.07,-3.24,31.44,0.69
+Vättersparken,park,small,1.51,False,29,-5.46,-5.6,-4.85,29.84,0.58
+Kärrtorpsparken,park,small,1.43,False,29,-4.48,-4.92,-3.67,30.96,0.74
+Fågelkärrsberget,park,small,1.42,False,28,-5.77,-6.08,-5.07,29.69,0.62
+Häradsdomaren,park,small,1.41,False,29,-3.53,-3.89,-2.89,31.73,0.69
+Skarpnäcksparken,park,small,1.38,False,29,-2.84,-3.39,-2.49,32.86,0.51
+park 157428863,park,small,1.35,False,27,-4.61,-4.88,-4.02,30.85,0.63
+park 388575111,park,small,1.33,True,29,-6.28,-6.8,-6.0,28.32,0.71
+Norra Stationsparken,park,small,1.18,False,28,-1.78,-2.49,-1.03,33.58,0.12
+Bergtorpskärret,park,small,1.09,False,29,-3.78,-4.63,-3.37,31.25,0.54
+Aspvirket,park,small,1.08,False,28,-4.66,-5.14,-4.23,30.61,0.68
+Dinosaurieparken,park,small,1.06,True,28,-6.89,-7.53,-6.34,27.96,0.66
+park 245183995,park,small,1.04,False,29,-4.37,-4.93,-3.91,30.68,0.58
+industrial 1,sealed,industrial,27.42,False,29,0.63,0.23,1.97,35.57,0.15
+industrial 2,sealed,industrial,20.12,False,29,2.52,2.19,2.85,36.65,0.19
+industrial 3,sealed,industrial,8.34,False,29,0.37,-0.02,0.65,35.42,0.22
+retail 1,sealed,retail,5.23,False,29,0.19,-0.33,0.56,34.51,0.18
+commercial 1,sealed,commercial,5.89,True,29,0.28,-0.3,0.46,34.77,0.16
+commercial 2,sealed,commercial,5.43,False,29,-1.29,-1.7,-1.16,32.71,0.22
+railway 1,sealed,railway,7.88,False,29,-2.52,-2.86,-2.16,32.5,0.46

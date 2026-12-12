@@ -1,0 +1,61 @@
+site,kind,size_class,near_water,cells,observed_c,predicted_c,observed_delta_c,predicted_delta_c
+葵涌公園 Kwai Chung Park,park,medium,True,35,3.337,2.277,-0.557,-1.165
+九龍仔公園 Kowloon Tsai Park,park,medium,False,29,5.13,3.049,1.236,-0.393
+維多利亞公園 Victoria Park,park,medium,True,23,3.329,3.545,-0.566,0.103
+荔枝角公園 Lai Chi Kok Park,park,medium,False,24,3.84,2.941,-0.054,-0.501
+城門谷公園 Shing Mun Valley Park,park,medium,False,20,2.596,1.802,-1.298,-1.639
+都會公園 Metro Park,park,medium,True,20,2.619,3.282,-1.275,-0.159
+九龍公園 Kowloon Park,park,medium,False,15,2.788,2.244,-1.107,-1.198
+圓洲角公園 Yuen Chau Kok Park,park,medium,True,18,-0.553,0.188,-4.447,-3.254
+中葵涌公園 Central Kwai Chung Park,park,medium,False,13,-0.285,0.323,-4.18,-3.119
+蒲崗村道公園 Po Kong Village Road Park,park,medium,False,12,5.292,3.225,1.397,-0.217
+摩士三號公園 Morse Park No. 3,park,medium,False,10,5.661,3.431,1.766,-0.011
+石硤尾公園 Shek Kip Mei Park,park,medium,False,13,4.91,2.81,1.016,-0.631
+沙田公園 Sha Tin Park,park,medium,True,9,1.602,1.385,-2.292,-2.057
+香港公園 Hong Kong Park,park,medium,False,9,0.86,0.844,-3.034,-2.598
+青衣公園 Tsing Yi Park,park,medium,False,10,2.09,2.475,-1.804,-0.967
+獅子山公園 Lion Rock Park,park,medium,False,9,0.949,1.274,-2.946,-2.168
+香港抗戰及海防博物館 Hong Kong Museum of the War of Resistance and Coastal Defence,park,medium,True,9,0.049,-0.353,-3.845,-3.795
+青衣海濱公園 Tsing Yi Promenade,park,medium,True,8,2.628,2.158,-1.266,-1.284
+中山紀念公園 Sun Yat Sen Memorial Park,park,medium,True,7,2.824,3.222,-1.07,-0.219
+佐敦谷公園 Jordan Valley Park,park,medium,False,8,2.785,0.754,-1.109,-2.688
+中西區海濱長廊－中環段 Central and Western District Promenade – Central Section,park,medium,True,7,2.789,2.8,-1.106,-0.642
+青衣東北公園 Tsing Yi Northeast Park,park,medium,True,7,3.426,2.571,-0.468,-0.871
+藍田公園 Lam Tin Park,park,medium,False,8,-1.499,-1.401,-5.393,-4.843
+黃泥涌水塘花園 Wong Nai Chung Reservoir Park,park,medium,True,6,-3.405,-2.377,-7.299,-5.819
+山頂公園 Victoria Peak Garden,park,medium,False,6,-3.545,-3.379,-7.439,-6.821
+深水埗公園 Sham Shui Po Park,park,medium,True,4,3.007,3.507,-0.888,0.065
+觀塘海濱花園 Kwun Tong Promenade,park,medium,True,7,3.067,2.773,-0.828,-0.669
+通州街公園 Tung Chau Street Park,park,medium,False,8,2.013,3.214,-1.881,-0.228
+荃灣海濱公園 Tsuen Wan Riviera Park,park,medium,True,6,0.65,2.668,-3.244,-0.773
+彩虹道遊樂場 Choi Hung Road Playground,park,medium,False,6,2.628,3.448,-1.266,0.007
+櫻桃街公園 Cherry Street Park,park,medium,False,4,2.431,3.192,-1.464,-0.249
+摩士四號公園 Morse Park No. 4,park,medium,False,4,4.034,2.565,0.14,-0.877
+海心公園 Hoi Sham Park,park,medium,True,6,3.198,1.371,-0.696,-2.071
+花墟公園 Fa Hui Park,park,medium,False,5,4.274,4.154,0.38,0.712
+顯田遊樂場 Hin Tin Playground,park,medium,False,5,2.879,2.453,-1.016,-0.988
+啓德郵輪碼頭公園 Kai Tak Cruise Terminal Park,park,small,True,4,3.257,1.768,-0.637,-1.673
+麗港公園 Laguna Park,park,small,True,4,2.759,2.879,-1.135,-0.563
+車公廟路遊樂場 Che Kung Miu Road Playground,park,small,False,3,2.019,2.638,-1.875,-0.804
+東何文田配水庫遊樂場 Ho Man Tin East Service Reservoir Playground,park,small,False,3,3.792,3.03,-0.103,-0.412
+鑽石山活水公園 Diamond Hill Water Feature Park,park,small,False,4,1.81,3.974,-2.085,0.532
+樂富遊樂場 Lok Fu Recreation Ground,park,small,False,4,5.085,3.833,1.191,0.391
+聯合道公園 Junction Road Park,park,small,False,4,4.453,3.71,0.559,0.269
+石硤尾配水庫遊樂場 Shek Kip Mei Service Reservoir Playground,park,small,False,4,4.241,4.667,0.346,1.225
+高山道公園 Ko Shan Road Park,park,small,False,4,2.766,2.652,-1.128,-0.79
+源禾遊樂場 Yuen Wo Playground,park,small,True,3,3.83,3.077,-0.064,-0.365
+數碼港海濱公園 Cyberport Waterfront Park,park,small,True,3,-0.033,0.551,-3.928,-2.891
+坪石遊樂場 Ping Shek Playground,park,small,False,4,2.364,3.064,-1.531,-0.378
+和黃公園 Hutchison Park,park,small,False,3,2.949,2.401,-0.945,-1.041
+青衣西路公園 Tsing Yi Road West Park,park,small,False,3,0.786,0.068,-3.109,-3.374
+土瓜灣遊樂場 To Kwa Wan Recreation Ground,park,small,False,3,5.137,4.422,1.242,0.98
+苗圃公園 Nursery Park,park,small,True,3,2.751,0.505,-1.143,-2.937
+三家村遊樂場 Sam Ka Tsuen Recreation Ground,park,small,False,4,4.106,3.171,0.211,-0.271
+佐敦谷遊樂場 Jordan Valley Playground,park,small,False,3,2.79,1.165,-1.105,-2.276
+順利邨公園 Shun Lee Tsuen Park,park,small,False,3,5.328,1.906,1.433,-1.535
+馬仔坑遊樂場 Ma Chai Hang Recreation Ground,park,small,False,3,3.536,3.055,-0.358,-0.386
+環翠邨公園 Wan Tsui Estate Park,park,small,False,3,-0.501,0.884,-4.396,-2.557
+九龍灣遊樂場 Kowloon Bay Playground,park,small,False,3,5.523,5.471,1.629,2.029
+長沙灣遊樂場 Cheung Sha Wan Playground,park,small,False,3,3.825,4.358,-0.07,0.916
+賽馬會德華公園 Jockey Club Tak Wah Park,park,small,False,3,1.862,3.735,-2.033,0.293
+沙咀道遊樂場 Sha Tsui Road Playground,park,small,False,3,3.852,4.251,-0.042,0.809

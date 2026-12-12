@@ -288,7 +288,7 @@ def core():
     if not NODE:
         pytest.skip("Node is not installed")
     run = subprocess.run([NODE, "-e", CORE, str(SITE / "core.js"), str(SITE / "data" / "sites.geojson")],
-                         capture_output=True, text=True, timeout=60)
+                         capture_output=True, text=True, encoding="utf-8", timeout=60)
     assert run.returncode == 0, run.stderr
     return json.loads(run.stdout)
 
@@ -408,7 +408,7 @@ console.log(JSON.stringify({
 def backtest_js():
     if not NODE:
         pytest.skip("Node is not installed")
-    run = subprocess.run([NODE, "-e", BACKTEST, str(SITE / "backtest.js")], capture_output=True, text=True, timeout=60)
+    run = subprocess.run([NODE, "-e", BACKTEST, str(SITE / "backtest.js")], capture_output=True, text=True, encoding="utf-8", timeout=60)
     assert run.returncode == 0, run.stderr
     return json.loads(run.stdout)
 

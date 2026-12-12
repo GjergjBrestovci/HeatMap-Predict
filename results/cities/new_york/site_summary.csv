@@ -1,0 +1,124 @@
+site,kind,size_class,area_ha,near_water,scenes,delta_median_c,delta_q25_c,delta_q75_c,lst_median_c,ndvi
+Central Park,park,large,341.37,True,35,-11.36,-11.98,-10.46,32.56,0.64
+Randalls Island Park,park,large,119.13,True,34,-6.8,-7.56,-6.27,36.71,0.57
+North Hudson Park,park,large,63.49,True,35,-5.81,-6.26,-5.35,37.86,0.56
+Riverside Park,park,large,51.89,True,34,-11.36,-12.42,-10.38,32.45,0.71
+park 39647692,park,medium,22.44,True,33,-11.87,-13.12,-10.79,32.39,0.79
+Astoria Park,park,medium,20.28,True,34,-8.03,-8.6,-7.23,36.04,0.59
+Claremont Park,park,medium,15.22,False,35,-8.75,-9.82,-8.22,34.96,0.75
+Saint Mary's Park,park,medium,14.04,False,34,-6.36,-7.1,-5.82,37.14,0.66
+Morningside Park,park,medium,11.98,False,35,-7.6,-8.2,-6.53,36.39,0.74
+park 39831420,park,medium,10.16,False,35,-5.04,-6.07,-4.66,38.31,0.75
+Washington Park,park,medium,9.75,False,35,-0.79,-1.14,-0.5,42.81,0.48
+Hunter’s Point South Waterfront Park,park,medium,9.54,True,26,-12.04,-12.72,-10.42,33.0,0.44
+Saint Nicholas Park,park,medium,9.19,False,34,-7.8,-8.29,-6.89,36.33,0.75
+Weehawken Waterfront Park and Recreation Center,park,medium,8.83,True,35,-4.3,-5.15,-3.41,39.34,0.37
+Schmidts Wood,park,medium,8.64,True,35,-6.82,-7.24,-5.98,37.09,0.68
+Veterans Park,park,medium,8.44,True,33,-2.0,-2.97,-1.05,41.65,0.48
+Marcus Garvey Memorial Park,park,medium,8.12,False,35,-7.43,-7.9,-6.56,36.06,0.65
+Walter Gladwin Park,park,medium,6.19,False,34,-5.93,-6.99,-5.47,36.91,0.67
+Queensbridge Park,park,medium,5.76,True,32,-9.82,-10.27,-8.9,34.69,0.64
+Carl Schurz Park,park,medium,5.65,True,30,-10.97,-12.21,-9.29,33.27,0.65
+Weehawken Reservoir Park,park,medium,5.65,True,34,-9.79,-10.93,-8.55,34.28,0.17
+Thomas Jefferson Park,park,medium,5.43,True,35,-6.51,-7.45,-5.88,37.16,0.57
+Pershing Field,park,medium,5.37,True,35,-3.31,-3.61,-2.78,40.65,0.5
+Jackie Robinson Park,park,medium,5.15,False,35,-6.9,-7.71,-6.02,36.51,0.7
+Southpoint Park,park,medium,4.9,True,11,-12.28,-13.46,-11.4,30.1,0.52
+Elmjack Little League,park,medium,4.84,True,30,-8.24,-8.57,-7.52,35.64,0.49
+Marsha P. Johnson State Park,park,medium,4.65,True,32,-5.93,-6.31,-5.61,38.12,0.48
+Washington Square Park,park,medium,4.29,False,35,-7.22,-7.86,-6.22,36.24,0.66
+William Birch Park,park,medium,4.28,False,35,-0.3,-1.1,0.55,43.26,0.46
+Tompkins Square Park,park,medium,4.18,False,35,-8.12,-8.47,-6.89,36.1,0.68
+Rainey Park,park,medium,3.68,True,34,-6.88,-7.64,-6.08,36.64,0.61
+Monsignor McGolrick Park,park,medium,3.67,False,34,-8.33,-8.87,-7.58,35.64,0.75
+City Hall Park,park,medium,3.64,False,34,-5.84,-6.46,-4.65,38.46,0.53
+Columbus Park,park,medium,3.51,False,35,-6.02,-6.92,-5.3,37.79,0.66
+Willis Park,park,medium,3.22,False,35,1.51,1.14,2.13,45.87,0.44
+Mill Pond Park,park,medium,3.17,True,34,-6.35,-7.09,-5.12,37.29,0.46
+Bill Rainey Park,park,medium,3.04,False,35,-5.07,-5.56,-4.08,37.76,0.58
+Frank Principe Park,park,small,2.96,False,34,-0.49,-1.23,0.32,44.35,0.51
+Madison Square Park,park,small,2.9,False,32,-7.83,-8.29,-7.04,36.12,0.67
+park 889906443,park,small,2.85,True,34,-8.64,-9.28,-7.58,35.09,0.57
+J. Hood Wright Park,park,small,2.69,False,30,-7.5,-8.13,-6.8,36.65,0.6
+Mary Benson Park,park,small,2.68,False,35,-0.46,-0.99,0.38,43.4,0.45
+Brigadier General Charles Young Playground,park,small,2.68,True,35,-2.66,-3.28,-1.82,40.85,0.44
+Miller Park,park,small,2.67,False,35,1.13,0.44,1.61,44.08,0.33
+Cooper Park,park,small,2.58,False,34,-5.46,-5.85,-4.77,38.54,0.63
+Joyce Kilmer Park,park,small,2.54,False,34,-5.63,-6.39,-5.21,37.58,0.67
+Enos Jones Park,park,small,2.54,False,35,-3.56,-4.5,-2.61,39.71,0.5
+Harlem River Drive Park,park,small,2.43,True,34,-7.39,-8.3,-6.08,36.71,0.37
+Elmhurst Park,park,small,2.41,False,35,-5.19,-5.64,-4.72,38.97,0.69
+Donnelly Memorial Park,park,small,2.39,False,35,-4.78,-5.63,-3.78,38.83,0.62
+DeWitt Clinton Park,park,small,2.35,False,34,-2.74,-3.46,-1.86,40.78,0.55
+Bryant Park,park,small,2.34,False,35,-5.84,-6.69,-4.96,38.19,0.69
+"Leonard Gordon Park / ""Mosquito Park""",park,small,2.28,False,35,-4.58,-5.69,-4.08,38.83,0.63
+Saint Michael's Playground,park,small,2.26,False,35,-0.58,-1.39,0.04,42.86,0.51
+Pier 76,park,small,2.26,True,29,-9.63,-11.22,-8.69,34.23,0.06
+Barretto Point Park,park,small,2.16,True,32,-7.85,-8.35,-7.14,35.66,0.62
+Hamilton Park,park,small,2.13,False,35,-5.03,-5.38,-4.61,39.15,0.66
+Pier A Park,park,small,2.09,True,35,-11.78,-13.28,-10.85,32.12,0.7
+Maxwell Place Park,park,small,2.0,True,34,-8.03,-9.19,-7.11,35.58,0.35
+"Julius Richman ""Echo"" Park",park,small,1.99,False,34,-4.46,-4.93,-3.62,39.05,0.53
+Lafayette Park,park,small,1.97,False,34,-3.93,-4.61,-3.12,40.2,0.66
+Gansevoort Peninsula,park,small,1.93,True,26,-7.46,-9.18,-6.37,35.83,0.26
+Seward Park,park,small,1.88,False,32,-6.94,-7.56,-6.15,37.2,0.68
+park 1276362418,park,small,1.84,False,34,-9.41,-10.19,-8.53,34.58,0.69
+Quarry Ballfields,park,small,1.77,False,34,-3.73,-4.53,-3.1,39.29,0.51
+River Barge Park,park,small,1.76,True,33,-8.3,-9.33,-7.66,35.1,0.46
+Socrates Sculpture Park,park,small,1.75,True,34,-7.72,-8.7,-6.99,36.18,0.65
+Hamilton Fish Park,park,small,1.74,False,34,-5.57,-6.21,-4.67,38.15,0.39
+Frederick Johnson Park,park,small,1.69,True,34,-3.9,-4.48,-3.15,39.51,0.43
+Governor Smith Playground,park,small,1.66,False,35,0.24,-0.21,1.06,44.11,0.3
+Pier 84,park,small,1.64,True,28,-10.46,-12.43,-9.66,33.22,0.29
+Newport Green,park,small,1.62,True,30,-4.88,-5.23,-4.37,38.93,0.51
+park 684670439,park,small,1.57,False,34,-5.93,-6.26,-4.64,38.61,0.66
+Italian American Organizations of Queens Soccer,park,small,1.56,True,35,-3.58,-4.2,-2.88,39.83,0.6
+Jacob H. Schiff Playground,park,small,1.54,False,35,-3.87,-4.77,-3.27,39.6,0.53
+Harlem River Park,park,small,1.48,True,34,0.02,-0.55,0.63,43.77,0.39
+Acorn Park,park,small,1.47,True,34,-6.96,-7.73,-6.77,35.95,0.57
+Columbus Park #2,park,small,1.46,False,33,-2.68,-3.52,-1.86,41.08,0.53
+Andrew Freedman House Gardens,park,small,1.44,False,34,-6.39,-6.79,-6.03,37.24,0.51
+Chelsea Park,park,small,1.41,False,35,-2.92,-3.37,-2.46,40.66,0.57
+Harborside Park,park,small,1.39,True,33,-4.92,-5.45,-4.26,38.47,0.23
+Lighthouse Park,park,small,1.37,True,31,-14.15,-14.8,-12.33,29.95,0.69
+Windmuller Park,park,small,1.35,False,35,-5.21,-5.64,-4.67,38.65,0.52
+Holcombe Rucker Park,park,small,1.35,True,33,-5.29,-6.18,-4.33,38.65,0.54
+park 476650290,park,small,1.3,False,25,-8.26,-9.12,-7.53,36.82,0.67
+46th Street Park,park,small,1.28,False,35,-1.76,-2.43,0.52,43.23,0.37
+Ravenswood Playground,park,small,1.28,False,35,-4.36,-4.93,-3.86,39.5,0.41
+Church Square Park,park,small,1.28,False,35,-3.1,-3.5,-2.59,40.83,0.59
+Sunnyside Gardens Park,park,small,1.27,False,34,-5.92,-6.44,-5.46,38.19,0.55
+Travers Park,park,small,1.26,False,35,-3.83,-4.25,-3.2,39.94,0.43
+Travers Park #2,park,small,1.26,False,35,-3.83,-4.25,-3.2,39.94,0.43
+Domino Park,park,small,1.26,True,21,-10.85,-12.4,-9.51,33.6,0.31
+Basil Behagen Playground,park,small,1.26,False,35,-3.4,-3.73,-2.71,40.0,0.52
+Ralph Demarco Park,park,small,1.24,True,33,-11.75,-12.72,-10.43,32.5,0.58
+Aqueduct Walk (Morten to West Burnside),park,small,1.21,False,33,-3.98,-4.3,-3.49,40.23,0.62
+North 5th Street Pier and Park,park,small,1.19,True,29,-9.93,-11.12,-9.03,34.11,0.3
+Big Bush Park,park,small,1.18,False,34,-1.23,-1.98,-0.55,41.76,0.42
+Mary Benson Park #2,park,small,1.18,False,35,-2.56,-3.34,-1.67,41.44,0.43
+Inwood Terrace Park,park,small,1.16,False,34,-3.09,-3.76,-2.45,40.32,0.62
+park 889906332,park,small,1.14,True,31,-11.03,-12.55,-9.88,33.02,0.67
+Whitney Lane Memorial Park,park,small,1.13,False,34,-1.41,-2.04,-0.77,41.7,0.45
+Shetik Field,park,small,1.13,False,35,3.92,3.11,4.82,46.76,0.43
+Blackwell Park,park,small,1.12,True,31,-11.7,-13.06,-10.5,32.55,0.66
+Columbus Park #3,park,small,1.11,False,34,-0.43,-0.8,-0.06,43.91,0.62
+park 243007199,park,small,1.1,False,35,1.28,0.62,1.62,45.46,0.26
+Gorman Playground,park,small,1.1,False,35,-4.56,-4.97,-4.0,39.41,0.51
+Julio Carballo Field,park,small,1.07,False,35,-4.41,-5.01,-3.85,38.87,0.52
+Joseph Rodman Drake Park,park,small,1.06,False,35,-1.85,-2.17,-1.09,41.83,0.64
+Dutch Kills Playground,park,small,1.05,False,35,-2.64,-3.06,-2.42,41.18,0.31
+Public Square and Gardens,park,small,1.05,False,17,-9.69,-10.4,-9.36,35.83,0.28
+Elysian Park,park,small,1.02,False,35,-5.72,-6.53,-5.03,38.24,0.66
+industrial 1,sealed,industrial,138.84,True,35,1.34,0.98,1.65,45.04,0.18
+industrial 2,sealed,industrial,96.39,False,35,6.05,5.12,6.38,49.34,0.25
+industrial 3,sealed,industrial,66.3,True,35,-0.17,-0.79,0.32,43.32,0.15
+retail 1,sealed,retail,35.75,False,35,0.59,0.21,1.02,43.7,0.29
+retail 2,sealed,retail,18.02,False,35,1.32,1.06,1.75,45.13,0.18
+retail 3,sealed,retail,15.64,False,35,-0.22,-0.69,0.58,43.02,0.28
+commercial 1,sealed,commercial,40.79,False,35,-5.95,-6.61,-5.02,38.22,0.08
+commercial 2,sealed,commercial,14.69,False,35,-0.05,-0.48,0.46,43.1,0.32
+commercial 3,sealed,commercial,5.92,False,35,0.39,0.1,0.66,43.82,0.23
+railway 1,sealed,railway,20.3,True,35,-1.66,-2.18,-1.26,41.91,0.14
+railway 2,sealed,railway,11.94,False,35,-1.35,-1.95,-0.12,42.07,0.07
+railway 3,sealed,railway,6.37,True,16,-9.45,-10.38,-8.99,36.94,0.1

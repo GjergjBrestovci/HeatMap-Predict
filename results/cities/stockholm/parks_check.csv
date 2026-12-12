@@ -1,0 +1,34 @@
+site,kind,size_class,near_water,cells,observed_c,predicted_c,observed_delta_c,predicted_delta_c
+Årstafältet,park,large,False,28,2.122,1.0,-3.218,-4.493
+Nyckelviken,park,medium,True,9,-2.83,-2.869,-8.169,-8.361
+Enskedeparken,park,medium,False,9,-1.456,-1.173,-6.795,-6.666
+Turingeparken,park,medium,False,7,0.847,0.053,-4.492,-5.44
+Klisätra ängar,park,medium,True,6,-4.448,-3.353,-9.787,-8.846
+park 31064430,park,medium,True,3,3.072,-0.045,-2.267,-5.538
+Kolerakyrkogården,park,medium,False,6,0.39,1.56,-4.949,-3.932
+Vårflodsparken,park,medium,False,5,0.122,1.884,-5.218,-3.609
+park 242726496,park,medium,True,6,-1.765,-2.313,-7.104,-7.806
+Fredhällsparken,park,medium,False,6,2.718,3.725,-2.622,-1.768
+Kristinebergs slottspark,park,medium,False,5,4.385,3.024,-0.955,-2.469
+Lekparken,park,medium,False,6,0.778,1.461,-4.561,-4.031
+Olympiaplan,park,medium,False,3,-0.163,0.104,-5.502,-5.389
+Stamparken,park,medium,False,3,3.622,3.158,-1.718,-2.334
+Grynkvarnsparken,park,medium,False,3,-0.48,0.604,-5.819,-4.889
+Bandängsparken,park,medium,False,5,0.289,0.312,-5.05,-5.18
+park 242722565,park,medium,True,5,-3.044,-2.509,-8.383,-8.002
+Gubbängsparken,park,medium,False,4,-0.257,0.594,-5.596,-4.899
+Margaretaparken,park,medium,False,4,-0.416,0.72,-5.756,-4.773
+Steningeparken,park,medium,False,4,0.855,0.842,-4.485,-4.651
+Lindeparken,park,medium,False,3,0.548,0.832,-4.792,-4.66
+park 118449868,park,small,False,3,0.385,0.616,-4.954,-4.877
+park 46934907,park,small,True,4,-2.557,-0.937,-7.897,-6.43
+Blåsutparken,park,small,False,4,2.572,1.145,-2.768,-4.347
+park 32857596,park,small,True,3,2.118,-0.738,-3.222,-6.23
+park 242726500,park,small,True,4,-0.067,-2.506,-5.407,-7.999
+park 624108480,park,small,False,5,3.279,2.972,-2.06,-2.52
+Sjukhusparken,park,small,False,4,5.087,3.986,-0.252,-1.507
+Kristinebergsparken,park,small,True,4,3.377,1.587,-1.962,-3.906
+Tussmöteparken,park,small,False,3,1.227,0.546,-4.112,-4.947
+park 24390495,park,small,False,4,0.992,0.735,-4.347,-4.758
+Örby slottspark,park,small,False,3,1.125,0.715,-4.215,-4.778
+Vättersparken,park,small,False,3,0.617,1.475,-4.723,-4.018

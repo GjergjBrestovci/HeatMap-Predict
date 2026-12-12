@@ -1,0 +1,10 @@
+site,kind,size_class,near_water,cells,observed_c,predicted_c,observed_delta_c,predicted_delta_c
+Europapark,park,medium,True,27,1.507,2.561,-8.083,-7.126
+park 177217400,park,medium,False,4,7.393,6.54,-2.197,-3.147
+Park der Bischöflichen Residenz,park,small,False,4,7.79,7.021,-1.8,-2.666
+Welzenegger Park,park,small,False,3,6.831,5.623,-2.758,-4.064
+Fischl-Park,park,small,False,4,5.219,5.098,-4.37,-4.59
+park 370913951,park,small,False,3,7.03,7.341,-2.559,-2.347
+Strandbad Rauschelesee,park,small,True,4,-0.072,-0.498,-9.661,-10.186
+Schillerpark,park,small,False,3,7.134,7.898,-2.456,-1.79
+Goethepark,park,small,False,3,6.137,6.31,-3.452,-3.378

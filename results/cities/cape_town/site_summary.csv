@@ -1,0 +1,50 @@
+site,kind,size_class,area_ha,near_water,scenes,delta_median_c,delta_q25_c,delta_q75_c,lst_median_c,ndvi
+De Waal Park,park,medium,12.09,True,34,-3.19,-3.98,-2.76,36.24,0.46
+Green Point Park,park,medium,10.28,False,22,-6.65,-7.73,-5.35,33.14,0.65
+Keurboom Park,park,medium,7.03,False,34,-4.08,-4.76,-2.56,35.84,0.53
+The Little Glen Nature Area,park,medium,6.09,False,33,-7.9,-9.43,-6.88,31.53,0.6
+Lower De Waal Park,park,medium,5.04,True,35,-2.39,-2.98,-1.66,36.96,0.42
+park 10063333,park,medium,5.04,False,35,-0.93,-1.88,0.52,38.79,0.43
+Van Riebeeck Park,park,medium,4.04,False,35,-4.61,-5.87,-3.93,35.02,0.57
+Arderne Gardens,park,medium,3.83,False,35,-6.25,-6.78,-5.13,33.43,0.75
+Rocklands Road Park,park,medium,3.32,True,24,-7.37,-8.84,-6.11,31.71,0.46
+Trafalgar Park,park,medium,3.26,False,35,-1.42,-1.91,-0.87,38.0,0.51
+park 1300906166,park,medium,3.24,False,34,-6.76,-7.49,-5.91,32.83,0.74
+park 59972885,park,small,3.0,True,26,-6.84,-7.47,-5.76,32.28,0.45
+Lagoon Park,park,small,2.92,True,35,-3.72,-4.21,-3.11,36.11,0.3
+Zoar Park,park,small,2.68,True,34,-1.91,-3.04,-1.03,37.81,0.4
+Juliana Veld,park,small,2.6,False,35,1.19,0.27,2.02,40.91,0.36
+Fort Road Park,park,small,2.42,True,30,-8.57,-10.01,-6.48,31.12,0.45
+Lawson Park,park,small,2.4,False,35,0.16,-0.5,1.29,39.55,0.39
+park 12781264,park,small,2.27,False,34,1.23,0.38,2.36,41.05,0.36
+Roodebloem Quarry,park,small,1.97,False,35,0.1,-0.79,1.2,39.96,0.45
+Rondebosch Park,park,small,1.95,False,34,-4.1,-4.63,-3.11,35.71,0.56
+park 22370818,park,small,1.88,False,35,1.43,0.73,2.22,41.05,0.29
+Plantation Park,park,small,1.84,False,35,-1.54,-2.61,-0.79,37.99,0.47
+park 32606960,park,small,1.7,False,35,-0.63,-1.26,-0.16,39.37,0.38
+Common Ground,park,small,1.7,False,35,-1.07,-1.86,-0.45,38.73,0.41
+park 5111613,park,small,1.7,False,35,0.79,0.23,2.1,40.49,0.28
+Bucksburn Park,park,small,1.69,False,33,-6.53,-7.4,-5.89,33.19,0.73
+Queens Park Sports Ground,park,small,1.62,False,35,-0.54,-2.01,0.04,39.26,0.52
+Queens Park Sports Ground #2,park,small,1.62,False,35,-0.54,-2.01,0.04,39.26,0.52
+Kromboom Park,park,small,1.54,False,35,1.23,0.6,2.42,41.72,0.33
+park 32606961,park,small,1.44,False,35,0.65,0.01,1.3,40.47,0.34
+Mayfield Park,park,small,1.41,False,35,-1.69,-2.33,-0.79,38.01,0.47
+Jutland Park,park,small,1.36,False,35,1.89,0.74,2.78,41.27,0.35
+park 22370817,park,small,1.31,False,35,0.24,-0.07,1.12,39.97,0.34
+Unitas Park,park,small,1.2,False,35,-2.07,-2.79,-1.44,37.51,0.45
+Central Square,park,small,1.17,False,34,-1.57,-1.92,-1.29,38.22,0.48
+park 32606995,park,small,1.12,False,35,-2.9,-3.37,-2.43,37.08,0.49
+Sprigg Road Park,park,small,1.09,False,35,-0.6,-1.39,0.46,39.19,0.4
+park 32606943,park,small,1.04,False,35,-2.87,-3.71,-2.35,36.73,0.46
+park 24648922,park,small,1.02,False,35,1.08,0.81,1.78,40.64,0.21
+industrial 1,sealed,industrial,121.81,True,35,-1.17,-1.43,-0.61,38.74,0.11
+industrial 2,sealed,industrial,78.3,False,35,0.23,-0.46,0.83,40.43,0.13
+industrial 3,sealed,industrial,63.02,True,35,0.71,0.06,1.04,40.66,0.2
+retail 1,sealed,retail,13.71,False,35,-0.76,-1.04,-0.24,39.04,0.16
+retail 2,sealed,retail,5.67,False,35,0.85,0.14,1.49,40.67,0.1
+commercial 1,sealed,commercial,34.1,False,35,-1.13,-1.65,-0.02,38.59,0.1
+commercial 2,sealed,commercial,14.13,True,35,-3.05,-3.39,-2.77,36.53,0.17
+commercial 3,sealed,commercial,5.85,False,35,0.23,0.06,0.93,39.83,0.09
+railway 1,sealed,railway,34.38,True,35,0.53,0.01,0.72,40.3,0.22
+railway 2,sealed,railway,16.06,False,35,2.73,2.24,4.02,42.51,0.14

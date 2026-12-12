@@ -1,0 +1,201 @@
+site,kind,size_class,near_water,cells,observed_c,predicted_c,observed_delta_c,predicted_delta_c
+Parque Forestal de Entrevías,park,large,True,99,-0.935,-0.687,-3.466,-2.977
+Madrid Río,park,large,True,89,-3.589,-3.26,-6.12,-5.55
+Parque Cuña Verde de O'Donnell,park,large,False,74,-1.572,-0.561,-4.103,-2.851
+Parque de Pradolongo,park,large,True,70,-1.818,-1.702,-4.349,-3.992
+Dehesa de la Villa,park,large,False,74,-2.707,-1.486,-5.238,-3.776
+Parque de Las Cruces,park,large,True,66,-0.737,-0.429,-3.268,-2.719
+Parque de La Gavia - La Atalayuela,park,large,False,59,2.473,4.512,-0.058,2.222
+Finca Vista Alegre,park,large,False,58,0.16,-1.219,-2.371,-3.509
+Parque de Enrique Tierno Galván,park,large,True,56,-5.927,-4.847,-8.458,-7.137
+Parque del Pinar de Barajas,park,large,False,38,-1.344,-1.027,-3.875,-3.317
+Parque de Plata y Castañar,park,medium,False,33,1.461,0.568,-1.071,-1.722
+Parque de Plata y Castañar #2,park,medium,False,33,1.461,0.568,-1.071,-1.722
+Parque Quinta de los Molinos,park,medium,False,36,-4.051,-3.839,-6.582,-6.129
+Cuña Verde de la Latina,park,medium,False,32,0.415,1.104,-2.116,-1.186
+Parque de San Isidro,park,medium,False,29,-3.709,-3.852,-6.24,-6.142
+Parque Cuña Verde de Laguna,park,medium,False,29,-0.177,-0.218,-2.708,-2.508
+Parque forestal Fuente Carrantona,park,medium,False,30,2.133,2.418,-0.398,0.128
+Pinar Cerro del Águila,park,medium,False,27,-1.873,-1.951,-4.404,-4.241
+Parque del Paraíso,park,medium,False,26,-4.58,-5.284,-7.111,-7.574
+Parque del Alcalde de Madrid Don José Luis Álvarez y Álvarez,park,medium,False,25,2.95,1.901,0.418,-0.389
+Parque Norte - Carmen Tagle,park,medium,False,24,-2.598,-2.43,-5.129,-4.72
+Parque del Cerro Almodóvar,park,medium,False,22,0.086,0.374,-2.445,-1.916
+Parque del Arroyo Pozuelo,park,medium,False,26,-1.419,-1.593,-3.95,-3.883
+Parque Arroyo Pozuelo - Fase 3,park,medium,False,21,-1.667,-2.216,-4.198,-4.506
+Cerro del Tío Pío,park,medium,False,21,-3.742,-2.126,-6.273,-4.416
+Ampliación Norte del Parque forestal Julio Alguacil Gómez,park,medium,False,20,4.59,4.958,2.058,2.668
+Parque lineal del Arroyo Butarque,park,medium,True,21,-1.107,-1.056,-3.638,-3.346
+Parque Lineal Manolito Gafotas,park,medium,False,21,2.212,2.159,-0.319,-0.131
+Parque de La Elipa,park,medium,False,19,0.047,-0.305,-2.484,-2.595
+Parque de la Huerta del Obispo,park,medium,False,20,-3.35,-1.33,-5.881,-3.62
+Parque Ribera del Manzanares,park,medium,True,19,-5.043,-4.446,-7.574,-6.736
+Parque Agustín Rodríguez Sahagún,park,medium,False,15,-2.506,-1.437,-5.037,-3.727
+park 682314627,park,medium,False,16,0.697,0.341,-1.834,-1.949
+park 28874884,park,medium,False,17,-0.079,0.034,-2.611,-2.256
+Parque de la Quinta de la Fuente del Berro,park,medium,False,14,-4.677,-4.677,-7.208,-6.967
+Parque de la Volatería,park,medium,False,13,-0.171,-1.031,-2.702,-3.32
+Parque de Eugenia de Montijo,park,medium,False,12,-1.832,-0.937,-4.364,-3.227
+park 692092206,park,medium,False,16,0.553,0.13,-1.978,-2.16
+Parque del Arroyo Fontarrón,park,medium,False,14,0.156,-0.381,-2.376,-2.67
+Parque de Roma,park,medium,False,11,-5.386,-5.576,-7.917,-7.866
+park 1353952745,park,medium,False,13,2.957,3.256,0.426,0.966
+Parque de La Ventilla,park,medium,False,13,-0.492,-2.126,-3.023,-4.416
+Parque Payaso Fofó,park,medium,False,13,-3.54,-2.911,-6.071,-5.201
+Parque Cuña Verde Oeste,park,medium,False,13,-0.192,0.304,-2.723,-1.986
+Parque de la Bombilla,park,medium,False,13,-5.976,-6.573,-8.507,-8.863
+park 682314606,park,medium,False,13,-0.331,-0.963,-2.862,-3.253
+Parque de Buenavista,park,medium,False,12,0.683,-0.848,-1.849,-3.138
+Bosque Metropolitano Campo de las Naciones-Ribera del Sena,park,medium,False,12,2.271,1.782,-0.26,-0.508
+Parque del Espinillo,park,medium,False,10,-1.257,-1.885,-3.788,-4.175
+park 1212507309,park,medium,False,9,-2.735,-2.439,-5.266,-4.729
+park 23373411,park,medium,False,7,-1.112,-1.432,-3.644,-3.722
+Parque de Aluche,park,medium,False,9,-3.212,-1.036,-5.744,-3.326
+Parque de Caramuel,park,medium,False,9,-1.551,-1.94,-4.083,-4.23
+Parque Colonia Zofío,park,medium,True,10,-0.978,-1.916,-3.509,-4.205
+Paque Alcalde Jesús Pérez Quijano,park,medium,False,9,-0.924,-0.041,-3.455,-2.331
+Parque de Villa Rosa Paco Caño,park,medium,True,10,0.965,-1.203,-1.566,-3.493
+Parque de la Alcazaba,park,medium,False,9,-3.325,-2.881,-5.856,-5.171
+park 6070339,park,medium,False,8,-0.348,0.122,-2.879,-2.168
+Borde Forestal de Orcasitas,park,medium,False,6,2.197,2.631,-0.334,0.342
+Parque Arroyo de la Veguilla,park,medium,False,9,-1.193,-1.196,-3.724,-3.485
+Parque de las Vistillas,park,medium,False,9,-3.817,-2.059,-6.348,-4.349
+Parque Gabriela Mistral.,park,medium,True,7,-1.224,-2.382,-3.755,-4.672
+Parque Aluche,park,medium,False,8,-1.361,-0.343,-3.892,-2.633
+Parque del Cuarto Depósito,park,medium,False,9,-4.037,-2.833,-6.568,-5.123
+Bosque Metropolitano - Avenida Talgo,park,medium,False,9,2.289,2.453,-0.242,0.163
+Parque de la Virgen del Puerto,park,medium,True,8,-7.173,-6.667,-9.704,-8.957
+park 179424510,park,medium,False,7,-3.433,-4.503,-5.964,-6.793
+park 551665529,park,medium,False,8,1.983,1.672,-0.548,-0.618
+park 766473368,park,medium,False,8,-3.516,-3.977,-6.047,-6.267
+Parque Darwin,park,medium,False,6,-1.172,-1.684,-3.704,-3.973
+Parque de Nuevos Ministerios,park,medium,False,6,-0.668,-0.994,-3.199,-3.284
+park 649747542,park,medium,False,7,-1.855,-1.853,-4.387,-4.143
+Parque de las Avenidas,park,medium,False,9,-2.208,-2.169,-4.739,-4.459
+Parque de la Vaguada,park,medium,False,6,-4.386,-3.798,-6.918,-6.088
+park 137816389,park,medium,False,6,3.383,3.406,0.851,1.116
+Real Jardín Botánico Alfonso XIII,park,medium,False,6,-4.109,-4.001,-6.64,-6.291
+Parque de Berlín,park,medium,False,4,-4.969,-4.87,-7.5,-7.16
+park 140458715,park,medium,False,6,5.021,5.454,2.49,3.164
+Parque de Moratalaz,park,medium,False,6,-4.89,-4.346,-7.421,-6.635
+Parque de la Alcazaba #2,park,medium,False,4,-5.664,-4.748,-8.195,-7.038
+El Jardín del Sol y del Agua,park,medium,False,6,-2.221,-2.339,-4.752,-4.629
+Parque Azorín,park,medium,False,7,-4.445,-2.747,-6.976,-5.037
+Parque Gabriela Mistral. #2,park,medium,False,5,1.18,-0.407,-1.351,-2.696
+Parque de Olof Palme,park,medium,False,4,-2.672,-2.61,-5.203,-4.9
+Parque Calero,park,medium,False,6,-3.878,-3.194,-6.409,-5.483
+Parque La viña de Entrevías,park,medium,False,6,-0.81,-0.572,-3.341,-2.862
+Parque La Rinconada,park,medium,False,7,-2.754,-2.749,-5.285,-5.039
+Parque de Pinar del Rey,park,medium,False,6,-1.194,-0.717,-3.725,-3.006
+Parque de Fuentelarreina,park,medium,False,5,-3.081,-1.772,-5.612,-4.062
+park 25171385,park,medium,False,4,-2.319,-1.963,-4.85,-4.253
+park 374067707,park,medium,False,5,1.782,1.123,-0.75,-1.167
+Parque de Salvador Allende,park,medium,False,4,-1.771,-0.275,-4.302,-2.564
+park 24604849,park,medium,False,5,-1.365,-1.828,-3.896,-4.118
+Parque de Valdeperdices,park,medium,False,6,-0.973,1.061,-3.504,-1.229
+Parque de Ana Tutor,park,medium,False,5,-0.575,-1.259,-3.106,-3.549
+Parque las Cambrijas,park,medium,False,5,0.796,-0.27,-1.735,-2.559
+Parque Av. de los Poblados,park,medium,False,6,-0.176,0.675,-2.707,-1.615
+park 137816392,park,medium,False,6,2.351,2.351,-0.18,0.061
+Paseo sobre M-40,park,medium,False,4,1.924,-1.391,-0.607,-3.681
+Parque Mirador de Miguel Sarabia,park,medium,False,6,1.345,1.707,-1.186,-0.583
+Parque Alfredo Kraus,park,medium,False,5,-2.401,-3.21,-4.933,-5.5
+Jardín Campo de la Paloma,park,medium,False,4,-1.953,-2.595,-4.484,-4.885
+park 140462865,park,medium,False,4,2.91,2.671,0.378,0.382
+Parque Mirador de las Cárcavas-José Díaz Fernández,park,medium,False,5,-0.605,-0.595,-3.136,-2.885
+park 337763338,park,medium,False,5,0.461,0.843,-2.07,-1.447
+park 1220540104,park,medium,False,3,-0.4,-0.159,-2.931,-2.448
+Parque de Comillas,park,medium,False,6,-1.735,-0.81,-4.266,-3.1
+Parque Arriaga,park,medium,False,5,-2.457,-2.301,-4.988,-4.591
+Parque de la Ciudad de los Ángeles,park,medium,False,4,-2.986,-1.938,-5.517,-4.227
+park 1095412572,park,medium,False,5,-0.297,-0.471,-2.828,-2.761
+Plaza de España,park,medium,False,5,-3.725,-1.625,-6.256,-3.915
+park 1112137849,park,medium,False,3,-2.591,-2.444,-5.122,-4.734
+park 31539769,park,medium,False,5,-0.303,1.788,-2.834,-0.502
+Parque de la Almudena,park,medium,False,5,-3.096,-2.913,-5.627,-5.203
+Parque de Valdemarín,park,medium,False,4,-2.14,-2.33,-4.671,-4.62
+Huerta de la Partida,park,medium,True,4,-2.286,-2.774,-4.817,-5.064
+park 565147216,park,medium,False,4,-2.716,-1.785,-5.247,-4.075
+park 28780386,park,medium,False,4,2.806,1.73,0.275,-0.56
+park 28813525,park,medium,False,4,0.546,-0.681,-1.985,-2.971
+Parque de Santa María,park,medium,False,5,-1.982,-2.369,-4.514,-4.659
+park 172908782,park,medium,True,6,-0.673,-0.816,-3.205,-3.106
+Parque de Pavones Norte,park,medium,False,4,-3.784,-2.939,-6.315,-5.229
+park 28797926,park,medium,False,3,1.435,-0.604,-1.096,-2.894
+Parque Manolito Gafotas,park,medium,False,4,2.457,2.532,-0.074,0.242
+park 31508448,park,medium,False,5,-0.416,1.377,-2.947,-0.913
+Real Observatorio de Madrid,park,medium,False,5,-3.43,-2.928,-5.961,-5.218
+Jardín de Ramón Ortiz,park,medium,False,5,-6.531,-4.426,-9.062,-6.716
+park 207721794,park,medium,False,4,-1.016,-1.147,-3.547,-3.437
+Parque Vandel,park,medium,False,3,-2.181,-2.237,-4.712,-4.527
+park 1227890326,park,medium,False,3,0.597,2.023,-1.934,-0.267
+Parque de Pinar del Rey #2,park,medium,False,4,-1.762,-0.751,-4.293,-3.041
+park 23861784,park,medium,False,4,-0.362,-0.131,-2.893,-2.421
+park 1077809445,park,medium,False,3,-0.006,-1.332,-2.537,-3.622
+park 553301932,park,medium,False,3,3.211,2.011,0.68,-0.279
+park 31013272,park,medium,False,3,-3.524,-1.848,-6.055,-4.138
+Parque de Serafín Díaz Antón,park,medium,False,4,1.177,-0.222,-1.354,-2.511
+Jardines de Eva Duarte de Perón,park,medium,False,4,-3.123,-2.625,-5.654,-4.915
+Jardín de Dionisio Ridruejo,park,small,False,5,-4.299,-3.803,-6.831,-6.093
+Jardines del Museo del Traje,park,small,False,4,-2.034,-2.142,-4.565,-4.432
+Parque Vandel #2,park,small,False,5,-3.228,-2.019,-5.759,-4.309
+park 404270953,park,small,False,4,-0.847,-1.503,-3.378,-3.793
+Parque de Peñuelas,park,small,False,3,-2.003,-1.558,-4.534,-3.848
+Parque de las cataratas,park,small,False,4,-0.957,-0.019,-3.489,-2.309
+park 27921009,park,small,False,3,-1.054,-0.936,-3.585,-3.226
+park 28812542,park,small,False,4,1.587,2.092,-0.945,-0.198
+Parque de Francos Rodríguez,park,small,False,4,-5.849,-4.778,-8.38,-7.068
+Parque de Doña Guiomar,park,small,False,3,-1.442,-0.24,-3.973,-2.529
+Parque del Bronce,park,small,False,3,-2.831,-0.653,-5.363,-2.943
+Parque Doctor Fernández Catalina,park,small,False,3,-4.858,-4.486,-7.389,-6.776
+Parque de Gregorio Peces-Barba,park,small,False,4,-0.734,0.305,-3.265,-1.985
+park 30933911,park,small,False,4,-1.11,-1.113,-3.641,-3.403
+park 48239257,park,small,False,4,-1.694,-0.922,-4.225,-3.212
+park 28776395,park,small,False,3,-1.157,-2.132,-3.688,-4.422
+park 28776779,park,small,False,3,-0.712,-0.535,-3.243,-2.825
+Jardines del Guardia Civil Miguel Miranda Puertas,park,small,False,3,-3.461,-2.457,-5.992,-4.747
+Parque del Olivar,park,small,False,3,1.101,1.922,-1.43,-0.368
+park 311125389,park,small,False,3,-0.201,2.242,-2.732,-0.048
+Parque Norte San Luciano,park,small,False,6,-2.779,-2.402,-5.31,-4.691
+Parque del Anillo Verde,park,small,False,3,-1.381,-2.078,-3.913,-4.368
+Parque de La Espuela,park,small,False,3,-3.048,-1.111,-5.579,-3.401
+Parque del Cerro Peñabel,park,small,False,3,-4.716,-2.903,-7.247,-5.193
+park 23488196,park,small,False,3,-0.782,-1.654,-3.314,-3.943
+Parque del Camino de Vasares,park,small,False,3,-1.923,-2.326,-4.454,-4.616
+Parque Juan José García Espartero,park,small,False,4,-1.411,-0.858,-3.942,-3.148
+park 334909603,park,small,False,4,-2.854,-2.388,-5.385,-4.678
+Parque Calero #2,park,small,False,3,-5.312,-3.984,-7.843,-6.274
+Parque de Manoteras,park,small,False,3,-1.123,-0.142,-3.655,-2.432
+park 319150793,park,small,False,3,-2.197,-1.213,-4.728,-3.503
+park 27929432,park,small,False,4,3.754,3.356,1.222,1.066
+Parque de la Amistad,park,small,False,3,-1.607,-1.786,-4.138,-4.076
+park 26117549,park,small,False,3,-2.326,-2.413,-4.857,-4.703
+park 334270337,park,small,False,4,0.212,-0.793,-2.319,-3.082
+Parque Isabel Clara Eugenia,park,small,False,3,-2.979,-3.387,-5.511,-5.677
+Parque de los Tilos,park,small,False,3,-2.293,-2.263,-4.824,-4.553
+Parque Gabriela Mistral,park,small,False,3,0.945,1.534,-1.586,-0.756
+Plaza de Pablo Ruiz Picasso,park,small,False,4,-5.697,-3.303,-8.228,-5.593
+Parque de Antonio Pirala,park,small,False,5,-1.503,-1.284,-4.034,-3.574
+Parque Colonia Urpisa,park,small,False,3,-0.301,-1.012,-2.833,-3.302
+Parque de Ajofrín,park,small,False,3,-2.358,-2.263,-4.889,-4.553
+park 26115130,park,small,False,3,-3.05,-2.416,-5.581,-4.706
+Plaza de la Constitución,park,small,False,3,-2.562,-1.967,-5.093,-4.256
+Parque Martin Luther King,park,small,False,3,0.69,-0.535,-1.841,-2.824
+Parque Infantil Paseo del prado,park,small,False,3,-5.341,-4.262,-7.872,-6.552
+Parque de Manoteras #2,park,small,False,3,-0.455,-0.853,-2.987,-3.143
+Parque de El Cruce,park,small,False,3,-0.847,-0.184,-3.378,-2.473
+Parque de las Ciencias,park,small,False,4,-1.869,-2.318,-4.4,-4.608
+Parque Orlando Zapata Tamayo,park,small,False,3,-4.297,-4.064,-6.828,-6.354
+Parque Saconia,park,small,False,3,0.588,0.232,-1.943,-2.058
+Jardines de John Lennon,park,small,False,4,-3.525,-3.578,-6.057,-5.868
+park 33682177,park,small,False,3,-4.585,-2.71,-7.116,-5.0
+Parque Martin Luther King #2,park,small,False,3,0.6,0.448,-1.932,-1.842
+park 379371542,park,small,False,3,0.14,1.06,-2.392,-1.23
+Parque de San Isidro #2,park,small,False,3,-3.876,-2.117,-6.407,-4.407
+park 597891964,park,small,False,3,0.523,0.741,-2.009,-1.549
+park 23594953,park,small,False,3,1.244,2.228,-1.288,-0.062
+park 29001835,park,small,False,3,-4.889,-3.308,-7.42,-5.598
+park 469439244,park,small,False,3,0.588,-0.904,-1.943,-3.194
+park 980894390,park,small,False,3,0.061,-0.379,-2.47,-2.669
+Zona Verde Pública,park,small,False,3,-0.283,-1.357,-2.814,-3.647
+park 33770167,park,small,False,3,-2.25,-1.249,-4.781,-3.539

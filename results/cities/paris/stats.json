@@ -1,0 +1,112 @@
+{
+  "city": "Paris",
+  "group": "Western Europe",
+  "centre_lon_lat": [
+    2.352,
+    48.857
+  ],
+  "box_km": 16.0,
+  "crs": "EPSG:32631",
+  "months": [
+    6,
+    7,
+    8
+  ],
+  "years": [
+    2019,
+    2026
+  ],
+  "landsat_items_found": 278,
+  "scenes_read": 47,
+  "scenes_used": 20,
+  "temperature_gap_share_of_land": 0.0,
+  "sites": {
+    "park": 169,
+    "sealed": 12
+  },
+  "park_comparison": {
+    "scenes": 16,
+    "sealed_sites": [
+      "industrial 1",
+      "industrial 2",
+      "industrial 3",
+      "retail 1",
+      "retail 2",
+      "retail 3",
+      "commercial 1",
+      "commercial 2",
+      "commercial 3",
+      "railway 1",
+      "railway 2",
+      "railway 3"
+    ],
+    "parks": 169,
+    "parks_near_water": 26,
+    "away_from_water_median_delta_c": -6.321,
+    "by_size_away_from_water_c": {
+      "small": -6.071,
+      "medium": -6.856
+    },
+    "relation_away_from_water": {
+      "parks": 143,
+      "pearson_r_delta_vs_ndvi": -0.58,
+      "spearman_r_delta_vs_ndvi": -0.52,
+      "slope_c_per_0.1_ndvi": -1.06,
+      "pearson_r_delta_vs_log10_area": -0.33,
+      "spearman_r_delta_vs_area": -0.37,
+      "slope_c_per_10x_area": -1.86,
+      "pearson_r_ndvi_vs_log10_area": 0.1,
+      "joint_fit_c_per_0.1_ndvi": -1.01,
+      "joint_fit_c_per_10x_area": -1.54,
+      "joint_fit_r2": 0.41
+    }
+  },
+  "model": {
+    "min_scenes_per_pixel": 10,
+    "cells": 31178,
+    "spread_c": 2.867,
+    "p05_c": -5.601,
+    "p95_c": 4.218,
+    "cross_validation": {
+      "linear": {
+        "all_test_cells": {
+          "n": 31178,
+          "r2": 0.651,
+          "mae": 1.261,
+          "rmse": 1.693
+        },
+        "away_from_training_blocks": {
+          "n": 12587,
+          "r2": 0.656,
+          "mae": 1.295,
+          "rmse": 1.76
+        }
+      },
+      "boosting": {
+        "all_test_cells": {
+          "n": 31178,
+          "r2": 0.698,
+          "mae": 1.134,
+          "rmse": 1.576
+        },
+        "away_from_training_blocks": {
+          "n": 12587,
+          "r2": 0.673,
+          "mae": 1.251,
+          "rmse": 1.719
+        }
+      }
+    },
+    "check_parks": {
+      "parks": 75,
+      "r": 0.799,
+      "mae_c": 1.085,
+      "slope_predicted_per_observed": 0.737,
+      "sealed_sites": 12,
+      "park_minus_sealed_away_from_water_c": {
+        "observed": -6.851,
+        "predicted": -4.037
+      }
+    }
+  }
+}

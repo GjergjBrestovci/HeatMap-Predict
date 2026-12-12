@@ -1,0 +1,10 @@
+subset,size_class,sites,delta_median_c,delta_q25_c,delta_q75_c,scenes,scene_q25_c,scene_q75_c,scene_max_c,scenes_cooler_share
+away from water,small,177,-4.26,-5.84,-2.73,49,-4.63,-4.09,-2.71,1.0
+away from water,medium,121,-4.17,-5.75,-2.38,49,-4.59,-3.74,-2.28,1.0
+away from water,large,5,-3.84,-4.19,-2.66,49,-4.19,-3.32,-2.03,1.0
+near water,small,2,-4.18,-4.31,-4.05,49,-4.48,-3.82,-1.9,1.0
+near water,medium,8,-4.16,-5.81,-3.26,49,-4.7,-3.57,-2.4,1.0
+near water,large,5,-4.73,-6.5,-3.76,49,-5.25,-4.33,-3.65,1.0
+all parks,small,179,-4.26,-5.81,-2.73,49,-4.61,-4.08,-2.77,1.0
+all parks,medium,129,-4.17,-5.75,-2.53,49,-4.58,-3.75,-2.29,1.0
+all parks,large,10,-4.02,-5.39,-3.59,49,-4.6,-3.86,-2.72,1.0

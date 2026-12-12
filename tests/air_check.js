@@ -21,7 +21,7 @@ const tolerance = parseFloat(option('--tolerance', '0.05'));
 const only = option('--sites', null);
 
 function csv(file) {
-  const lines = fs.readFileSync(file, 'utf8').trim().split('\n');
+  const lines = fs.readFileSync(file, 'utf8').trim().split(/\r?\n/); // CRLF when git checks out on Windows
   const split = line => {
     const out = []; let cur = '', quoted = false;
     for (const ch of line) {

@@ -1,0 +1,13 @@
+site,kind,size_class,area_ha,near_water,scenes,delta_median_c,delta_q25_c,delta_q75_c,lst_median_c,ndvi
+Gani Fawehinmi Park,park,small,2.35,False,8,1.22,0.37,1.53,40.12,0.31
+industrial 1,sealed,industrial,255.82,False,10,-0.08,-0.32,0.72,39.01,0.19
+industrial 2,sealed,industrial,128.89,False,10,0.4,0.19,0.62,38.73,0.16
+industrial 3,sealed,industrial,100.73,False,10,0.69,-0.11,1.36,39.35,0.15
+retail 1,sealed,retail,48.43,False,10,0.77,0.47,0.81,39.21,0.12
+retail 2,sealed,retail,20.89,False,10,0.7,0.39,1.03,39.0,0.14
+retail 3,sealed,retail,13.94,False,10,0.79,0.0,1.2,39.79,0.16
+commercial 1,sealed,commercial,32.79,False,10,-0.46,-0.8,-0.09,38.45,0.2
+commercial 2,sealed,commercial,18.48,False,10,-0.98,-1.75,-0.41,38.14,0.22
+commercial 3,sealed,commercial,14.53,False,10,-0.08,-0.48,0.58,38.69,0.17
+railway 1,sealed,railway,49.59,False,10,-0.57,-0.67,0.07,38.29,0.21
+railway 2,sealed,railway,5.71,False,10,-0.6,-0.8,-0.2,37.71,0.19

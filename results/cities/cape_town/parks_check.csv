@@ -1,0 +1,23 @@
+site,kind,size_class,near_water,cells,observed_c,predicted_c,observed_delta_c,predicted_delta_c
+De Waal Park,park,medium,True,12,0.794,-2.023,-3.153,-5.811
+Green Point Park,park,medium,False,15,-2.036,-1.349,-5.984,-5.137
+Keurboom Park,park,medium,False,10,0.295,-0.008,-3.653,-3.796
+The Little Glen Nature Area,park,medium,False,6,-3.821,0.2,-7.769,-3.588
+Lower De Waal Park,park,medium,True,7,1.742,0.259,-2.206,-3.529
+park 10063333,park,medium,False,3,3.131,3.655,-0.817,-0.132
+Van Riebeeck Park,park,medium,False,5,-0.63,-0.448,-4.577,-4.235
+Arderne Gardens,park,medium,False,4,-1.401,-0.932,-5.349,-4.719
+Rocklands Road Park,park,medium,True,4,-2.184,-3.021,-6.131,-6.809
+Trafalgar Park,park,medium,False,5,2.85,2.847,-1.098,-0.941
+park 1300906166,park,medium,False,5,-2.052,-2.318,-6.0,-6.105
+park 59972885,park,small,True,3,-3.112,-3.951,-7.06,-7.738
+Lagoon Park,park,small,True,5,-0.524,-4.19,-4.472,-7.978
+Zoar Park,park,small,True,3,1.845,1.727,-2.103,-2.06
+Juliana Veld,park,small,False,3,4.984,3.839,1.037,0.051
+Fort Road Park,park,small,True,4,-3.554,-3.592,-7.502,-7.38
+Lawson Park,park,small,False,4,4.334,4.1,0.387,0.312
+park 12781264,park,small,False,4,5.272,5.664,1.325,1.876
+Roodebloem Quarry,park,small,False,3,4.483,3.358,0.535,-0.429
+park 22370818,park,small,False,3,5.396,4.684,1.448,0.896
+park 32606960,park,small,False,3,2.809,2.641,-1.139,-1.146
+Jutland Park,park,small,False,3,4.913,4.433,0.966,0.646

@@ -1,0 +1,112 @@
+{
+  "city": "Linz",
+  "group": "Austria",
+  "centre_lon_lat": [
+    14.286,
+    48.307
+  ],
+  "box_km": 16.0,
+  "crs": "EPSG:32633",
+  "months": [
+    6,
+    7,
+    8
+  ],
+  "years": [
+    2019,
+    2026
+  ],
+  "landsat_items_found": 830,
+  "scenes_read": 47,
+  "scenes_used": 29,
+  "temperature_gap_share_of_land": 0.0,
+  "sites": {
+    "park": 32,
+    "sealed": 12
+  },
+  "park_comparison": {
+    "scenes": 26,
+    "sealed_sites": [
+      "industrial 1",
+      "industrial 2",
+      "industrial 3",
+      "retail 1",
+      "retail 2",
+      "retail 3",
+      "commercial 1",
+      "commercial 2",
+      "commercial 3",
+      "railway 1",
+      "railway 2",
+      "railway 3"
+    ],
+    "parks": 32,
+    "parks_near_water": 2,
+    "away_from_water_median_delta_c": -6.162,
+    "by_size_away_from_water_c": {
+      "small": -5.786,
+      "medium": -8.71
+    },
+    "relation_away_from_water": {
+      "parks": 30,
+      "pearson_r_delta_vs_ndvi": -0.49,
+      "spearman_r_delta_vs_ndvi": -0.52,
+      "slope_c_per_0.1_ndvi": -1.2,
+      "pearson_r_delta_vs_log10_area": -0.55,
+      "spearman_r_delta_vs_area": -0.44,
+      "slope_c_per_10x_area": -3.76,
+      "pearson_r_ndvi_vs_log10_area": 0.21,
+      "joint_fit_c_per_0.1_ndvi": -0.96,
+      "joint_fit_c_per_10x_area": -3.2,
+      "joint_fit_r2": 0.45
+    }
+  },
+  "model": {
+    "min_scenes_per_pixel": 10,
+    "cells": 30720,
+    "spread_c": 4.446,
+    "p05_c": -5.585,
+    "p95_c": 8.355,
+    "cross_validation": {
+      "linear": {
+        "all_test_cells": {
+          "n": 30720,
+          "r2": 0.929,
+          "mae": 0.798,
+          "rmse": 1.185
+        },
+        "away_from_training_blocks": {
+          "n": 12495,
+          "r2": 0.933,
+          "mae": 0.743,
+          "rmse": 1.019
+        }
+      },
+      "boosting": {
+        "all_test_cells": {
+          "n": 30720,
+          "r2": 0.951,
+          "mae": 0.687,
+          "rmse": 0.98
+        },
+        "away_from_training_blocks": {
+          "n": 12495,
+          "r2": 0.945,
+          "mae": 0.673,
+          "rmse": 0.926
+        }
+      }
+    },
+    "check_parks": {
+      "parks": 19,
+      "r": 0.902,
+      "mae_c": 0.85,
+      "slope_predicted_per_observed": 1.104,
+      "sealed_sites": 12,
+      "park_minus_sealed_away_from_water_c": {
+        "observed": -6.423,
+        "predicted": -5.731
+      }
+    }
+  }
+}

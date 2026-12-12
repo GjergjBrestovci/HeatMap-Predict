@@ -1,0 +1,45 @@
+site,kind,size_class,area_ha,near_water,scenes,delta_median_c,delta_q25_c,delta_q75_c,lst_median_c,ndvi
+Bauernbergpark,park,medium,12.47,False,26,-8.55,-8.94,-7.71,32.72,0.74
+park 147534885,park,medium,8.43,False,26,-9.6,-10.44,-8.53,31.37,0.78
+Schlosspark,park,medium,7.82,False,26,-9.06,-9.73,-8.31,31.76,0.82
+park 122575465,park,medium,6.07,True,26,-7.87,-8.3,-6.69,33.0,0.69
+Stadtpark Leonding,park,medium,3.53,False,26,-7.35,-7.8,-6.63,33.35,0.75
+Bergschlösslpark,park,medium,3.1,False,26,-7.39,-7.84,-6.68,33.57,0.76
+Arboretum,park,medium,3.08,False,26,-8.87,-9.6,-7.8,31.9,0.73
+Bellevuepark,park,small,2.96,False,26,-5.57,-5.96,-4.9,35.2,0.66
+Volksgarten,park,small,2.87,False,26,-4.26,-4.53,-3.97,36.74,0.64
+Harbachpark,park,small,2.46,False,26,-8.05,-8.5,-7.15,33.05,0.71
+Sternpark,park,small,2.45,False,26,-6.06,-6.71,-5.35,35.08,0.7
+park 88454988,park,small,2.2,False,26,-4.51,-5.04,-3.97,36.53,0.6
+park 29574120,park,small,2.17,False,26,-5.07,-5.6,-4.64,35.85,0.81
+Panuliwiese,park,small,2.0,False,25,-4.52,-4.78,-4.16,36.63,0.72
+Seniorenpark Wasserwald,park,small,1.88,False,26,-8.34,-9.54,-7.59,31.74,0.72
+Saporoshjepark,park,small,1.8,False,26,-5.41,-5.83,-4.66,35.16,0.77
+Bellevuepark #2,park,small,1.75,False,26,-6.04,-6.35,-5.44,35.27,0.68
+park 93768370,park,small,1.73,False,26,-6.91,-7.77,-5.01,33.41,0.71
+park 23693917,park,small,1.69,False,26,-4.9,-5.34,-4.22,36.37,0.47
+park 99898770,park,small,1.6,False,26,-3.72,-4.16,-3.5,37.34,0.57
+park 90630073,park,small,1.57,False,25,-6.26,-7.16,-5.5,34.92,0.7
+park 98601477,park,small,1.53,False,26,-3.03,-3.81,-2.83,37.83,0.64
+park 154684225,park,small,1.52,False,26,-8.3,-9.13,-7.34,31.68,0.8
+park 134563922,park,small,1.5,False,26,-6.48,-7.8,-4.31,33.46,0.7
+Schlosspark #2,park,small,1.47,True,26,-8.0,-8.55,-7.25,33.02,0.68
+Laskahofpark,park,small,1.39,False,26,-3.93,-4.25,-3.64,36.86,0.69
+park 104658265,park,small,1.22,False,26,-6.0,-6.19,-5.38,35.48,0.82
+Stadtpark,park,small,1.22,False,26,-3.69,-4.28,-3.14,37.16,0.71
+Ökopark Hainbuchenweg,park,small,1.18,False,26,-3.92,-4.61,-3.64,36.8,0.77
+Ziegeleipark,park,small,1.12,False,26,-6.73,-7.29,-6.14,34.38,0.7
+Baumgärtelpark,park,small,1.02,False,26,-6.88,-7.54,-5.93,34.37,0.71
+WAG Park,park,small,1.01,False,26,-6.6,-7.07,-5.6,34.76,0.74
+industrial 1,sealed,industrial,29.52,False,26,2.93,2.54,3.07,43.96,0.22
+industrial 2,sealed,industrial,26.9,False,26,0.21,-0.12,0.38,40.75,0.26
+industrial 3,sealed,industrial,20.11,False,26,0.46,-0.16,0.71,41.48,0.23
+retail 1,sealed,retail,23.13,False,26,-0.54,-0.74,0.0,40.98,0.2
+retail 2,sealed,retail,13.5,False,26,-0.67,-1.1,-0.24,40.56,0.22
+retail 3,sealed,retail,11.73,False,26,0.13,-0.22,0.45,41.54,0.24
+commercial 1,sealed,commercial,21.04,False,26,-2.69,-3.17,-2.5,38.05,0.42
+commercial 2,sealed,commercial,19.09,False,26,1.33,0.98,1.87,42.48,0.39
+commercial 3,sealed,commercial,13.15,False,26,-1.64,-1.89,-1.1,39.65,0.34
+railway 1,sealed,railway,71.35,True,26,0.59,0.42,0.82,41.71,0.33
+railway 2,sealed,railway,15.31,True,26,-0.69,-1.11,-0.2,40.72,0.33
+railway 3,sealed,railway,7.81,False,26,0.71,0.53,1.07,41.97,0.29

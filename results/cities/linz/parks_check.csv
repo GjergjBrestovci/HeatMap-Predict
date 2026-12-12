@@ -1,0 +1,20 @@
+site,kind,size_class,near_water,cells,observed_c,predicted_c,observed_delta_c,predicted_delta_c
+Bauernbergpark,park,medium,False,15,0.168,1.069,-8.399,-7.533
+park 147534885,park,medium,False,11,-1.132,-0.552,-9.7,-9.154
+Schlosspark,park,medium,False,10,-0.855,-0.666,-9.422,-9.268
+park 122575465,park,medium,True,6,1.989,1.939,-6.579,-6.663
+Stadtpark Leonding,park,medium,False,5,1.432,1.927,-7.135,-6.675
+Bergschlösslpark,park,medium,False,4,1.804,2.599,-6.763,-6.003
+Arboretum,park,medium,False,5,-0.446,0.839,-9.013,-7.763
+Bellevuepark,park,small,False,5,3.325,3.071,-5.243,-5.531
+Volksgarten,park,small,False,4,4.701,7.639,-3.867,-0.963
+Sternpark,park,small,False,3,2.283,3.986,-6.284,-4.616
+park 88454988,park,small,False,3,4.012,3.272,-4.555,-5.33
+Panuliwiese,park,small,False,3,4.371,5.329,-4.196,-3.273
+Seniorenpark Wasserwald,park,small,False,3,-0.159,-1.565,-8.726,-10.167
+Saporoshjepark,park,small,False,3,3.621,3.468,-4.946,-5.134
+Bellevuepark #2,park,small,False,3,2.605,2.973,-5.962,-5.629
+park 93768370,park,small,False,4,1.942,0.694,-6.625,-7.908
+park 99898770,park,small,False,4,4.796,5.65,-3.771,-2.952
+park 90630073,park,small,False,3,2.005,2.77,-6.562,-5.832
+park 104658265,park,small,False,3,3.055,3.523,-5.512,-5.079

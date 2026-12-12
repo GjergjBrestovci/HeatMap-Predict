@@ -1,0 +1,82 @@
+{
+  "city": "Eisenstadt",
+  "group": "Austria",
+  "centre_lon_lat": [
+    16.523,
+    47.846
+  ],
+  "box_km": 16.0,
+  "crs": "EPSG:32633",
+  "months": [
+    6,
+    7,
+    8
+  ],
+  "years": [
+    2019,
+    2026
+  ],
+  "landsat_items_found": 832,
+  "scenes_read": 80,
+  "scenes_used": 62,
+  "temperature_gap_share_of_land": 0.016,
+  "sites": {
+    "sealed": 6,
+    "park": 2
+  },
+  "park_comparison": {
+    "scenes": 48,
+    "sealed_sites": [
+      "industrial 1",
+      "retail 1",
+      "retail 2",
+      "retail 3",
+      "commercial 1",
+      "railway 1"
+    ],
+    "parks": 2,
+    "parks_near_water": 2,
+    "away_from_water_median_delta_c": null,
+    "by_size_away_from_water_c": {}
+  },
+  "model": {
+    "min_scenes_per_pixel": 10,
+    "cells": 31106,
+    "spread_c": 4.325,
+    "p05_c": -7.131,
+    "p95_c": 5.223,
+    "cross_validation": {
+      "linear": {
+        "all_test_cells": {
+          "n": 31106,
+          "r2": 0.955,
+          "mae": 0.713,
+          "rmse": 0.919
+        },
+        "away_from_training_blocks": {
+          "n": 12565,
+          "r2": 0.951,
+          "mae": 0.737,
+          "rmse": 0.95
+        }
+      },
+      "boosting": {
+        "all_test_cells": {
+          "n": 31106,
+          "r2": 0.961,
+          "mae": 0.651,
+          "rmse": 0.853
+        },
+        "away_from_training_blocks": {
+          "n": 12565,
+          "r2": 0.954,
+          "mae": 0.71,
+          "rmse": 0.921
+        }
+      }
+    },
+    "check_parks": {
+      "parks": 1
+    }
+  }
+}

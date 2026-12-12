@@ -1,0 +1,69 @@
+site,kind,size_class,near_water,cells,observed_c,predicted_c,observed_delta_c,predicted_delta_c
+Parque Chacabuco,park,medium,False,29,-0.506,-0.987,-1.869,-2.517
+Parque Centenario,park,medium,True,23,-1.1,-2.166,-2.463,-3.697
+Plaza Sicilia,park,medium,False,21,-1.846,-2.764,-3.209,-4.294
+Plaza Paseo Ernesto Jaimovich,park,medium,True,10,-3.737,-3.966,-5.1,-5.496
+park 19197244,park,medium,True,15,-1.857,-2.677,-3.22,-4.208
+Plaza Brigadier General Juan Facundo Quiroga,park,medium,True,11,-0.457,-1.992,-1.82,-3.523
+park 22802930,park,medium,False,14,-0.198,-0.72,-1.561,-2.251
+Florencio Sánchez,park,medium,True,11,-1.698,-2.15,-3.061,-3.68
+La Saladita,park,medium,True,6,-1.816,0.865,-3.179,-0.665
+Parque Mujeres Argentinas,park,medium,True,11,-2.608,-2.238,-3.971,-3.768
+Parque Carlos Thays,park,medium,False,11,1.82,1.339,0.457,-0.192
+Parque Paseo de las Américas,park,medium,False,9,0.032,-0.388,-1.331,-1.918
+Parque Salguero,park,medium,True,11,1.421,0.421,0.058,-1.109
+Parque Carrasco,park,medium,True,11,0.04,0.424,-1.323,-1.106
+Parque Lezama,park,medium,False,8,-1.058,-1.404,-2.421,-2.934
+Parque Micaela Bastidas,park,medium,True,10,-2.204,-2.699,-3.567,-4.23
+Plaza La Vuelta de Obligado,park,medium,False,9,3.844,3.115,2.481,1.585
+Plaza Armenia,park,medium,True,9,-3.329,-2.181,-4.692,-3.711
+Parque del Fútbol,park,medium,False,9,3.037,2.164,1.674,0.634
+Plaza Doctor Benjamín Apthorp Gould,park,medium,True,7,-1.732,-1.194,-3.095,-2.725
+Plaza Rubén Darío,park,medium,False,7,-0.71,-1.226,-2.073,-2.757
+Plaza Intendente Francisco Seeber,park,medium,False,8,0.203,-1.1,-1.16,-2.631
+Parque del Bajo,park,medium,True,7,0.081,0.809,-1.282,-0.722
+Plaza Irlanda,park,medium,False,6,-0.955,-1.168,-2.318,-2.699
+Parque Rivadavia,park,medium,False,7,-1.026,-1.157,-2.39,-2.688
+Parque España,park,medium,False,7,-1.401,-0.819,-2.764,-2.35
+Plaza Holanda,park,medium,True,6,1.094,-0.913,-0.269,-2.443
+Parque Florentino Ameghino,park,medium,False,6,-2.099,-2.034,-3.462,-3.564
+Plaza República del Ecuador,park,medium,False,6,-1.063,-1.031,-2.426,-2.561
+park 1381743975,park,medium,True,4,-3.747,-5.277,-5.11,-6.807
+Parque Arroyo Vega,park,medium,True,5,-1.9,-2.35,-3.263,-3.881
+Plaza Alemania,park,medium,True,5,-2.65,-2.491,-4.013,-4.021
+Plaza El Salvador,park,medium,False,4,-1.578,-1.438,-2.941,-2.969
+Plaza Intendente Alvear,park,medium,False,4,-1.303,-0.027,-2.666,-1.557
+Plaza de las Naciones Unidas,park,medium,False,4,-0.675,-0.229,-2.038,-1.759
+Plazoleta Haroldo Conti,park,medium,True,4,-4.445,-3.813,-5.808,-5.343
+Plaza República Oriental del Uruguay,park,medium,False,5,-0.867,-0.468,-2.23,-1.999
+Plaza General San Martín,park,medium,False,5,0.623,0.703,-0.74,-0.827
+Plaza de Pakistán,park,medium,False,4,0.268,0.325,-1.095,-1.205
+Parque de Flora Nativa Benito Quinquela Martín,park,medium,False,6,1.794,2.121,0.431,0.591
+Paseo Peatonal Costero de las Mujeres del Barrio La Boca,park,medium,True,5,-1.074,-2.322,-2.438,-3.852
+Plaza María Eva Duarte de Perón,park,medium,False,4,0.207,-0.517,-1.156,-2.047
+Parque José E. Uriburu,park,medium,False,5,1.071,1.611,-0.292,0.081
+Plaza República Árabe de Egipto,park,medium,True,4,-1.532,-2.144,-2.895,-3.675
+Plaza República de Chile,park,medium,True,4,-2.257,-2.513,-3.62,-4.043
+Plaza General San Martín #2,park,medium,False,4,0.534,0.797,-0.829,-0.733
+Plaza A.C.A,park,medium,False,3,-1.501,-2.586,-2.864,-4.117
+park 175799934,park,medium,False,3,-1.448,-1.86,-2.811,-3.39
+Parque Arturo Illia,park,small,False,6,1.297,1.36,-0.066,-0.171
+Plaza Héctor Oesterheld,park,small,True,3,-3.854,-3.03,-5.218,-4.561
+Plazoleta Francisco Urondo,park,small,False,3,-2.653,-1.651,-4.017,-3.182
+Plaza Fuerza Aérea Argentina,park,small,False,3,1.666,0.904,0.303,-0.626
+Plaza Fray Mocho,park,small,True,4,-2.788,-2.922,-4.151,-4.453
+Jardín Paseo de la Chacarita de los Colegiales,park,small,False,4,0.928,-0.159,-0.435,-1.69
+Plaza República de Haití,park,small,False,3,0.283,-0.383,-1.08,-1.914
+park 683725830,park,small,True,4,-1.031,-1.174,-2.394,-2.705
+Plaza Federación de Rusia,park,small,False,3,-3.612,-2.4,-4.975,-3.93
+Plazoleta Hipólito Bouchard,park,small,False,3,0.135,1.038,-1.228,-0.493
+Plaza del Congreso,park,small,False,3,0.207,0.304,-1.156,-1.227
+Plaza Virrey Vertiz,park,small,False,3,0.775,0.768,-0.588,-0.762
+Plaza Martín Fierro,park,small,False,4,0.278,-0.552,-1.085,-2.083
+park 1525494313,park,small,False,3,1.224,1.861,-0.139,0.331
+Plaza Rodríguez Peña,park,small,False,4,-1.348,-0.782,-2.711,-2.313
+Parque Area X,park,small,False,3,3.185,2.021,1.822,0.49
+Plaza Estación Buenos Aires,park,small,False,3,2.75,2.922,1.387,1.391
+park 1258273412,park,small,True,3,-0.293,-0.375,-1.656,-1.905
+park 683725827,park,small,True,3,-0.698,0.71,-2.061,-0.821
+Plaza de la Shoá,park,small,False,3,1.155,0.267,-0.208,-1.263

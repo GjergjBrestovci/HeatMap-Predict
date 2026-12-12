@@ -1,0 +1,38 @@
+site,kind,size_class,area_ha,near_water,scenes,delta_median_c,delta_q25_c,delta_q75_c,lst_median_c,ndvi
+Schloßpark Kleßheim,park,large,53.26,False,16,-7.3,-7.75,-6.48,33.3,0.79
+Sport- und Freizeitanlage Badylon,park,medium,9.47,False,16,-1.75,-2.13,-0.91,39.2,0.56
+Mirabellgarten,park,medium,5.73,False,16,-3.39,-3.88,-3.01,37.42,0.63
+Schlosspark Leopoldskron,park,medium,5.45,True,16,-10.19,-10.64,-9.52,30.53,0.82
+Naturpark am Freibad,park,medium,4.5,True,16,-9.94,-10.43,-8.88,30.56,0.82
+park 146508237,park,medium,4.19,False,16,-7.28,-8.33,-6.51,32.15,0.81
+Volksgarten (Franz-Josef-Park),park,medium,4.03,True,16,-7.58,-8.32,-6.88,32.83,0.66
+Preuschenpark,park,medium,3.53,False,16,-6.95,-7.57,-6.57,33.54,0.78
+park 803031559,park,medium,3.19,True,16,-3.74,-4.02,-2.91,37.5,0.74
+Lehener Park,park,small,2.91,True,16,-6.13,-6.78,-5.69,34.15,0.69
+Glanspitz,park,small,2.74,True,16,-7.84,-8.2,-7.3,32.98,0.75
+park 144135251,park,small,2.66,False,16,-5.41,-5.83,-4.38,34.79,0.75
+park 95806211,park,small,2.26,False,15,-4.8,-5.23,-4.37,35.99,0.59
+Baron-Schwarz-Park,park,small,2.1,False,16,-4.09,-4.42,-3.78,37.0,0.79
+Stölzlpark,park,small,2.08,False,16,-4.35,-4.58,-3.74,36.15,0.71
+Minnesheim Park,park,small,1.81,False,16,-6.15,-6.66,-5.84,35.04,0.77
+Park Kloster St. Josef,park,small,1.66,False,16,-4.97,-5.63,-4.45,35.76,0.76
+Park Seniorenheim Nonntal,park,small,1.66,True,16,-5.86,-6.19,-5.66,34.93,0.77
+park 108579975,park,small,1.59,False,16,-2.53,-3.12,-1.88,38.26,0.69
+Dr.-Hans-Lechner-Park,park,small,1.51,False,16,-2.36,-2.68,-1.89,38.65,0.66
+park 158046360,park,small,1.41,False,16,-3.52,-4.42,-2.97,36.29,0.8
+park 1082741027,park,small,1.4,False,16,-1.08,-1.93,-0.45,39.36,0.66
+park 193852711,park,small,1.23,True,16,-9.13,-9.96,-8.65,31.19,0.78
+park 1541028145,park,small,1.16,False,16,-2.25,-2.62,-1.88,38.47,0.72
+park 207283597,park,small,1.16,False,16,-5.38,-5.78,-5.15,35.74,0.85
+industrial 1,sealed,industrial,60.48,True,16,2.31,2.0,2.64,43.43,0.2
+industrial 2,sealed,industrial,29.93,False,16,1.33,1.18,1.7,43.25,0.22
+industrial 3,sealed,industrial,28.85,False,16,-0.78,-1.26,-0.48,40.13,0.21
+retail 1,sealed,retail,17.3,False,16,-0.49,-1.15,-0.07,40.09,0.28
+retail 2,sealed,retail,10.97,False,16,-0.85,-1.03,-0.38,40.15,0.24
+retail 3,sealed,retail,10.82,False,16,-0.53,-0.76,-0.26,40.52,0.25
+commercial 1,sealed,commercial,38.28,False,16,1.52,1.26,1.77,42.97,0.25
+commercial 2,sealed,commercial,31.03,True,16,-1.14,-1.38,-0.92,40.21,0.29
+commercial 3,sealed,commercial,28.31,False,16,1.21,0.98,1.53,42.31,0.22
+railway 1,sealed,railway,91.43,True,16,-0.56,-0.81,-0.39,40.94,0.35
+railway 2,sealed,railway,17.84,False,16,0.07,-0.1,0.27,41.03,0.35
+railway 3,sealed,railway,7.14,True,16,-1.9,-2.23,-1.56,38.22,0.4

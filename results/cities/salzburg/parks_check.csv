@@ -1,0 +1,14 @@
+site,kind,size_class,near_water,cells,observed_c,predicted_c,observed_delta_c,predicted_delta_c
+Schloßpark Kleßheim,park,large,False,67,1.285,0.812,-7.093,-7.981
+Sport- und Freizeitanlage Badylon,park,medium,False,13,6.435,5.152,-1.943,-3.642
+Mirabellgarten,park,medium,False,8,5.697,6.098,-2.681,-2.696
+Schlosspark Leopoldskron,park,medium,True,9,-1.104,-2.208,-9.482,-11.002
+Naturpark am Freibad,park,medium,True,6,-1.097,-0.299,-9.475,-9.093
+park 146508237,park,medium,False,6,0.86,0.659,-7.518,-8.135
+Volksgarten (Franz-Josef-Park),park,medium,True,6,0.938,0.702,-7.44,-8.092
+Preuschenpark,park,medium,False,4,1.44,1.337,-6.937,-7.456
+park 803031559,park,medium,True,5,4.614,3.904,-3.764,-4.89
+Lehener Park,park,small,True,3,1.618,1.416,-6.76,-7.378
+Glanspitz,park,small,True,3,0.712,2.625,-7.666,-6.168
+park 144135251,park,small,False,4,3.255,3.322,-5.123,-5.472
+Baron-Schwarz-Park,park,small,False,3,4.631,5.993,-3.747,-2.801

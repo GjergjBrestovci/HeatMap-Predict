@@ -1,0 +1,62 @@
+site,kind,size_class,near_water,cells,observed_c,predicted_c,observed_delta_c,predicted_delta_c
+Central Park,park,large,True,370,-7.244,-6.913,-9.801,-9.661
+Randalls Island Park,park,large,True,146,-3.395,-3.668,-5.952,-6.416
+North Hudson Park,park,large,True,72,-2.088,-3.255,-4.645,-6.003
+Riverside Park,park,large,True,62,-7.756,-7.856,-10.313,-10.604
+park 39647692,park,medium,True,29,-7.963,-7.947,-10.52,-10.695
+Astoria Park,park,medium,True,24,-4.806,-4.667,-7.363,-7.415
+Claremont Park,park,medium,False,19,-5.054,-4.513,-7.611,-7.261
+Saint Mary's Park,park,medium,False,15,-3.093,-2.982,-5.65,-5.73
+Morningside Park,park,medium,False,16,-3.807,-3.146,-6.364,-5.894
+park 39831420,park,medium,False,11,-1.352,-1.783,-3.91,-4.531
+Washington Park,park,medium,False,13,2.387,0.731,-0.17,-2.017
+Hunter’s Point South Waterfront Park,park,medium,True,8,-7.201,-6.029,-9.758,-8.777
+Saint Nicholas Park,park,medium,False,11,-3.864,-2.91,-6.421,-5.658
+Weehawken Waterfront Park and Recreation Center,park,medium,True,11,-1.57,-2.303,-4.127,-5.051
+Schmidts Wood,park,medium,True,11,-3.334,-2.115,-5.891,-4.863
+Veterans Park,park,medium,True,11,1.232,0.174,-1.325,-2.574
+Marcus Garvey Memorial Park,park,medium,False,9,-4.04,-3.056,-6.597,-5.804
+Walter Gladwin Park,park,medium,False,9,-2.416,-2.047,-4.973,-4.795
+Queensbridge Park,park,medium,True,7,-5.746,-5.242,-8.303,-7.99
+Carl Schurz Park,park,medium,True,7,-6.863,-6.285,-9.42,-9.033
+Thomas Jefferson Park,park,medium,True,7,-3.401,-3.669,-5.958,-6.417
+Pershing Field,park,medium,True,7,0.213,-1.334,-2.344,-4.082
+Jackie Robinson Park,park,medium,False,7,-3.196,-2.112,-5.753,-4.86
+Southpoint Park,park,medium,True,5,-9.315,-8.706,-11.872,-11.454
+Elmjack Little League,park,medium,True,6,-4.429,-3.323,-6.986,-6.071
+Marsha P. Johnson State Park,park,medium,True,5,-2.802,-2.837,-5.359,-5.585
+Washington Square Park,park,medium,False,4,-3.575,-2.672,-6.132,-5.42
+William Birch Park,park,medium,False,4,3.241,2.36,0.684,-0.388
+Tompkins Square Park,park,medium,False,5,-4.168,-3.224,-6.725,-5.972
+Rainey Park,park,medium,True,4,-2.124,-2.571,-4.681,-5.319
+Monsignor McGolrick Park,park,medium,False,5,-4.471,-2.878,-7.028,-5.626
+City Hall Park,park,medium,False,3,-2.321,-1.768,-4.878,-4.516
+Columbus Park,park,medium,False,4,-2.572,-3.003,-5.129,-5.751
+Willis Park,park,medium,False,4,4.589,1.676,2.032,-1.072
+Mill Pond Park,park,medium,True,4,-1.461,-1.789,-4.018,-4.537
+Bill Rainey Park,park,medium,False,3,-1.586,-1.002,-4.143,-3.75
+Frank Principe Park,park,small,False,4,3.068,0.691,0.511,-2.057
+Madison Square Park,park,small,False,4,-3.903,-1.143,-6.46,-3.891
+park 889906443,park,small,True,3,-4.907,-5.554,-7.464,-8.302
+J. Hood Wright Park,park,small,False,3,-4.071,-0.998,-6.628,-3.746
+Mary Benson Park,park,small,False,3,2.935,3.254,0.378,0.506
+Brigadier General Charles Young Playground,park,small,True,3,0.588,-0.453,-1.969,-3.201
+Miller Park,park,small,False,4,3.332,1.813,0.775,-0.935
+Cooper Park,park,small,False,3,-1.909,-2.367,-4.466,-5.115
+Joyce Kilmer Park,park,small,False,3,-2.622,-0.982,-5.179,-3.73
+Elmhurst Park,park,small,False,3,-1.689,-2.653,-4.246,-5.401
+Donnelly Memorial Park,park,small,False,3,-1.462,-2.722,-4.019,-5.47
+DeWitt Clinton Park,park,small,False,3,0.817,-1.12,-1.74,-3.868
+Bryant Park,park,small,False,3,-2.292,-1.417,-4.849,-4.165
+"Leonard Gordon Park / ""Mosquito Park""",park,small,False,4,-1.396,-2.216,-3.953,-4.964
+Saint Michael's Playground,park,small,False,3,2.989,0.519,0.432,-2.229
+"Julius Richman ""Echo"" Park",park,small,False,5,-0.578,-0.771,-3.135,-3.519
+Lafayette Park,park,small,False,3,-0.395,0.169,-2.952,-2.579
+park 1276362418,park,small,False,3,-5.896,-5.725,-8.453,-8.473
+Socrates Sculpture Park,park,small,True,3,-4.059,-4.192,-6.616,-6.94
+Hamilton Fish Park,park,small,False,3,-1.92,-0.574,-4.477,-3.322
+Frederick Johnson Park,park,small,True,3,-0.99,-3.057,-3.547,-5.805
+Governor Smith Playground,park,small,False,3,2.994,1.59,0.437,-1.158
+Newport Green,park,small,True,3,-2.797,-3.02,-5.354,-5.768
+Holcombe Rucker Park,park,small,True,3,-1.487,-3.42,-4.044,-6.168
+Ravenswood Playground,park,small,False,3,-1.35,-2.056,-3.907,-4.804

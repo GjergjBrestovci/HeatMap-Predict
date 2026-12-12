@@ -1,0 +1,30 @@
+site,kind,size_class,area_ha,near_water,scenes,delta_median_c,delta_q25_c,delta_q75_c,lst_median_c,ndvi
+Europapark,park,medium,21.35,True,49,-8.33,-9.0,-7.41,32.94,0.69
+park 177217400,park,medium,3.03,False,49,-2.45,-2.74,-2.11,38.56,0.62
+Park der Bischöflichen Residenz,park,small,2.85,False,50,-2.33,-2.69,-1.77,38.58,0.73
+Welzenegger Park,park,small,2.84,False,50,-2.5,-2.88,-2.03,38.64,0.76
+Fischl-Park,park,small,2.46,False,50,-4.81,-5.16,-4.31,36.41,0.75
+Klinikum Park,park,small,2.13,False,49,-3.95,-4.11,-3.44,37.33,0.69
+park 370913951,park,small,2.08,False,50,-3.08,-3.47,-2.84,38.01,0.65
+Strandbad Rauschelesee,park,small,1.9,True,49,-9.73,-10.67,-8.97,31.25,0.75
+Schillerpark,park,small,1.86,False,50,-2.82,-3.33,-2.57,38.21,0.7
+park 163687385,park,small,1.84,False,50,-4.0,-4.29,-3.39,36.82,0.67
+Goethepark,park,small,1.78,False,50,-3.62,-4.02,-3.36,37.54,0.7
+Sattnitzpark,park,small,1.73,False,50,-9.49,-10.4,-8.38,31.75,0.81
+Park in der Fischl-Siedlung,park,small,1.65,False,50,-6.09,-6.48,-5.74,34.97,0.77
+Europagarten,park,small,1.58,False,50,-5.08,-5.52,-4.5,36.09,0.75
+park 893633358,park,small,1.24,False,50,-5.43,-6.19,-4.87,35.64,0.83
+Glanpark,park,small,1.2,False,49,-5.0,-5.53,-4.66,35.94,0.75
+Ebenthaler Park,park,small,1.08,False,50,-4.36,-4.82,-3.91,36.32,0.75
+Park Koschatpromenade,park,small,1.05,True,50,-6.05,-6.79,-5.56,35.19,0.78
+Arnold Park,park,small,1.01,False,50,-2.95,-3.32,-2.6,38.15,0.77
+industrial 1,sealed,industrial,77.53,True,50,-1.71,-2.03,-1.48,39.49,0.38
+industrial 2,sealed,industrial,37.51,False,50,1.24,0.99,1.42,42.43,0.25
+industrial 3,sealed,industrial,26.87,False,50,0.85,0.56,1.26,42.38,0.24
+retail 1,sealed,retail,16.39,False,50,1.39,1.0,1.66,42.21,0.2
+retail 2,sealed,retail,5.59,False,50,0.32,0.08,0.49,41.24,0.28
+retail 3,sealed,retail,5.18,False,50,1.0,0.64,1.39,41.76,0.26
+commercial 1,sealed,commercial,35.93,True,50,-1.12,-1.48,-0.65,40.03,0.36
+commercial 2,sealed,commercial,11.41,False,50,0.86,0.7,1.11,42.11,0.29
+commercial 3,sealed,commercial,11.0,False,50,-4.41,-4.94,-3.86,36.42,0.44
+railway 1,sealed,railway,27.41,False,50,1.64,1.38,1.8,42.55,0.24

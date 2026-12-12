@@ -1,0 +1,17 @@
+site,kind,size_class,near_water,cells,observed_c,predicted_c,observed_delta_c,predicted_delta_c
+Stadtpark,park,medium,False,30,2.111,2.645,-7.014,-6.221
+Schloss Eggenberg,park,medium,False,22,0.754,0.628,-8.371,-8.238
+Eustacchiopark,park,medium,False,21,-1.63,-1.38,-10.756,-10.246
+Park Judendorf,park,medium,False,12,1.21,1.727,-7.915,-7.139
+Augarten,park,medium,True,11,1.288,1.759,-7.837,-7.107
+Emil-Breisach-Park,park,medium,False,6,2.269,2.459,-6.856,-6.407
+park 102845521,park,medium,True,6,2.12,1.679,-7.005,-7.187
+park 933813123,park,medium,False,7,5.842,5.726,-3.283,-3.14
+Volksgarten,park,medium,False,6,3.818,4.645,-5.307,-4.221
+Olympiawiese,park,medium,True,6,0.844,2.767,-8.281,-6.099
+Wagner-Jauregg-Platz,park,medium,False,7,3.364,3.772,-5.762,-5.094
+park 24867615,park,medium,False,5,2.479,4.294,-6.646,-4.572
+park 24743824,park,small,True,3,-2.566,-2.441,-11.691,-11.307
+park 102845527,park,small,True,3,1.5,1.297,-7.625,-7.569
+Park Gratkorn,park,small,False,4,3.133,3.494,-5.992,-5.372
+park 476407870,park,small,True,3,1.845,2.439,-7.28,-6.428

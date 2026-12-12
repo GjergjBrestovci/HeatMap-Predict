@@ -1,0 +1,135 @@
+site,kind,size_class,area_ha,near_water,scenes,delta_median_c,delta_q25_c,delta_q75_c,lst_median_c,ndvi
+Park Szczęśliwicki,park,large,35.64,True,13,-6.24,-6.9,-6.05,30.36,0.66
+Dolinka Służewska,park,large,33.34,True,13,-6.11,-6.97,-5.67,30.62,0.76
+Kępa Potocka,park,large,32.3,True,13,-6.28,-6.75,-5.64,31.19,0.71
+Park Bródnowski,park,medium,22.61,False,13,-5.09,-5.87,-4.31,32.31,0.69
+Park Wilanowski,park,medium,22.12,True,13,-6.04,-7.08,-5.68,30.97,0.68
+Park im. Edwarda Szymańskiego,park,medium,21.68,True,13,-4.75,-5.24,-3.99,32.84,0.67
+Kamionkowskie Błonia Elekcyjne,park,medium,21.67,True,13,-6.38,-7.0,-6.31,30.81,0.78
+Park Górczewska,park,medium,21.08,False,13,-4.62,-5.05,-3.59,33.13,0.69
+Park Moczydło,park,medium,21.05,True,13,-5.31,-6.25,-4.85,32.14,0.71
+Arkadia,park,medium,20.2,True,13,-8.16,-8.59,-7.73,29.39,0.81
+Cmentarz Mauzoleum Żołnierzy Radzieckich,park,medium,18.63,False,13,-7.48,-8.06,-7.01,30.02,0.73
+Park Praski,park,medium,18.57,False,13,-6.7,-7.47,-5.87,30.64,0.77
+Park Morskie Oko,park,medium,17.58,True,13,-5.66,-5.93,-5.28,31.64,0.76
+Ogród Saski,park,medium,15.6,True,13,-5.28,-5.62,-4.65,32.32,0.69
+Park Jazdów,park,medium,13.36,True,13,-5.71,-6.33,-5.55,31.34,0.66
+Park Fosa,park,medium,10.05,False,13,-5.57,-6.16,-4.78,31.98,0.73
+Park na Książęcem,park,medium,9.69,False,13,-6.48,-7.35,-6.2,30.82,0.78
+Park Romana Kozłowskiego,park,medium,9.66,False,13,-4.84,-5.84,-4.12,32.48,0.71
+Park Józefa Sowińskiego,park,medium,9.63,False,13,-6.01,-6.6,-5.15,31.46,0.68
+park 34988641,park,medium,9.44,False,13,-7.11,-7.8,-5.87,30.5,0.81
+Park Powstańców Warszawy,park,medium,9.39,False,13,-6.72,-6.84,-6.04,31.33,0.77
+Park im. Księcia Janusza,park,medium,8.86,False,13,-4.64,-5.59,-4.13,32.63,0.67
+Park Pięciu Sióstr,park,medium,8.51,False,13,-2.88,-3.36,-2.16,34.22,0.6
+Park Rozkosz,park,medium,8.37,False,12,-4.61,-5.16,-4.19,32.61,0.67
+Park Akcji „Burza”,park,medium,8.23,False,13,-6.22,-6.7,-6.0,30.85,0.71
+Park ze Stawami Cietrzewia,park,medium,8.01,True,12,-6.75,-7.13,-5.92,30.94,0.55
+Ogród Krasińskich,park,medium,7.87,False,13,-5.98,-6.32,-5.22,31.79,0.69
+Park Stanisława Dygata,park,medium,7.43,False,13,-3.36,-3.74,-3.02,33.66,0.71
+Park Nad Balatonem,park,medium,7.36,True,13,-5.02,-5.46,-4.78,32.37,0.5
+Park Stefana Wiecheckiego „Wiecha”,park,medium,6.69,False,13,-4.07,-4.41,-3.41,33.44,0.69
+park 22717546,park,medium,6.24,False,13,-6.31,-7.14,-5.77,31.41,0.75
+Park nad Stawem Służewieckim,park,medium,5.83,True,13,-5.61,-6.11,-4.91,31.91,0.63
+Park Ujazdowski,park,medium,5.59,True,13,-5.49,-6.33,-5.17,31.67,0.69
+Ósmy Park,park,medium,5.34,False,13,-6.61,-7.04,-6.16,30.53,0.8
+Park przy Lesie Bielańskim,park,medium,5.29,False,13,-8.46,-8.96,-7.73,29.29,0.81
+park 136775520,park,medium,5.13,False,13,-2.89,-3.41,-2.52,34.55,0.69
+Fort Rakowiec,park,medium,5.1,False,13,-4.25,-4.98,-3.92,32.88,0.73
+Park Tadeusza Mazowieckiego,park,medium,5.1,False,13,-6.1,-7.14,-5.86,31.04,0.75
+"Park Pułkownika Jana Szypowskiego ""Leśnika""",park,medium,5.0,False,13,-4.21,-4.52,-3.72,33.01,0.71
+Skwer 1 Dywizji Pancernej WP,park,medium,4.92,False,13,-3.16,-3.66,-2.98,33.85,0.55
+Park Sady Żoliborskie,park,medium,4.92,False,13,-5.62,-6.2,-4.96,32.21,0.79
+Park Kombatantów,park,medium,4.85,True,12,-6.24,-6.75,-5.67,31.51,0.78
+Park ze Stawem Koziorożca,park,medium,4.85,True,13,-6.41,-6.88,-6.08,31.45,0.55
+Park Józefa Polińskiego,park,medium,4.71,False,13,-2.72,-3.19,-1.53,34.55,0.59
+Park Wielkopolski,park,medium,4.52,False,13,-4.59,-5.22,-4.13,32.49,0.75
+park 1490972458,park,medium,4.49,True,11,-5.85,-6.65,-5.48,31.19,0.7
+Park Kazimierzowski,park,medium,4.36,False,13,-4.26,-4.92,-4.09,32.87,0.7
+Park Janiny Porazińskiej,park,medium,4.27,False,13,-5.27,-5.97,-4.97,32.14,0.78
+Szkolny Park Sportowy imienia Janusza Kusocińskiego,park,medium,4.27,False,13,-2.71,-3.16,-2.07,34.73,0.64
+Park Sielecki,park,medium,3.96,False,13,-4.03,-4.43,-3.83,33.26,0.73
+Park Karola Beyera,park,medium,3.86,False,13,-4.53,-5.33,-4.41,32.67,0.75
+Park Karola Beyera #2,park,medium,3.86,False,13,-4.53,-5.33,-4.41,32.67,0.75
+Park Mirowski,park,medium,3.74,False,13,-3.97,-4.2,-3.37,33.95,0.73
+Park Świętokrzyski,park,medium,3.61,False,13,-2.88,-3.46,-2.64,34.58,0.61
+park 25714434,park,medium,3.58,False,13,-4.61,-5.2,-4.39,32.17,0.76
+Park Harcerskiej Poczty Polowej Powstania Warszawskiego,park,medium,3.42,False,13,-5.98,-6.4,-5.27,31.56,0.77
+park 35275164,park,medium,3.41,True,13,-4.91,-5.42,-4.28,32.14,0.59
+Serek Bielański,park,medium,3.22,False,13,-1.08,-1.36,0.37,36.02,0.49
+Park Olkówek,park,medium,3.16,False,13,-3.19,-3.7,-2.43,34.26,0.66
+Skwer Tadeusza Kahla,park,medium,3.15,True,13,-2.85,-2.97,-2.22,34.34,0.63
+Park Obwodu Praga AK,park,medium,3.13,False,13,-2.24,-2.63,-1.92,35.2,0.68
+Skwer Alojzego Pawełka,park,medium,3.03,False,13,-4.34,-4.8,-3.65,33.18,0.75
+Park Zbigniewa Herberta,park,small,2.97,False,13,-2.25,-2.78,-2.0,34.94,0.68
+Park im. Marka Kotańskiego,park,small,2.91,False,13,-4.89,-4.96,-4.22,32.72,0.66
+Park Dreszera,park,small,2.78,False,13,-4.89,-5.47,-4.3,32.5,0.76
+Ogrody Kosmosu,park,small,2.66,False,13,-6.13,-6.58,-5.5,31.72,0.71
+Plac Joachima Lelewela,park,small,2.64,False,13,-3.71,-4.18,-3.46,33.51,0.65
+Park Czesława Szczubełka,park,small,2.6,False,13,-3.91,-4.85,-3.83,33.23,0.68
+Dolinka Marymoncka,park,small,2.56,False,13,-4.56,-5.03,-4.16,32.96,0.77
+Ogrody Polsko-Niemieckie,park,small,2.56,True,13,-5.17,-5.26,-4.48,32.83,0.65
+"Park Żołnierzy ""Żywiciela""",park,small,2.5,False,13,-2.88,-3.31,-2.72,34.49,0.74
+park 62352926,park,small,2.49,True,13,-5.41,-5.87,-4.65,32.13,0.6
+Stawy Kellera,park,small,2.48,False,13,-5.34,-6.26,-5.04,32.05,0.77
+Ogrody Zamkowe,park,small,2.47,False,13,-2.37,-2.48,-2.0,35.22,0.47
+"Park linearny ""Suwak""",park,small,2.37,False,13,-3.09,-3.49,-2.66,34.05,0.63
+park 1135426349,park,small,2.33,False,13,0.06,-0.84,0.47,36.53,0.47
+park 10502979,park,small,2.29,False,13,-6.67,-7.68,-6.08,30.97,0.8
+Skwer Stanisława Jankowskiego „Agatona”,park,small,2.23,False,13,-5.04,-5.44,-4.66,32.62,0.76
+Skwer Małkowskich,park,small,2.23,False,13,-4.73,-4.82,-4.11,32.45,0.75
+Park imienia Michała Szuberta,park,small,2.18,False,13,-3.29,-3.43,-3.03,34.14,0.74
+park 200352045,park,small,2.11,False,13,-4.55,-5.26,-4.39,32.66,0.77
+Park Chomicza,park,small,2.1,False,13,-4.0,-4.39,-3.53,33.24,0.68
+park 200352046,park,small,2.08,False,13,-6.0,-7.24,-5.92,31.4,0.83
+Skwer Ormiański,park,small,2.03,False,13,-3.61,-4.39,-3.18,33.32,0.69
+Park Marii Skłodowskiej-Curie,park,small,2.02,False,13,-2.05,-2.25,-1.76,35.21,0.65
+Skwer Aleksandry Piłsudskiej,park,small,1.97,False,13,-3.2,-3.57,-2.63,34.46,0.72
+Krajobrazy biocenotyczne,park,small,1.96,False,13,-4.42,-5.32,-2.84,33.12,0.56
+Park Green Mokotów,park,small,1.85,False,13,-3.97,-4.44,-3.82,32.9,0.73
+"Skwer Grupy AK ""Granat""",park,small,1.84,False,13,-3.88,-4.11,-3.47,33.42,0.7
+Park Znicza,park,small,1.78,False,13,-2.91,-3.2,-2.6,34.28,0.67
+park 62343875,park,small,1.7,False,13,-6.37,-6.62,-5.77,31.42,0.79
+Jordanek,park,small,1.68,False,13,-5.74,-6.58,-4.71,32.28,0.77
+Skwer Alfonsa Grotowskiego,park,small,1.64,False,13,-3.64,-4.2,-3.14,33.76,0.75
+park 283353133,park,small,1.63,False,13,-4.92,-5.49,-4.55,32.67,0.76
+Skwer Jerzego Jarnuszkiewicza,park,small,1.62,False,13,-3.19,-3.73,-2.99,34.55,0.74
+Skwer Lane'a Kirklanda,park,small,1.53,False,13,-2.21,-2.74,-1.73,35.27,0.6
+Ogród BUW (Dolny),park,small,1.52,False,13,-3.56,-3.72,-3.19,33.76,0.72
+Skwer pułkownika Zdzisława Kuźmirskiego-Pacaka,park,small,1.5,False,13,-2.91,-3.85,-2.79,34.07,0.68
+Skwer Dobrego Maharadży,park,small,1.47,False,13,-2.79,-3.18,-2.29,34.87,0.68
+park 18467870,park,small,1.46,False,13,-2.2,-2.73,-1.98,34.94,0.7
+Plac Wielkiej Przygody,park,small,1.41,False,13,-2.98,-3.3,-2.53,34.3,0.7
+VIII Ogród Jordanowski,park,small,1.37,False,13,-0.76,-1.1,-0.36,36.12,0.51
+park 31090942,park,small,1.37,False,13,-3.34,-3.65,-3.0,34.54,0.66
+park 47271663,park,small,1.35,True,13,-3.95,-5.06,-3.56,32.75,0.68
+Skwer gen. Jana Jura-Gorzechowskiego,park,small,1.34,False,13,-3.26,-3.57,-2.97,34.08,0.74
+park 796563007,park,small,1.31,False,13,-6.83,-7.24,-6.33,30.84,0.85
+Skwer Bohdana Wodiczko,park,small,1.29,False,13,-2.38,-2.8,-2.13,35.28,0.67
+"Skwer Kapitana Stanisława Skibniewskiego ""Cubryny""",park,small,1.28,True,13,-2.19,-2.21,-1.8,35.17,0.54
+park 1255976477,park,small,1.27,False,13,-5.8,-6.53,-5.5,31.57,0.61
+park 271897037,park,small,1.22,False,13,-5.25,-6.47,-4.82,32.01,0.78
+Park Belwederski,park,small,1.18,False,13,-6.1,-6.8,-5.54,31.04,0.77
+Park Michałowski,park,small,1.14,False,13,-0.53,-1.56,-0.2,36.45,0.65
+Skwer pułkownika Antoniego Władysława Żurowskiego,park,small,1.12,False,13,-0.96,-1.33,-0.83,37.05,0.61
+Skwer Zielone Odolany,park,small,1.11,False,13,-2.53,-3.04,-2.34,34.85,0.67
+park 886800045,park,small,1.1,False,13,-4.53,-5.05,-3.81,32.92,0.74
+park 1411978925,park,small,1.09,False,13,-2.68,-3.06,-2.54,35.02,0.59
+Skwer Karoliny Lanckorońskiej,park,small,1.08,False,12,-2.87,-3.31,-2.33,34.3,0.66
+Skwer Więźniów Politycznych Stalinizmu,park,small,1.07,False,13,-3.85,-4.2,-3.5,33.59,0.7
+park 30734404,park,small,1.05,False,13,-3.86,-4.42,-3.4,33.71,0.66
+Park Bartłomieja,park,small,1.05,False,13,-3.75,-4.09,-2.94,33.46,0.81
+Skwer Wasyla Stusa,park,small,1.02,False,13,-3.48,-3.71,-3.08,33.74,0.77
+Park linearny nad Kanałem Zaciszańskim,park,small,1.01,False,13,-5.47,-5.68,-5.0,32.43,0.7
+industrial 1,sealed,industrial,84.12,True,13,-0.29,-0.86,-0.08,37.11,0.29
+industrial 2,sealed,industrial,64.3,False,13,1.64,1.3,1.93,38.79,0.26
+industrial 3,sealed,industrial,64.16,False,13,-3.63,-3.71,-3.36,33.73,0.46
+retail 1,sealed,retail,16.73,False,13,2.38,1.99,2.94,39.37,0.21
+retail 2,sealed,retail,16.73,False,13,4.2,3.65,4.67,41.43,0.19
+retail 3,sealed,retail,12.53,False,13,0.46,0.13,0.67,37.5,0.15
+commercial 1,sealed,commercial,26.46,False,13,0.72,0.22,1.03,38.08,0.29
+commercial 2,sealed,commercial,21.33,False,13,-4.46,-4.96,-3.86,32.71,0.47
+commercial 3,sealed,commercial,20.75,False,13,0.45,0.25,0.64,38.28,0.36
+railway 1,sealed,railway,43.17,False,13,-2.2,-2.73,-2.06,34.95,0.47
+railway 2,sealed,railway,6.33,True,13,-1.43,-1.67,-1.33,35.95,0.42
+railway 3,sealed,railway,5.59,False,13,2.95,2.39,3.32,40.55,0.18

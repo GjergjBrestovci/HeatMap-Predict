@@ -1,0 +1,7 @@
+site,kind,size_class,near_water,cells,observed_c,predicted_c,observed_delta_c,predicted_delta_c
+Lindenhofpark,park,medium,True,10,-0.631,-0.488,-9.367,-9.258
+park 370590314,park,medium,True,4,1.61,1.72,-7.126,-7.05
+park 333601727,park,small,True,4,-0.321,-1.094,-9.057,-9.863
+Bürgerpark Hintere Insel,park,small,True,4,0.78,2.25,-7.956,-6.519
+park 57377732,park,small,False,3,-0.782,0.493,-9.518,-8.276
+Toskanapark,park,small,True,3,0.93,0.558,-7.807,-8.211

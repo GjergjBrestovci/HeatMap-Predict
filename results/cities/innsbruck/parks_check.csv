@@ -1,0 +1,9 @@
+site,kind,size_class,near_water,cells,observed_c,predicted_c,observed_delta_c,predicted_delta_c
+Kurpark,park,medium,False,11,1.101,1.951,-9.762,-8.697
+Hofgarten,park,medium,True,11,4.591,4.597,-6.271,-6.051
+Grünbacher Promenade,park,medium,True,6,2.215,2.016,-8.647,-8.633
+Stadtpark Rapoldi,park,medium,True,3,6.252,7.135,-4.61,-3.513
+Reichenauerpromenade,park,medium,True,3,3.232,2.646,-7.631,-8.003
+Roßaupromenade,park,medium,True,4,3.997,2.663,-6.866,-7.985
+Arthur-Haidl-Promenade,park,small,True,3,4.238,4.601,-6.625,-6.048
+park 1381992135,park,small,False,3,4.311,4.012,-6.552,-6.637

@@ -1,0 +1,90 @@
+site,kind,size_class,near_water,cells,observed_c,predicted_c,observed_delta_c,predicted_delta_c
+Otto-Wagner-Areal,park,large,False,121,-2.538,-2.178,-6.708,-5.989
+Donaupark,park,large,True,64,-3.349,-2.834,-7.518,-6.645
+Augarten,park,large,False,54,-1.293,-0.832,-5.463,-4.643
+Pötzleinsdorfer Schlosspark,park,large,False,43,-5.859,-5.409,-10.029,-9.219
+Belvedere,park,medium,True,31,0.529,0.82,-3.641,-2.991
+Draschepark,park,medium,True,19,-1.004,-0.771,-5.174,-4.582
+park 28974576,park,medium,False,8,-1.68,-0.676,-5.85,-4.487
+Auer-Welsbach-Park,park,medium,False,16,-0.918,-1.015,-5.088,-4.825
+Schweizergarten,park,medium,False,17,-0.882,-0.37,-5.051,-4.181
+Erlaaer Schlosspark,park,medium,False,15,-1.689,-1.944,-5.859,-5.755
+park 31824412,park,medium,True,13,-2.744,-2.707,-6.913,-6.518
+Erholungsgebiet Simmering,park,medium,False,11,-0.551,-0.42,-4.72,-4.231
+Neu Steinhof,park,medium,False,12,-0.106,-0.005,-4.276,-3.815
+park 27013399,park,medium,False,9,-2.149,-1.809,-6.319,-5.62
+park 28391004,park,medium,False,7,1.18,1.535,-2.99,-2.275
+park 1214623822,park,medium,False,8,-0.858,-0.347,-5.027,-4.158
+park 31358770,park,medium,True,3,-1.483,-0.991,-5.653,-4.802
+Helmut-Zilk-Park,park,medium,False,8,1.163,3.085,-3.007,-0.725
+Stadtpark,park,medium,True,9,-1.519,-0.886,-5.689,-4.697
+park 450457364,park,medium,False,8,0.059,0.511,-4.111,-3.3
+Parkanlage Per-Albin-Hansson-Straße,park,medium,False,7,-0.828,-1.571,-4.997,-5.381
+Währinger Park,park,medium,False,7,-0.782,-0.789,-4.952,-4.6
+Johann-Benda-Park,park,medium,True,7,-0.356,-0.184,-4.525,-3.995
+park 1217141421,park,medium,True,6,-2.209,-2.625,-6.379,-6.435
+Hugo-Wolf-Park,park,medium,False,8,-1.556,-0.642,-5.726,-4.452
+Liechtensteinpark,park,medium,False,7,0.905,1.044,-3.265,-2.766
+Sternwartepark,park,medium,False,6,-3.212,-2.318,-7.382,-6.129
+Fridtjof-Nansen-Park,park,medium,False,6,-0.332,-0.076,-4.501,-3.887
+Tangentenpark,park,medium,False,9,0.575,0.642,-3.594,-3.169
+Floridsdorfer Aupark,park,medium,False,6,-2.576,-2.083,-6.745,-5.893
+Kongresspark,park,medium,False,7,-0.064,0.32,-4.234,-3.491
+Hetzendorfer Schlosspark,park,medium,False,7,-0.624,-1.175,-4.794,-4.985
+Volksgarten,park,medium,False,5,1.322,0.324,-2.847,-3.486
+Stadtpark-Kinderpark,park,medium,True,6,-0.187,0.371,-4.357,-3.44
+park 450449188,park,medium,False,6,1.618,1.395,-2.552,-2.416
+Lagerwiese Rehlacke,park,medium,True,4,-2.676,-3.244,-6.845,-7.054
+Waldmüllerpark,park,medium,False,6,0.091,0.64,-4.078,-3.17
+Alfred-Böhm-Park,park,medium,False,5,-0.799,-0.603,-4.969,-4.414
+park 168289762,park,medium,False,6,-3.499,-2.799,-7.669,-6.609
+Resselpark,park,medium,False,4,1.909,2.014,-2.261,-1.797
+park 1205289901,park,medium,True,5,-1.621,-1.605,-5.791,-5.415
+park 301665282,park,medium,False,3,0.426,-0.588,-3.744,-4.399
+park 1205289902,park,medium,True,5,-1.452,-1.777,-5.621,-5.588
+park 1205289903,park,medium,True,5,-1.718,-1.778,-5.887,-5.589
+park 1376933427,park,medium,False,4,-0.186,0.508,-4.356,-3.303
+Herderpark,park,medium,False,4,0.497,0.266,-3.672,-3.545
+Park der Ruhe und Kraft,park,medium,False,4,0.801,0.692,-3.369,-3.119
+Arenbergpark,park,medium,False,5,0.692,1.134,-3.478,-2.676
+Rathauspark,park,medium,False,3,-0.39,-0.134,-4.56,-3.944
+Albert Schultz Grünzug,park,medium,False,3,0.543,0.791,-3.626,-3.02
+Hof 1,park,medium,False,4,1.615,1.993,-2.554,-1.818
+Napoleonwald,park,medium,False,4,-1.702,-2.345,-5.871,-6.156
+Bank Austria Park,park,medium,True,4,-2.665,-1.363,-6.834,-5.174
+park 141679058,park,medium,False,3,1.927,1.572,-2.243,-2.239
+Parkanlage Lorettowiese,park,small,False,3,-0.09,-0.119,-4.26,-3.93
+Burggarten,park,small,False,3,0.174,0.42,-3.995,-3.391
+park 27013442,park,small,False,3,-0.876,-0.77,-5.046,-4.58
+Stadtpark Atzgersdorf,park,small,False,3,0.051,0.477,-4.118,-3.334
+Dragonerhäufel,park,small,True,3,-3.206,-3.753,-7.376,-7.564
+park 171037378,park,small,True,4,-0.661,-0.034,-4.831,-3.844
+park 567719309,park,small,False,4,2.881,1.209,-1.289,-2.601
+park 1061864960,park,small,True,4,-1.565,-1.623,-5.734,-5.434
+Matznerpark,park,small,False,3,0.141,0.51,-4.028,-3.301
+Beethovenpark,park,small,False,4,-2.189,-2.384,-6.358,-6.194
+Hyblerpark,park,small,False,4,0.527,0.9,-3.642,-2.911
+Denglerpark,park,small,False,3,-1.434,-1.722,-5.603,-5.532
+park 195002131,park,small,False,3,-1.087,-2.271,-5.257,-6.081
+park 26641812,park,small,True,4,-0.361,-0.52,-4.53,-4.331
+Votivpark,park,small,False,3,0.929,2.01,-3.24,-1.801
+park 1224536130,park,small,False,3,2.524,1.92,-1.646,-1.891
+park 577857363,park,small,False,3,1.09,1.35,-3.08,-2.461
+Allerheiligenpark,park,small,False,3,1.065,1.347,-3.104,-2.464
+Parkanlage Ruthnergasse,park,small,False,4,-0.01,1.811,-4.179,-2.0
+Karl-Fellinger-Park,park,small,False,3,-0.54,-1.071,-4.71,-4.882
+ArbeiterInnenstrand,park,small,True,3,-3.723,-3.308,-7.893,-7.118
+Baumgartner-Casino-Park,park,small,False,3,0.462,-0.206,-3.708,-4.016
+Parkanlage Gitlbauergasse,park,small,False,4,1.67,2.976,-2.5,-0.834
+Bert-Brecht-Park,park,small,False,3,1.094,4.298,-3.076,0.487
+park 338187418,park,small,True,3,-5.264,-4.95,-9.433,-8.76
+park 26548767,park,small,False,3,-2.919,-3.227,-7.089,-7.038
+Grünanlage Feuerhalle,park,small,False,3,0.377,0.912,-3.793,-2.899
+Eva-und-Otto-Benesch-Park,park,small,False,3,-1.452,-0.432,-5.621,-4.242
+park 402848375,park,small,False,3,1.504,2.135,-2.665,-1.675
+park 1205025752,park,small,True,4,-0.937,-1.486,-5.106,-5.297
+park 1222537225,park,small,False,3,1.183,1.506,-2.987,-2.304
+Freiligrathpark,park,small,False,3,1.278,0.574,-2.891,-3.237
+park 1223299404,park,small,False,3,2.357,2.608,-1.813,-1.202
+Parkanlage Schluckergasse,park,small,False,3,0.654,-0.335,-3.516,-4.146
+Dadlerpark,park,small,False,3,3.579,2.869,-0.59,-0.941

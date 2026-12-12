@@ -1,0 +1,88 @@
+{
+  "city": "Lagos",
+  "group": "Africa",
+  "centre_lon_lat": [
+    3.379,
+    6.524
+  ],
+  "box_km": 16.0,
+  "crs": "EPSG:32631",
+  "months": [
+    12,
+    1,
+    2
+  ],
+  "years": [
+    2019,
+    2026
+  ],
+  "landsat_items_found": 542,
+  "scenes_read": 61,
+  "scenes_used": 17,
+  "temperature_gap_share_of_land": 0.0,
+  "sites": {
+    "sealed": 11,
+    "park": 1
+  },
+  "park_comparison": {
+    "scenes": 10,
+    "sealed_sites": [
+      "industrial 1",
+      "industrial 2",
+      "retail 1",
+      "retail 2",
+      "retail 3",
+      "commercial 1",
+      "commercial 2",
+      "commercial 3",
+      "railway 1",
+      "railway 2"
+    ],
+    "parks": 1,
+    "parks_near_water": 0,
+    "away_from_water_median_delta_c": 1.221,
+    "by_size_away_from_water_c": {
+      "small": 1.221
+    }
+  },
+  "model": {
+    "min_scenes_per_pixel": 8,
+    "cells": 23053,
+    "spread_c": 2.828,
+    "p05_c": -7.342,
+    "p95_c": 2.912,
+    "cross_validation": {
+      "linear": {
+        "all_test_cells": {
+          "n": 23053,
+          "r2": 0.893,
+          "mae": 0.715,
+          "rmse": 0.927
+        },
+        "away_from_training_blocks": {
+          "n": 9674,
+          "r2": 0.894,
+          "mae": 0.74,
+          "rmse": 0.946
+        }
+      },
+      "boosting": {
+        "all_test_cells": {
+          "n": 23053,
+          "r2": 0.92,
+          "mae": 0.609,
+          "rmse": 0.799
+        },
+        "away_from_training_blocks": {
+          "n": 9674,
+          "r2": 0.91,
+          "mae": 0.665,
+          "rmse": 0.873
+        }
+      }
+    },
+    "check_parks": {
+      "parks": 0
+    }
+  }
+}
